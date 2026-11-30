@@ -19,13 +19,16 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     realtime: { params: { eventsPerSecond: 20 } },
   })
 
+  // arrivati dal link dell'email «password dimenticata»: prima di tutto si sceglie la nuova password
+  let recovering = typeof location !== 'undefined' && /type=recovery/.test(location.hash + location.search)
+
   async function toUser(u: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null | undefined): Promise<User | null> {
     if (!u) return null
     const [{ data }, admin] = await Promise.all([
       sb.from('profiles').select('display_name, must_change_password').eq('id', u.id).maybeSingle(),
       sb.rpc('is_app_admin').then(r => r.data === true, () => false),
     ])
-    return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? ''), must_change_password: !!data?.must_change_password, admin }
+    return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? ''), must_change_password: !!data?.must_change_password || recovering, admin }
   }
 
   return {
@@ -37,7 +40,8 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     },
     onAuthChange(cb) {
       // niente chiamate a Supabase dentro la callback (rischio deadlock): rimando al giro successivo
-      const { data } = sb.auth.onAuthStateChange((_e, session) => { setTimeout(() => { toUser(session?.user).then(cb) }, 0) })
+      const { data } = sb.auth.onAuthStateChange((e, session) => {
+        if (e === 'PASSWORD_RECOVERY') recovering = true setTimeout(() => { toUser(session?.user).then(cb) }, 0) })
       return () => data.subscription.unsubscribe()
     },
     async signUp(email, password, displayName) {
@@ -49,6 +53,18 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       // prima tolgo il segno di password temporanea: l'aggiornamento dell'utente rilegge il profilo
       await sb.rpc('password_changed')
       const { error } = await sb.auth.updateUser({ password })
+      fail(error)
+      recovering = false
+    },
+    async requestPasswordReset(email) {
+      const redirectTo = location.origin + location.pathname
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo })
+      if (error && /not authorized|smtp|sending|rate limit/i.test(error.message)) throw new Error('NO_EMAIL')
+      fail(error)
+    },
+    async updateDisplayName(name) {
+      const { data: s } = await sb.auth.getSession()
+      const { error } = await sb.from('profiles').update({ display_name: name }).eq('id', s.session!.user.id)
       fail(error)
     },
     async adminListUsers() {

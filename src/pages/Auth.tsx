@@ -51,8 +51,32 @@ export function AuthPage({ be }: { be: Backend }) {
         {notice && <p className="notice">{notice}</p>}
         <button className="btn btn-primary" disabled={busy}>{mode === 'in' ? 'Accedi' : 'Crea account'}</button>
         {mode === 'in' && <button type="button" className="link-btn forgot" onClick={() => setForgot(f => !f)}>Password dimenticata?</button>}
-        {mode === 'in' && forgot && <p className="notice">Chiedi al master che gestisce l’app una password temporanea: te la genera dal suo account. Accedi con quella e ti verrà chiesto di sceglierne una nuova.</p>}
+        {mode === 'in' && forgot && <ForgotPassword be={be} email={email} />}
       </form>
     </main>
+  )
+}
+
+/** Password dimenticata: link via email se il server di posta è attivo, altrimenti la strada del master. */
+function ForgotPassword({ be, email }: { be: Backend; email: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'manual'>('idle')
+  const [err, setErr] = useState<string | null>(null)
+  const ok = /.+@.+\..+/.test(email.trim())
+  async function send() {
+    setState('busy'); setErr(null)
+    try { await be.requestPasswordReset(email.trim()); setState('sent') }
+    catch (e) {
+      const m = e instanceof Error ? e.message : String(e)
+      if (m === 'NO_EMAIL') setState('manual'); else { setErr(m); setState('idle') }
+    }
+  }
+  if (state === 'sent') return <p className="notice">Se esiste un account con questa email, ti è arrivato un link per scegliere una nuova password. Controlla anche lo spam.</p>
+  if (state === 'manual') return <p className="notice">Al momento l’app non riesce a mandare email. Chiedi al master che gestisce l’app una password temporanea: te la genera dal suo account. Accedi con quella e ti verrà chiesto di sceglierne una nuova.</p>
+  return (
+    <div className="forgot-box">
+      <p className="hint">{ok ? `Ti mandiamo un link a ${email.trim()} per scegliere una nuova password.` : 'Scrivi la tua email qui sopra, poi chiedi il link.'}</p>
+      <button type="button" className="btn btn-ghost wide" disabled={!ok || state === 'busy'} onClick={send}>{state === 'busy' ? 'Invio…' : 'Mandami il link'}</button>
+      <ErrorLine error={err} />
+    </div>
   )
 }

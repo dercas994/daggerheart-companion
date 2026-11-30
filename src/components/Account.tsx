@@ -56,7 +56,8 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
   useEffect(() => { if (open) setChanged(false) }, [open])
   return (
     <Sheet open={open} onClose={onClose} title="Il tuo account">
-      <p className="hint">{user.display_name}, {user.email}</p>
+      <p className="hint">{user.email}</p>
+      <NicknameForm />
       <h3>Cambia password</h3>
       {changed ? <p className="notice">Password cambiata.</p> : <NewPasswordForm cta="Cambia password" onDone={() => { setChanged(true); toast({ text: 'Password cambiata' }) }} />}
       {user.admin && <AdminUsers />}
@@ -100,5 +101,29 @@ function AdminUsers() {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** Il nome con cui gli altri ti vedono al tavolo. */
+function NicknameForm() {
+  const { be, user, setUser } = useApp()
+  const toast = useToast()
+  const [name, setName] = useState(user.display_name)
+  const save = useAsync()
+  const clean = name.trim()
+  return (
+    <form className="nick-form" onSubmit={async e => {
+      e.preventDefault()
+      const ok = await save.run(async () => { await be.updateDisplayName(clean); return true })
+      if (ok) { setUser({ ...user, display_name: clean }); toast({ text: 'Nome aggiornato' }) }
+    }}>
+      <label className="field"><span>Nome visibile al tavolo</span>
+        <span className="nick-row">
+          <input value={name} maxLength={40} onChange={e => setName(e.target.value)} autoComplete="nickname" />
+          <button className="btn btn-ghost" disabled={save.busy || !clean || clean === user.display_name}>Salva</button>
+        </span>
+      </label>
+      <ErrorLine error={save.error} />
+    </form>
   )
 }

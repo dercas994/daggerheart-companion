@@ -1646,3 +1646,6 @@ button.dcard:hover { transform: translateY(-2px); }
 .rm-hope { opacity: 0; animation: rm-hope 0.8s ease-out 0.55s both; }
 @keyframes rm-hope { 0% { opacity: 0; transform: translateY(40px) scale(0.5); } 60% { opacity: 1; } 100% { opacity: 1; transform: translateY(-6px) scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .rm-fx, .rm-fx * { animation-duration: 0.01s !important; animation-delay: 0s !important; } }
+.nick-row { display: flex; gap: 0.5rem; }
+.nick-row input { flex: 1; min-width: 0; }
+.forgot-box { margin-top: 0.6rem; }

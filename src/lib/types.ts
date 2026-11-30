@@ -349,6 +349,9 @@ export interface Backend {
   signOut(): Promise<void>
   /** Cambia la password dell'utente collegato. */
   changePassword(password: string): Promise<void>
+  /** Email con il link per scegliere una nuova password (serve un server di posta configurato in Supabase). */
+  requestPasswordReset(email: string): Promise<void>
+  updateDisplayName(name: string): Promise<void>
   adminListUsers(): Promise<AdminUser[]>
   /** Genera una password temporanea per un altro utente (solo amministratore). */
   adminResetPassword(userId: string): Promise<string>
