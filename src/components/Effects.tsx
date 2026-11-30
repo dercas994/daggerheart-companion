@@ -255,45 +255,59 @@ export function RestMoveFx({ fx }: { fx: { id: string; key: number } | null }) {
 }
 
 /**
- * Tiro Combinato risolto: i due eroi arrivano dai lati, si scontrano in un lampo
- * e il loro sigillo unito annuncia il risultato.
+ * Tiro Combinato risolto: i due eroi si fronteggiano, caricano e si scontrano.
+ * Riuscito: colonna di luce, vortice nei loro due colori, stelle che salgono.
+ * Fallito: il sigillo si spezza e cade a pezzi, il mondo perde colore, cenere che piove.
  */
-export function TagTeamFx({ a, b, success, total, difficulty, onDone }: {
+export function TagTeamFx({ a, b, success, crit, total, difficulty, onDone }: {
   a: { name: string; accent?: string; portrait?: string }; b: { name: string; accent?: string; portrait?: string }
-  success: boolean; total?: number; difficulty?: number | null; onDone: () => void
+  success: boolean; crit?: boolean; total?: number; difficulty?: number | null; onDone: () => void
 }) {
   const done = useRef(onDone); done.current = onDone
-  const parts = useMemo(() => Array.from({ length: 46 }, (_, i) => {
-    const ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 260
-    return { k: i, x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, s: 3 + Math.random() * 6, side: i % 2, d: Math.random() * 0.25 }
+  const burst = useMemo(() => Array.from({ length: 54 }, (_, i) => {
+    const ang = Math.random() * Math.PI * 2, dist = 140 + Math.random() * 300
+    return { k: i, x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, s: 3 + Math.random() * 7, side: i % 2, d: Math.random() * 0.25 }
   }), [])
-  useEffect(() => { const t = setTimeout(() => done.current(), 5200); return () => clearTimeout(t) }, [])
-  const ca = a.accent || 'var(--hope)', cb = b.accent || 'var(--fear)'
+  const rain = useMemo(() => Array.from({ length: 34 }, (_, i) => ({ k: i, x: Math.random() * 100, d: 1.9 + Math.random() * 2.2, s: 2 + Math.random() * 5, dur: 1.6 + Math.random() * 1.8, side: i % 2, sway: -30 + Math.random() * 60 })), [])
+  const shards = useMemo(() => Array.from({ length: 12 }, (_, i) => ({ k: i, x: -90 + Math.random() * 180, r: -200 + Math.random() * 400, s: 8 + Math.random() * 16, side: i % 2, d: Math.random() * 0.2 })), [])
+  useEffect(() => { const t = setTimeout(() => done.current(), 6200); return () => clearTimeout(t) }, [])
+  const ca = a.accent || '#E9B949', cb = b.accent || '#9A6BE0'
   const hero = (h: typeof a, side: 'l' | 'r', col: string) => (
     <div className={`ttx-hero ttx-${side}`} style={{ ['--c' as string]: col }}>
       <span className="ttx-trail" />
-      <span className="ttx-face">{h.portrait ? <img src={h.portrait} alt="" /> : <b>{h.name.trim().charAt(0).toUpperCase()}</b>}</span>
+      <span className="ttx-face">{h.portrait ? <img src={h.portrait} alt="" /> : <b>{h.name.trim().charAt(0).toUpperCase()}</b>}<i className="ttx-charge" /></span>
       <span className="ttx-name">{h.name}</span>
     </div>
   )
   return createPortal(
-    <div className={`ttx ${success ? 'win' : 'lose'}`} style={{ ['--ca' as string]: ca, ['--cb' as string]: cb }} onClick={() => done.current()} aria-live="polite">
+    <div className={`ttx ${success ? 'win' : 'lose'} ${crit ? 'crit' : ''}`} style={{ ['--ca' as string]: ca, ['--cb' as string]: cb }} onClick={() => done.current()} aria-live="polite">
       <div className="ttx-bg" />
-      <div className="ttx-rays" />
+      <div className="ttx-speed" />
+      {success && <><div className="ttx-rays" /><div className="ttx-pillar" /><div className="ttx-vortex" /></>}
+      {!success && <><div className="ttx-gloom" /><div className="ttx-vignette" /></>}
       {hero(a, 'l', ca)}
       {hero(b, 'r', cb)}
       <div className="ttx-flash" />
       <div className="ttx-ring r1" /><div className="ttx-ring r2" /><div className="ttx-ring r3" />
       <div className="ttx-parts">
-        {parts.map(p => <i key={p.k} style={{ ['--x' as string]: `${p.x}px`, ['--y' as string]: `${p.y}px`, width: p.s, height: p.s, background: p.side ? cb : ca, animationDelay: `${1.55 + p.d}s` }} />)}
+        {burst.map(p => <i key={p.k} style={{ ['--x' as string]: `${p.x}px`, ['--y' as string]: `${p.y}px`, width: p.s, height: p.s, background: p.side ? cb : ca, animationDelay: `${1.62 + p.d}s` }} />)}
+      </div>
+      <div className="ttx-rain">
+        {rain.map(p => <i key={p.k} style={{ left: `${p.x}%`, width: p.s, height: p.s, animationDelay: `${p.d}s`, animationDuration: `${p.dur}s`, ['--sw' as string]: `${p.sway}px`, background: success ? (p.side ? cb : ca) : (p.side ? '#5A4A5E' : '#C8473E') }} />)}
       </div>
       <div className="ttx-sigil" aria-hidden="true">
-        <i className="s1" /><i className="s2" />
-        {!success && <svg className="ttx-crack" viewBox="0 0 100 100"><path d="M50 8 L44 34 L56 46 L42 62 L54 78 L48 94" /></svg>}
+        {success ? <><i className="s1" /><i className="s2" /><i className="s-core" /></> : (
+          <>
+            <span className="half hl"><i className="s1" /></span>
+            <span className="half hr"><i className="s2" /></span>
+            <svg className="ttx-crack" viewBox="0 0 100 100"><path d="M50 4 L44 30 L57 44 L41 60 L55 76 L48 96" /></svg>
+            {shards.map(p => <b key={p.k} className="shard" style={{ ['--x' as string]: `${p.x}px`, ['--r' as string]: `${p.r}deg`, width: p.s, height: p.s, background: p.side ? cb : ca, animationDelay: `${2.55 + p.d}s` }} />)}
+          </>
+        )}
       </div>
       <div className="ttx-text">
         <p className="ttx-title">Tiro Combinato</p>
-        <p className="ttx-verdict">{success ? 'Riuscito!' : 'Fallito'}</p>
+        <p className="ttx-verdict">{success ? (crit ? 'Successo critico!' : 'Riuscito!') : 'Fallito'}</p>
         {total != null && difficulty != null && <p className="ttx-num">{total} contro {difficulty}</p>}
         <p className="ttx-names">{a.name} e {b.name}</p>
       </div>

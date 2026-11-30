@@ -110,7 +110,7 @@ export function TagTeamFlow({ tag, characters, rolls, isGm, onRollAdded }: {
     return (
       <>
         {showFx && (
-          <TagTeamFx success={!!tag.success} total={chosen?.total} difficulty={tag.difficulty}
+          <TagTeamFx success={!!tag.success} crit={chosen?.outcome === 'crit'} total={chosen?.total} difficulty={tag.difficulty}
             a={{ name: a!.name, accent: a!.data.accent, portrait: a!.data.portrait_url }} b={{ name: b!.name, accent: b!.data.accent, portrait: b!.data.portrait_url }}
             onDone={() => { sessionStorage.setItem('dh.tagFx', tag.id); setFxSeen(tag.id) }} />
         )}
