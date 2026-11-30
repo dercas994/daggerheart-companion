@@ -80,6 +80,8 @@ export function CharacterPage({ id }: { id: string }) {
   if (!c || !live.campaign) return <div className="center-screen"><Spinner /></div>
 
   const canEdit = c.owner_id === user.id || live.campaign.gm_id === user.id
+  // scheda personale: niente gruppo, Paura né conti alla rovescia di campagna
+  const solo = !!live.campaign.solo
   const patch = (p: Partial<Character>) => live.patchCharacter(c.id, p).catch(e => toast({ text: e.message, tone: 'error' }))
   const sub = getSubclass(c.data.class_id, c.data.subclass_id)
   const anc = c.data.ancestry_id === 'mixed'
@@ -296,7 +298,7 @@ export function CharacterPage({ id }: { id: string }) {
 
   return (
     <div className="char-page" style={accentVars(c.data)}>
-      <TopBar title={live.campaign.name} back={`#/c/${live.campaign.id}`}
+      <TopBar title={solo ? 'Scheda personale' : live.campaign.name} back={solo ? '#/' : `#/c/${live.campaign.id}`}
         right={canEdit && <button className="btn btn-ghost small" onClick={() => setSheet('edit')}>Modifica</button>} />
 
       <header className="char-hero">
@@ -320,7 +322,7 @@ export function CharacterPage({ id }: { id: string }) {
         <p className="char-line dim">{[anc, getCommunity(c.data.community_id)?.name].filter(Boolean).join(', ')}</p>
       </header>
 
-      {campaignId && <Countdowns campaignId={campaignId} isGm={live.campaign.gm_id === user.id} compact />}
+      {campaignId && !solo && <Countdowns campaignId={campaignId} isGm={live.campaign.gm_id === user.id} compact />}
 
       <section ref={vitalsRef} className={`vitals panel ${dying ? 'dying' : ''} ${c.stress_max > 0 && c.stress_marked >= c.stress_max ? 'stress-full' : ''} ${dawn ? 'dawn' : ''}`}>
         {dying && <DeathCrack seed={c.id} x={crackAt.x} y={crackAt.y} />}
@@ -363,7 +365,7 @@ export function CharacterPage({ id }: { id: string }) {
       )}
 
       <nav className="tabs" role="tablist">
-        {(['scheda', 'carte', 'gruppo', 'tiri'] as Tab[]).map(t => (
+        {((solo ? ['scheda', 'carte', 'tiri'] : ['scheda', 'carte', 'gruppo', 'tiri']) as Tab[]).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''} onClick={() => setTab(t)}>
             {{ scheda: 'Scheda', carte: 'Carte', gruppo: 'Gruppo', tiri: 'Tiri' }[t]}
           </button>
@@ -373,7 +375,7 @@ export function CharacterPage({ id }: { id: string }) {
       <main className="page tab-page">
         {tab === 'scheda' && c.data.beastform && <BeastPanel c={c} canEdit={canEdit} onExit={untransform} onPlay={playCard} onTokens={cardTokens} />}
         {tab === 'scheda' && <SheetTab canCreate={live.campaign.gm_id === user.id} onBeastEvo={() => c.data.beastform ? toast({ text: 'Sei già in Forma Bestiale', tone: 'error' }) : setSheet('beastEvo')} c={c} canEdit={canEdit} patch={patch} onRoll={openRoll} onDamage={openDice} allies={allies} onStress={markStress} onPlayCard={playCard} onCardTokens={cardTokens}
-          afterGear={canEdit && <GroupMoves c={c} allies={allies} onHelp={help} onTagTeam={proposeTagTeam}
+          afterGear={canEdit && !solo && <GroupMoves c={c} allies={allies} onHelp={help} onTagTeam={proposeTagTeam}
             onGroupAction={(m, l) => { setPreset(null); setRollPreset({ extra: m, label: l }); setRollOpen(true) }} />} />}
         {tab === 'carte' && <CardsTab c={c} canEdit={canEdit} patch={patch} onStress={markStress} onPlayCard={playCard} onCardTokens={cardTokens} />}
         {tab === 'gruppo' && (
@@ -397,7 +399,7 @@ export function CharacterPage({ id }: { id: string }) {
       {cardFlow && !rollOpen && !diceOpen && <CardFlowDock flow={cardFlow} c={c} onDamage={cardDamage} onDice={cardDice} onVault={() => cardToVault(cardFlow.card.id)} onClose={() => setCardFlow(null)} />}
       <ModeSheet ask={modeAsk} c={c} onPick={m => modeAsk && runCard(modeAsk.card, modeAsk.action, modeAsk.n, m)} onClose={() => setModeAsk(null)} />
       <ScaleSheet key={scaleAsk ? scaleAsk.card.id + scaleAsk.action.id : 'none'} ask={scaleAsk} c={c} onPick={n => scaleAsk && runCard(scaleAsk.card, scaleAsk.action, n)} onClose={() => setScaleAsk(null)} />
-      <FearAura fear={live.campaign.fear} enabled />
+      <FearAura fear={live.campaign.fear} enabled={!solo} />
       <HopeAura hope={c.hope} enabled={c.owner_id === user.id} wait={!!overlay} />
       <TagTeamFlow tag={live.tag} characters={live.characters} rolls={live.rolls} isGm={live.campaign.gm_id === user.id} onRollAdded={live.addRoll} />
       <DiceSheet open={diceOpen} onClose={() => setDiceOpen(false)} character={c} preset={dicePreset} onRoll={doDice} />
@@ -409,7 +411,7 @@ export function CharacterPage({ id }: { id: string }) {
       <LongRestSky run={restRun} onDone={() => { setRestRun(0); setDawn(true); setTimeout(() => setDawn(false), 1600) }} />
       {sheet === 'level' && <LevelUpSheet open onClose={() => setSheet(null)} c={c} patch={patch} />}
       {sheet === 'edit' && <EditSheet open onClose={() => setSheet(null)} c={c} patch={patch}
-        onDelete={async () => { await be.deleteCharacter(c.id); location.hash = `#/c/${c.campaign_id}` }} />}
+        onDelete={async () => { await be.deleteCharacter(c.id); location.hash = solo ? "#/" : `#/c/${c.campaign_id}` }} />}
     </div>
   )
 }

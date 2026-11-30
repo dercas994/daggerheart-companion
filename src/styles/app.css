@@ -294,6 +294,7 @@ button.pip:active { transform: scale(0.9); }
 .mine-item::before { content: ''; position: absolute; left: -5px; top: -1px; bottom: -1px; width: 5px; border-radius: var(--r-m) 0 0 var(--r-m); background: linear-gradient(180deg, var(--accent), var(--accent2, var(--accent))); }
 .mine-item { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1rem; border-radius: var(--r-m); background: var(--dusk); border: 1px solid var(--line); border-left: 4px solid transparent; background-clip: padding-box; text-decoration: none; color: inherit; }
 .mine-name { font-family: var(--f-display); font-size: 1.25rem; }
+.mine-sub { display: block; font-family: var(--f-body); font-size: 0.85rem; color: var(--muted); }
 .mine-go { color: var(--hope); font-size: 0.9rem; }
 
 /* ---------- wizard ---------- */

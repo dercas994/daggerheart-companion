@@ -11,6 +11,8 @@ export interface Campaign {
   invite_code: string
   fear: number
   created_at: string
+  /** Campagna nascosta che raccoglie le schede personali (fuori da ogni campagna). */
+  solo?: boolean
 }
 export interface CampaignWithRole extends Campaign { role: 'gm' | 'player' }
 
@@ -339,6 +341,8 @@ export interface Backend {
   listMyCampaigns(): Promise<CampaignWithRole[]>
   createCampaign(name: string, description: string): Promise<Campaign>
   joinCampaign(code: string): Promise<Campaign>
+  /** Contenitore delle schede personali dell'utente (lo crea al primo uso). */
+  soloCampaign(): Promise<Campaign>
   getCampaign(id: string): Promise<Campaign>
   updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear'>>): Promise<void>
   deleteCampaign(id: string): Promise<void>

@@ -60,6 +60,11 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return data as Campaign
     },
+    async soloCampaign() {
+      const { data, error } = await sb.rpc('solo_campaign')
+      fail(error)
+      return data as Campaign
+    },
     async joinCampaign(code) {
       const { data, error } = await sb.rpc('join_campaign', { p_code: code })
       fail(error)

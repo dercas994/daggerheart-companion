@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useApp } from '../App'
-import type { CampaignWithRole } from '../lib/types'
+import type { CampaignWithRole, Character } from '../lib/types'
+import { Avatar, accentVars } from '../components/Portrait'
+import { className } from '../data'
 import { go } from '../lib/router'
 import { ErrorLine, Sheet, Spinner, useAsync } from '../components/ui'
 import { TopBar } from '../components/TopBar'
@@ -30,8 +32,9 @@ export function HomePage() {
     if (c) go(`/c/${c.id}`)
   }
 
-  const asGm = list?.filter(c => c.role === 'gm') ?? []
-  const asPlayer = list?.filter(c => c.role === 'player') ?? []
+  const solo = list?.find(c => c.solo)
+  const asGm = list?.filter(c => c.role === 'gm' && !c.solo) ?? []
+  const asPlayer = list?.filter(c => c.role === 'player' && !c.solo) ?? []
 
   return (
     <>
@@ -66,6 +69,7 @@ export function HomePage() {
               {asPlayer.length === 0 && <p className="empty">Chiedi al master il codice invito e inseriscilo qui sopra.</p>}
               <ul className="camp-list">{asPlayer.map(c => <CampaignItem key={c.id} c={c} />)}</ul>
             </section>
+            <SoloSheets soloId={solo?.id} />
           </>
         )}
         <footer className="home-foot"><AppDownload compact /></footer>
@@ -98,5 +102,44 @@ function CampaignItem({ c }: { c: CampaignWithRole }) {
         </span>
       </a>
     </li>
+  )
+}
+
+const SOLO_MAX = 5
+
+/** Schede fuori da ogni campagna: per un evento dal vivo o per provare un personaggio. */
+function SoloSheets({ soloId }: { soloId?: string }) {
+  const { be } = useApp()
+  const [chars, setChars] = useState<Character[] | null>(soloId ? null : [])
+  const open = useAsync()
+  useEffect(() => { if (soloId) be.listCharacters(soloId).then(setChars).catch(() => setChars([])) }, [be, soloId])
+  const full = (chars?.length ?? 0) >= SOLO_MAX
+  async function create() {
+    const c = await open.run(() => be.soloCampaign())
+    if (c) go(`/c/${c.id}/nuovo`)
+  }
+  return (
+    <section>
+      <div className="section-head home-head">
+        <h2>Schede personali</h2>
+        <button className="btn btn-ghost" disabled={!chars || full || open.busy} onClick={create}>
+          Nuova scheda{chars ? ` (${chars.length}/${SOLO_MAX})` : ''}
+        </button>
+      </div>
+      <p className="hint">Per un evento dal vivo o per giocare fuori dalle tue campagne: non toccano la Paura né nessuna campagna.</p>
+      {full && <p className="hint">Hai raggiunto il massimo di {SOLO_MAX} schede personali: eliminane una per crearne un’altra.</p>}
+      <ErrorLine error={open.error} />
+      {chars && chars.length > 0 && (
+        <div className="mine-list">
+          {chars.map(c => (
+            <a key={c.id} className="mine-item" href={`#/pg/${c.id}`} style={accentVars(c.data)}>
+              <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={40} />
+              <span className="mine-name">{c.name}<small className="mine-sub">{className(c.data.class_id)}, livello {c.level}</small></span>
+              <span className="mine-go">Apri la scheda</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
   )
 }

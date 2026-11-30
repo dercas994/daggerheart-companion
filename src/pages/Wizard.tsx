@@ -35,7 +35,9 @@ const HELP: Record<string, string> = {
 type Leveled = LevelUpResult
 
 export function WizardPage({ campaignId }: { campaignId: string }) {
+  const [solo, setSolo] = useState(false)
   const { be } = useApp()
+  useEffect(() => { be.getCampaign(campaignId).then(c => setSolo(!!c.solo)).catch(() => {}) }, [be, campaignId])
   const [step, setStep] = useState(0)
   const [d, setD] = useState<SheetData>(() => emptySheet())
   const [name, setName] = useState('')
@@ -103,7 +105,7 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
 
   return (
     <>
-      <TopBar title="Nuovo personaggio" back={`#/c/${campaignId}`} />
+      <TopBar title={solo ? 'Nuova scheda personale' : 'Nuovo personaggio'} back={solo ? '#/' : `#/c/${campaignId}`} />
       <main className="page wizard">
         <ol className="steps" aria-label="Passaggi">
           {STEPS.map((s, i) => (

@@ -1173,4 +1173,65 @@ create trigger characters_homebrew_guard before insert or update on public.chara
   for each row execute function public.characters_homebrew_guard();
 
 -- fa vedere subito le tabelle nuove all'app (senza aspettare la cache di Supabase)
+-- ---------------------------------------------------------------------
+--  Schede personali: una campagna "solo" nascosta per utente, max 5 PG
+-- ---------------------------------------------------------------------
+alter table public.campaigns add column if not exists solo boolean not null default false;
+create unique index if not exists campaigns_one_solo on public.campaigns(gm_id) where solo;
+
+create or replace function public.solo_campaign()
+returns public.campaigns language plpgsql security definer set search_path = public as $$
+declare
+  c campaigns;
+  code text;
+  alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  i int;
+begin
+  if auth.uid() is null then raise exception 'Devi essere autenticato'; end if;
+  select * into c from campaigns where gm_id = auth.uid() and solo;
+  if found then return c; end if;
+  loop
+    code := '';
+    for i in 1..6 loop
+      code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+    end loop;
+    code := substr(code,1,3) || '-' || substr(code,4,3);
+    exit when not exists (select 1 from campaigns where invite_code = code);
+  end loop;
+  insert into campaigns (name, description, gm_id, invite_code, solo)
+  values ('Schede personali', '', auth.uid(), code, true)
+  returning * into c;
+  insert into campaign_members (campaign_id, user_id, role) values (c.id, auth.uid(), 'gm');
+  return c;
+end $$;
+grant execute on function public.solo_campaign() to authenticated;
+
+-- Al massimo 5 schede personali
+create or replace function public.characters_solo_limit()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from campaigns where id = new.campaign_id and solo)
+     and (select count(*) from characters where campaign_id = new.campaign_id) >= 5 then
+    raise exception 'Puoi avere al massimo 5 schede personali';
+  end if;
+  return new;
+end $$;
+drop trigger if exists characters_solo_limit on public.characters;
+create trigger characters_solo_limit before insert on public.characters
+  for each row execute function public.characters_solo_limit();
+
+-- Le schede personali non si raggiungono con un codice invito
+create or replace function public.join_campaign(p_code text)
+returns public.campaigns language plpgsql security definer set search_path = public as $$
+declare c campaigns;
+begin
+  if auth.uid() is null then raise exception 'Devi essere autenticato'; end if;
+  select * into c from campaigns where invite_code = upper(trim(p_code)) and not solo;
+  if not found then raise exception 'Nessuna campagna con questo codice'; end if;
+  insert into campaign_members (campaign_id, user_id, role)
+  values (c.id, auth.uid(), 'player')
+  on conflict do nothing;
+  return c;
+end $$;
+
 notify pgrst, 'reload schema';

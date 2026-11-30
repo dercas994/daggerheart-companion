@@ -43,6 +43,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   if (live.loading) return <div className="center-screen"><Spinner /></div>
   if (!campaign) return <div className="center-screen"><ErrorLine error={live.error ?? 'Campagna non trovata.'} /><a href="#/">Torna alla home</a></div>
 
+  if (campaign.solo) { location.hash = '#/'; return null }
   const mine = characters.filter(c => c.owner_id === user.id)
   const others = characters.filter(c => c.owner_id !== user.id)
 
