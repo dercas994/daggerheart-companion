@@ -1171,3 +1171,6 @@ end $$;
 drop trigger if exists characters_homebrew_guard on public.characters;
 create trigger characters_homebrew_guard before insert or update on public.characters
   for each row execute function public.characters_homebrew_guard();
+
+-- fa vedere subito le tabelle nuove all'app (senza aspettare la cache di Supabase)
+notify pgrst, 'reload schema';
