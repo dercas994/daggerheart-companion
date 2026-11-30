@@ -201,23 +201,81 @@ button.pip:active { transform: scale(0.9); }
 .auth-form .btn { width: 100%; margin-top: 0.6rem; }
 
 /* ---------- home ---------- */
-.join { margin-top: 0.6rem; }
-.join-form { display: flex; gap: 0.6rem; align-items: flex-end; }
-.join-form .field { margin: 0; flex: 1; }
 .code-input { font-family: var(--f-display); font-size: 1.3rem; letter-spacing: 0.15em; text-transform: uppercase; }
 .home-head { align-items: center; margin-bottom: 0.8rem; }
 .home-head h2 { margin: 0; }
-.camp-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
-@media (min-width: 720px) { .camp-list { grid-template-columns: 1fr 1fr; } }
-.camp-item {
-  display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; padding: 1rem 1.1rem; text-decoration: none; color: inherit;
-  background: var(--dusk); border: 1px solid var(--line); border-left: 3px solid var(--fear); border-radius: var(--r-m);
-}
-.camp-item:hover { border-color: var(--fear); }
-.camp-name { font-family: var(--f-display); font-size: 1.2rem; }
-.camp-desc { grid-column: 1; color: var(--muted); font-family: var(--f-serif); font-size: 0.95rem; }
-.camp-fear { grid-row: 1 / span 2; grid-column: 2; align-self: center; display: flex; align-items: center; gap: 0.35rem; font-family: var(--f-display); color: var(--fear-glow); }
 .fear-dot { width: 12px; height: 12px; border-radius: 50% 0 50% 50%; transform: rotate(-45deg); background: var(--fear); }
+
+.home { max-width: 860px; }
+.home-hero {
+  position: relative; overflow: hidden; margin: 0.4rem 0 0.6rem; padding: 2rem 1.3rem 1.4rem;
+  border-radius: var(--r-l); border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 140% at 0% 100%, rgba(233, 185, 73, 0.20), transparent 55%),
+    radial-gradient(120% 140% at 100% 0%, rgba(154, 107, 224, 0.30), transparent 55%),
+    var(--dusk);
+}
+.home-hero::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: linear-gradient(90deg, var(--hope) 0 50%, var(--fear) 50% 100%);
+}
+.home-mark {
+  position: absolute; right: -2.2rem; top: -1.6rem; width: 11rem; height: 11rem; border-radius: 22%;
+  opacity: 0.14; transform: rotate(14deg); pointer-events: none; -webkit-mask-image: radial-gradient(closest-side, #000 60%, transparent); mask-image: radial-gradient(closest-side, #000 60%, transparent);
+}
+.home-hello { position: relative; font-size: clamp(2.1rem, 8vw, 3.2rem); line-height: 1; max-width: 14ch; }
+.home-sub { position: relative; font-family: var(--f-serif); font-style: italic; font-size: 1.1rem; color: var(--muted); margin: 0.6rem 0 1.4rem; }
+.home-join { position: relative; max-width: 30rem; }
+.home-join-label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 0.35rem; }
+.home-join-row { display: flex; gap: 0.5rem; }
+.home-join-row input { flex: 1; min-width: 0; background: rgba(22, 17, 31, 0.7); }
+
+.home-sec { margin-top: 2rem; }
+.home-sec > h2 { margin: 0 0 0.8rem; }
+.home-note { color: var(--muted); font-size: 0.95rem; margin: -0.4rem 0 0.9rem; max-width: 60ch; }
+
+.camp-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.7rem; }
+@media (min-width: 640px) { .camp-grid { grid-template-columns: 1fr 1fr; } }
+.camp-grid > li { display: flex; }
+.camp-card {
+  flex: 1; display: flex; gap: 0.9rem; align-items: flex-start; padding: 1rem; text-align: left; text-decoration: none; color: inherit;
+  background: var(--dusk); border: 1px solid var(--line); border-radius: var(--r-m); cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.camp-card:hover { border-color: color-mix(in srgb, var(--fear) 70%, var(--line)); background: var(--dusk-2); }
+.camp-card.gm:hover { border-color: color-mix(in srgb, var(--hope) 70%, var(--line)); }
+.camp-sigil {
+  flex: none; width: 2.9rem; height: 2.9rem; display: grid; place-items: center; border-radius: 10px;
+  font-family: var(--f-display); font-size: 1.5rem; line-height: 1;
+  color: var(--fear-glow); background: color-mix(in srgb, var(--fear) 22%, var(--dusk)); border: 1px solid color-mix(in srgb, var(--fear) 55%, transparent);
+}
+.camp-card.gm .camp-sigil { color: var(--hope-glow); background: color-mix(in srgb, var(--hope) 16%, var(--dusk)); border-color: color-mix(in srgb, var(--hope) 50%, transparent); }
+.camp-body { display: grid; gap: 0.25rem; min-width: 0; }
+.camp-name { font-family: var(--f-display); font-size: 1.25rem; line-height: 1.15; }
+.camp-desc { color: var(--muted); font-family: var(--f-serif); font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.camp-fear { display: flex; gap: 3px; margin-top: 0.3rem; }
+.camp-fear i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid color-mix(in srgb, var(--fear) 60%, transparent); }
+.camp-fear i.on { background: var(--fear); border-color: var(--fear-glow); }
+.camp-card.add { background: transparent; border-style: dashed; font: inherit; }
+.camp-card.add .camp-sigil { color: var(--parchment); background: transparent; border-style: dashed; border-color: var(--line); }
+.camp-card.add:hover { border-color: var(--hope); }
+
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.6rem; }
+.slot {
+  min-height: 9.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.9rem 0.6rem;
+  border-radius: var(--r-m); text-align: center; text-decoration: none; color: inherit;
+}
+.slot.filled { position: relative; background: var(--dusk); border: 1px solid var(--line); overflow: hidden; }
+.slot.filled::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2, var(--accent))); }
+.slot.filled:hover { background: var(--dusk-2); }
+.slot.filled b { font-family: var(--f-display); font-weight: 500; font-size: 1.1rem; line-height: 1.15; margin-top: 0.2rem; }
+.slot.filled small { color: var(--muted); font-size: 0.85rem; }
+.slot.add { background: transparent; border: 1px dashed color-mix(in srgb, var(--hope) 55%, transparent); color: var(--hope-glow); cursor: pointer; font: inherit; }
+.slot.add:hover:not(:disabled) { background: color-mix(in srgb, var(--hope) 8%, transparent); }
+.slot.add b { font-weight: 600; }
+.slot-plus { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; border: 1px dashed currentColor; font-size: 1.6rem; line-height: 1; }
+.slot.vacant { border: 1px dashed var(--line); opacity: 0.5; }
+@media (max-width: 420px) { .slot.vacant { display: none; } }
 
 /* ---------- sheet (modal) ---------- */
 .sheet-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(8, 5, 14, 0.66); display: flex; align-items: flex-end; justify-content: center; animation: fade 0.2s; }
