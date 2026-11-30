@@ -44,8 +44,9 @@ export function HomePage() {
       <main className="page home">
         <section className="home-hero">
           <div className="home-dice" aria-hidden="true">
-            <D12 className="d12 hope" />
-            <D12 className="d12 fear" />
+            <img className="vortex" src="./vortex.svg" alt="" />
+            <div className="orbit o-hope"><D12 className="hd12 hope" /></div>
+            <div className="orbit o-fear"><D12 className="hd12 fear" /></div>
           </div>
           <h1 className="home-hello">Ciao, {user.display_name}</h1>
           <p className="home-sub">Il tavolo è pronto. Scegli dove giocare stasera.</p>
