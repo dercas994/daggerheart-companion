@@ -41,7 +41,8 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     onAuthChange(cb) {
       // niente chiamate a Supabase dentro la callback (rischio deadlock): rimando al giro successivo
       const { data } = sb.auth.onAuthStateChange((e, session) => {
-        if (e === 'PASSWORD_RECOVERY') recovering = true setTimeout(() => { toUser(session?.user).then(cb) }, 0) })
+        if (e === 'PASSWORD_RECOVERY') recovering = true
+        setTimeout(() => { toUser(session?.user).then(cb) }, 0) })
       return () => data.subscription.unsubscribe()
     },
     async signUp(email, password, displayName) {
