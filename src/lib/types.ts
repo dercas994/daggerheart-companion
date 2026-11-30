@@ -14,6 +14,8 @@ export interface Campaign {
   created_at: string
   /** Campagna nascosta che raccoglie le schede personali (fuori da ogni campagna). */
   solo?: boolean
+  /** Logo caricato dal master; senza, si usa lo stemma generato dal nome. */
+  logo_url?: string | null
 }
 export interface CampaignWithRole extends Campaign { role: 'gm' | 'player' }
 
@@ -357,7 +359,7 @@ export interface Backend {
   /** Contenitore delle schede personali dell'utente (lo crea al primo uso). */
   soloCampaign(): Promise<Campaign>
   getCampaign(id: string): Promise<Campaign>
-  updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear'>>): Promise<void>
+  updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear' | 'logo_url'>>): Promise<void>
   deleteCampaign(id: string): Promise<void>
   listMembers(campaignId: string): Promise<Member[]>
 

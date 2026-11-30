@@ -1600,3 +1600,11 @@ button.dcard:hover { transform: translateY(-2px); }
 .au-temp { display: flex; gap: 0.4rem; align-items: center; }
 .au-temp code { font-size: 1.05rem; letter-spacing: 0.06em; color: var(--hope-glow); }
 .force-pw { width: 100%; text-align: left; }
+.camp-logo { flex: none; width: 2.9rem; height: 2.9rem; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); background: var(--dusk-2); transition: transform 0.2s; }
+.camp-card:hover .camp-logo { transform: translateY(-2px) rotate(-3deg); }
+.camp-crest { display: contents; }
+.camp-logo.lg { width: 5rem; height: 5rem; border-radius: 16px; }
+.camp-crest.lg .camp-shield { width: 4.4rem; height: 5rem; }
+.logo-pick { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.6rem; }
+.logo-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.logo-actions .hint { flex-basis: 100%; margin: 0.2rem 0 0; }

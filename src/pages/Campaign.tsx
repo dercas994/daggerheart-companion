@@ -19,6 +19,9 @@ import { TagTeamFlow } from '../components/TagTeam'
 import { Countdowns } from '../components/Countdowns'
 import { EncounterTab } from '../components/Encounter'
 import { CompendiumTab } from '../components/Compendium'
+import { CampaignCrest } from '../components/CampaignCrest'
+import { prepareImage } from '../lib/image'
+import type { Campaign } from '../lib/types'
 
 const TAB_LABEL: Record<CampaignTab, string> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
 const GM_TABS: CampaignTab[] = ['scontro', 'homebrew']
@@ -139,7 +142,8 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
         catch (e) { toast({ text: e instanceof Error ? e.message : String(e), tone: 'error' }) }
       }} />}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id}
-        name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)} />}
+        name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
+        logo={campaign.logo_url} patchCampaign={live.patchCampaign} />}
     </>
   )
 }
@@ -161,8 +165,9 @@ function InviteCode({ code }: { code: string }) {
   )
 }
 
-function CampaignSettings({ open, onClose, campaignId, name, description, members }: {
+function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign }: {
   open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: string[]
+  logo?: string | null; patchCampaign: (p: Partial<Campaign>) => Promise<void>
 }) {
   const { be } = useApp()
   const [n, setN] = useState(name)
@@ -174,6 +179,7 @@ function CampaignSettings({ open, onClose, campaignId, name, description, member
       <label className="field"><span>Nome</span><input value={n} onChange={e => setN(e.target.value)} /></label>
       <label className="field"><span>Premessa</span><textarea rows={3} value={d} onChange={e => setD(e.target.value)} /></label>
       <button className="btn btn-primary" disabled={save.busy} onClick={async () => { await save.run(() => be.updateCampaign(campaignId, { name: n.trim(), description: d.trim() })); onClose() }}>Salva</button>
+      <LogoPicker campaignId={campaignId} name={n || name} logo={logo} patchCampaign={patchCampaign} />
       <p className="field-title">Giocatori ({members.length})</p>
       <p>{members.join(', ') || 'Nessuno ancora'}</p>
       <hr />
@@ -184,5 +190,37 @@ function CampaignSettings({ open, onClose, campaignId, name, description, member
       <button className="btn btn-danger" disabled={confirm !== name || save.busy}
         onClick={async () => { await save.run(() => be.deleteCampaign(campaignId)); go('/') }}>Elimina definitivamente</button>
     </Sheet>
+  )
+}
+
+/** Logo della campagna: al posto dello stemma, un'immagine caricata dal master. */
+function LogoPicker({ campaignId, name, logo, patchCampaign }: { campaignId: string; name: string; logo?: string | null; patchCampaign: (p: Partial<Campaign>) => Promise<void> }) {
+  const { be } = useApp()
+  const toast = useToast()
+  const up = useAsync()
+  async function choose(f?: File | null) {
+    if (!f) return
+    const url = await up.run(async () => {
+      const blob = await prepareImage(f, 400, 0.9)
+      return be.uploadMedia(campaignId, blob, `logo.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`)
+    })
+    if (url) { await patchCampaign({ logo_url: url }).catch(e => toast({ text: e.message, tone: 'error' })); toast({ text: 'Logo aggiornato' }) }
+  }
+  return (
+    <>
+      <p className="field-title">Logo della campagna</p>
+      <div className="logo-pick">
+        <CampaignCrest name={name} logo={logo} size="lg" />
+        <div className="logo-actions">
+          <label className={`btn btn-ghost small ${up.busy ? 'busy' : ''}`}>
+            {up.busy ? 'Caricamento…' : logo ? 'Cambia logo' : 'Carica il tuo logo'}
+            <input type="file" accept="image/*" hidden disabled={up.busy} onChange={e => { choose(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+          {logo && <button className="btn btn-ghost small" onClick={() => patchCampaign({ logo_url: null }).catch(e => toast({ text: e.message, tone: 'error' }))}>Torna allo stemma</button>}
+          <p className="hint">Compare nella schermata principale di tutti i giocatori. Meglio un’immagine quadrata, anche con lo sfondo trasparente.</p>
+        </div>
+      </div>
+      <ErrorLine error={up.error} />
+    </>
   )
 }

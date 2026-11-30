@@ -1290,4 +1290,7 @@ returns void language sql volatile security definer set search_path = public as 
 $$;
 grant execute on function public.password_changed() to authenticated;
 
+-- Logo personale della campagna (al posto dello stemma generato)
+alter table public.campaigns add column if not exists logo_url text check (logo_url is null or char_length(logo_url) <= 500);
+
 notify pgrst, 'reload schema';
