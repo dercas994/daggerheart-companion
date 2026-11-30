@@ -43,7 +43,10 @@ export function HomePage() {
       <TopBar title="Daggerheart Companion" />
       <main className="page home">
         <section className="home-hero">
-          <img className="home-mark" src="./icon.svg" alt="" aria-hidden="true" />
+          <div className="home-dice" aria-hidden="true">
+            <D12 className="d12 hope" />
+            <D12 className="d12 fear" />
+          </div>
           <h1 className="home-hello">Ciao, {user.display_name}</h1>
           <p className="home-sub">Il tavolo è pronto. Scegli dove giocare stasera.</p>
           <form onSubmit={doJoin} className="home-join">
@@ -68,7 +71,10 @@ export function HomePage() {
                 {asGm.map(c => <CampaignCard key={c.id} c={c} />)}
                 <li>
                   <button type="button" className="camp-card add" onClick={() => setCreating(true)}>
-                    <span className="camp-sigil" aria-hidden="true">+</span>
+                    <svg className="camp-shield add" viewBox="0 0 40 46" aria-hidden="true">
+                      <path d="M3 3h34v18c0 12-8 19-17 23C11 40 3 33 3 21z" />
+                      <text x="20" y="22" dominantBaseline="central" textAnchor="middle">+</text>
+                    </svg>
                     <span className="camp-body">
                       <span className="camp-name">Nuova campagna</span>
                       <span className="camp-desc">Poi condividi il codice invito con i giocatori.</span>
@@ -120,7 +126,7 @@ function CampaignCard({ c }: { c: CampaignWithRole }) {
   return (
     <li>
       <a className={`camp-card ${c.role}`} href={`#/c/${c.id}`}>
-        <span className="camp-sigil" aria-hidden="true">{c.name.trim().charAt(0).toUpperCase()}</span>
+        <Shield name={c.name} />
         <span className="camp-body">
           <span className="camp-name">{c.name}</span>
           {c.description && <span className="camp-desc">{c.description}</span>}
@@ -149,8 +155,9 @@ function SoloSheets({ soloId }: { soloId?: string }) {
       <ErrorLine error={open.error} />
       <div className="slots">
         {chars?.map(c => (
-          <a key={c.id} className="slot filled" href={`#/pg/${c.id}`} style={accentVars(c.data)}>
-            <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={52} />
+          <a key={c.id} className={`slot filled ${c.data.portrait_url ? 'cover' : ''}`} href={`#/pg/${c.id}`}
+            style={{ ...accentVars(c.data), ...(c.data.portrait_url ? { ['--cover' as string]: `url("${c.data.portrait_url}")` } : {}) }}>
+            {!c.data.portrait_url && <Avatar name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={52} />}
             <b>{c.name}</b>
             <small>{className(c.data.class_id)}, liv. {c.level}</small>
           </a>
@@ -165,5 +172,48 @@ function SoloSheets({ soloId }: { soloId?: string }) {
       </div>
       {n >= SOLO_MAX && <p className="home-note">Hai riempito tutti gli spazi: elimina una scheda per crearne un’altra.</p>}
     </section>
+  )
+}
+
+/** Dodecaedro visto di faccia: pentagono centrale, cinque facce intorno, contorno a dieci lati. */
+function D12({ className }: { className: string }) {
+  const pt = (r: number, i: number, n: number, off = -90) => {
+    const a = ((off + (360 / n) * i) * Math.PI) / 180
+    return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]
+  }
+  const outer = Array.from({ length: 10 }, (_, i) => pt(47, i, 10))
+  const inner = Array.from({ length: 5 }, (_, i) => pt(24, i, 5))
+  const poly = (ps: number[][]) => ps.map(p => p.join(',')).join(' ')
+  return (
+    <svg className={className} viewBox="0 0 100 100">
+      <polygon className="d12-body" points={poly(outer)} />
+      {inner.map((p, i) => <line key={i} x1={p[0]} y1={p[1]} x2={outer[i * 2][0]} y2={outer[i * 2][1]} />)}
+      <polygon className="d12-face" points={poly(inner)} />
+      <text x="50" y="50" dominantBaseline="central" textAnchor="middle">12</text>
+    </svg>
+  )
+}
+
+/** Stemma della campagna: scudo partito con due colori ricavati dal nome, e l'iniziale. */
+const HERALDRY = ['#8E2F3A', '#2F4E8E', '#2F6B4A', '#6B3F8E', '#8E6A2F', '#2F6E78', '#7A2F62', '#4A4A6B']
+function Shield({ name }: { name: string }) {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const a = HERALDRY[h % HERALDRY.length]
+  let b = HERALDRY[(h >>> 5) % HERALDRY.length]
+  if (b === a) b = HERALDRY[(h + 3) % HERALDRY.length]
+  const kind = (h >>> 9) % 3 // partito, troncato, inquartato
+  return (
+    <svg className="camp-shield" viewBox="0 0 40 46" aria-hidden="true">
+      <defs><clipPath id={`sh${h}`}><path d="M3 3h34v18c0 12-8 19-17 23C11 40 3 33 3 21z" /></clipPath></defs>
+      <g clipPath={`url(#sh${h})`}>
+        <rect width="40" height="46" fill={a} />
+        {kind === 0 && <rect x="20" width="20" height="46" fill={b} />}
+        {kind === 1 && <rect y="21" width="40" height="25" fill={b} />}
+        {kind === 2 && <><rect x="20" width="20" height="21" fill={b} /><rect y="21" width="20" height="25" fill={b} /></>}
+      </g>
+      <path className="camp-shield-rim" d="M3 3h34v18c0 12-8 19-17 23C11 40 3 33 3 21z" />
+      <text x="20" y="23" dominantBaseline="central" textAnchor="middle">{name.trim().charAt(0).toUpperCase()}</text>
+    </svg>
   )
 }
