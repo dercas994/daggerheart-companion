@@ -13,6 +13,7 @@ import { TopBar } from '../components/TopBar'
 import { DomainCardView, FeatureList } from '../components/CardView'
 import { AccentPicker, PortraitPicker } from '../components/Portrait'
 import { LevelUpForm, type LevelUpResult } from '../components/LevelUp'
+import { firstSentence, SUGGESTED_TRAITS } from '../data/suggested'
 import { Stepper } from '../components/ui'
 
 const CORE = ['Classe', 'Sottoclasse', 'Retaggio', 'Comunità', 'Tratti', 'Equipaggiamento', 'Esperienze', 'Carte dominio'] as const
@@ -187,6 +188,7 @@ function StepClass({ d, set }: StepProps) {
           <button key={c.id} type="button" className={`pick ${d.class_id === c.id ? 'sel' : ''}`}
             onClick={() => set({ class_id: c.id, subclass_id: '', loadout: [], primary_weapon_id: '', secondary_weapon_id: '' })}>
             <span className="pick-title">{className(c.id)}</span>
+            <span className="pick-desc clamp">{firstSentence(c.description)}</span>
             <span className="pick-domains">
               {c.domains.map(x => <span key={x} className="dom-tag" style={{ ['--dom' as any]: DOMAIN_COLOR[x] }}>{domainName(x)}</span>)}
             </span>
@@ -195,8 +197,20 @@ function StepClass({ d, set }: StepProps) {
         ))}
       </div>
       {getClass(d.class_id) && <ClassDetail id={d.class_id} />}
+      <ScrollToDetail dep={d.class_id} />
     </>
   )
+}
+
+/** Dopo una scelta porta in vista il riquadro con i dettagli (sul telefono è sotto la griglia). */
+function ScrollToDetail({ dep }: { dep: string }) {
+  const [first, setFirst] = useState(dep)
+  useEffect(() => {
+    if (!dep || dep === first) return
+    setFirst(dep)
+    document.querySelector('.wizard-body .panel.detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [dep])
+  return null
 }
 
 function ClassDetail({ id }: { id: string }) {
@@ -205,6 +219,8 @@ function ClassDetail({ id }: { id: string }) {
     <div className="panel detail">
       <h3>{className(c.id)}</h3>
       <p className="lore">{c.description}</p>
+      <p className="class-facts">Evasione {c.evasion}, Punti Ferita {c.hp}. Domini: {c.domains.map(domainName).join(' e ')}.</p>
+      {SUGGESTED_TRAITS[c.id] && <p className="class-facts">Tratti consigliati: {traitsLine(SUGGESTED_TRAITS[c.id].traits)}</p>}
       <p className="field-title">Privilegio della Speranza</p>
       <FeatureList items={[c.hope_feature]} />
       <p className="field-title">Privilegi di classe</p>
@@ -259,6 +275,7 @@ function StepAncestry({ d, set }: StepProps) {
     <>
       <h2>Retaggio</h2>
       <HeritagePicker items={ANCESTRIES} value={d.ancestry_id} label="un retaggio" onPick={id => set({ ancestry_id: id, mixed: id === 'mixed' ? ['', ''] : undefined })} />
+      <ScrollToDetail dep={d.ancestry_id} />
       {a && a.id !== 'mixed' && (
         <div className={`panel detail ${a.card ? 'with-card' : ''}`}>
           {a.card && <img className="heritage-card" src={a.card} alt={`Carta del retaggio ${a.name}`} />}
@@ -293,12 +310,14 @@ function StepCommunity({ d, set }: StepProps) {
     <>
       <h2>Comunità</h2>
       <HeritagePicker items={COMMUNITIES} value={d.community_id} label="una comunità" onPick={id => set({ community_id: id })} />
+      <ScrollToDetail dep={d.community_id} />
       {c && <div className="panel detail"><h3>{c.name}</h3><p className="lore">{c.description}</p><FeatureList items={c.features} /></div>}
     </>
   )
 }
 
 function StepTraits({ d, set }: StepProps) {
+  const sug = SUGGESTED_TRAITS[d.class_id]
   const used = Object.values(d.traits)
   const remaining = [...TRAIT_ARRAY]
   for (const v of used) { const i = remaining.indexOf(v); if (i >= 0) remaining.splice(i, 1) }
@@ -309,6 +328,17 @@ function StepTraits({ d, set }: StepProps) {
     <>
       <h2>Tratti</h2>
       <p className="hint">Distribuisci +2, +1, +1, +0, +0, −1. {spell && `Il tuo tratto da incantatore è ${IT.traits[spell]}.`}</p>
+      {sug && (
+        <div className="panel suggest">
+          <div>
+            <b>Consigliati per {className(d.class_id)}</b>
+            <span>{traitsLine(sug.traits)}</span>
+            {!sug.fromBook && <small>Proposta dell’app: questa classe non ha una guida nel manuale base.</small>}
+            {spell && sug.traits[spell] < 2 && <small>La tua sottoclasse lancia con {IT.traits[spell]}: valuta di scambiare il +2 con quel tratto.</small>}
+          </div>
+          <button type="button" className="btn btn-hope small" disabled={TRAITS.every(t => d.traits[t] === sug.traits[t])} onClick={() => set({ traits: { ...sug.traits } })}>Usa questi</button>
+        </div>
+      )}
       <div className="trait-assign">
         {TRAITS.map(t => (
           <div key={t} className={`trait-row ${spell === t ? 'spell' : ''}`}>
@@ -393,6 +423,8 @@ function StepExperiences({ d, set }: StepProps) {
     </>
   )
 }
+
+const traitsLine = (tr: Record<TraitKey, number>) => TRAITS.map(t => `${IT.traits[t]} ${fmt(tr[t])}`).join(', ')
 
 const ADV_LABEL = (id: string) => ADVANCEMENTS.find(a => a.id === id)?.label ?? id
 

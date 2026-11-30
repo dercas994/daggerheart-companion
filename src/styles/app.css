@@ -267,14 +267,15 @@ button.pip:active { transform: scale(0.9); }
 .fear-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; flex-wrap: wrap; }
 
 .roll-log { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
-.roll-log li { display: grid; grid-template-columns: 2.6rem 1fr auto; grid-template-rows: auto auto; gap: 0 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border-radius: var(--r-s); background: var(--dusk); border-left: 3px solid var(--hope); }
+.roll-log li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; grid-template-areas: 'tot main out' 'tot main time'; gap: 0 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border-radius: var(--r-s); background: var(--dusk); border-left: 3px solid var(--hope); }
 .roll-log li.out-fear { border-left-color: var(--fear); }
 .roll-log li.out-crit { border-left-color: var(--hope-glow); background: linear-gradient(90deg, rgba(233, 185, 73, 0.14), var(--dusk) 60%); }
-.rl-total { grid-row: span 2; font-family: var(--f-display); font-size: 1.6rem; text-align: center; }
+.rl-total { grid-area: tot; font-family: var(--f-display); font-size: 1.6rem; text-align: center; }
+.rl-main { grid-area: main; min-width: 0; overflow-wrap: anywhere; }
 .rl-main small { display: block; color: var(--muted); }
-.rl-out { font-size: 0.85rem; color: var(--hope); }
+.rl-out { grid-area: out; justify-self: end; font-size: 0.85rem; color: var(--hope); }
 .out-fear .rl-out { color: var(--fear-glow); }
-.roll-log time { grid-column: 3; font-size: 0.75rem; color: var(--muted); text-align: right; }
+.roll-log time { grid-area: time; font-size: 0.75rem; color: var(--muted); text-align: right; }
 
 /* ---------- campaign ---------- */
 .premise { font-family: var(--f-serif); font-style: italic; color: var(--muted); font-size: 1.05rem; margin-top: 0.6rem; }
@@ -328,6 +329,9 @@ button.pip:active { transform: scale(0.9); }
 .w-stats { color: var(--parchment); }
 .trait-assign { display: grid; gap: 0.4rem; }
 .trait-row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.5rem 0.7rem; background: var(--dusk); border-radius: var(--r-s); border: 1px solid var(--line); }
+.trait-row { flex-wrap: wrap; }
+.trait-row > div:first-child { flex: 1 1 8rem; min-width: 0; }
+.trait-row .seg { flex: none; margin: 0; margin-left: auto; }
 .trait-row small { display: block; color: var(--muted); font-size: 0.8rem; }
 .trait-row.spell { border-color: rgba(154, 107, 224, 0.6); }
 .accent-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -413,7 +417,9 @@ button.dcard:hover { transform: translateY(-2px); }
 .exp-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
 .exp-list li { display: flex; justify-content: space-between; padding: 0.45rem 0.8rem; background: var(--dusk); border-radius: var(--r-s); font-family: var(--f-serif); font-size: 1.02rem; }
 .exp-list b { font-family: var(--f-display); color: var(--hope); }
-.hope-feature { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: 0.8rem; border: 1px solid rgba(233, 185, 73, 0.45); border-radius: var(--r-m); margin-bottom: 0.9rem; background: rgba(233, 185, 73, 0.06); font-family: var(--f-serif); }
+.hope-feature { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; justify-content: space-between; align-items: center; padding: 0.8rem; border: 1px solid rgba(233, 185, 73, 0.45); border-radius: var(--r-m); margin-bottom: 0.9rem; background: rgba(233, 185, 73, 0.06); font-family: var(--f-serif); }
+.hope-feature > div { flex: 1 1 15rem; min-width: 0; }
+.hope-feature > .btn { flex: 0 0 auto; margin-left: auto; }
 .hf-title { font-family: var(--f-display); color: var(--hope); font-size: 1.05rem; }
 .gold { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
 .gold-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.6rem; background: var(--dusk); border-radius: var(--r-s); }
@@ -708,8 +714,8 @@ button.dcard:hover { transform: translateY(-2px); }
 .mp-bar span { display: block; height: 100%; background: var(--fear-glow); }
 @media (prefers-reduced-motion: reduce) { .eq i, .tile img, .lb-img, .mini-player { animation: none; transition: none; } }
 
-.roll-log li:has(.rl-undo) { grid-template-columns: 2.6rem 1fr auto auto; }
-.rl-undo { grid-row: 1 / span 2; grid-column: 4; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 0.25rem 0.6rem; font-size: 0.78rem; cursor: pointer; }
+.roll-log li:has(.rl-undo) { grid-template-areas: 'tot main out' 'tot main time' 'tot main undo'; }
+.rl-undo { grid-area: undo; justify-self: end; margin-top: 0.25rem; background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 0.25rem 0.6rem; font-size: 0.78rem; cursor: pointer; }
 .rl-undo:hover { color: var(--danger); border-color: var(--danger); }
 
 .equip-preview { margin: -0.3rem 0 0.9rem; padding: 0.6rem 0.75rem; border-radius: var(--r-s); background: var(--night); border: 1px solid var(--line); }
@@ -1320,3 +1326,14 @@ button.dcard:hover { transform: translateY(-2px); }
 .start-level small { color: var(--muted); }
 .tier-tag { margin-left: 0.45rem; font-family: var(--f-ui); font-size: 0.7rem; padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--dusk-3); color: var(--muted); vertical-align: middle; }
 .level-done { margin: 0.4rem 0 0.8rem; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+
+/* conti alla rovescia sotto il nome del PG: stessi margini del riquadro vitali */
+.cd-strip { max-width: 790px; margin-inline: max(1rem, calc((100% - 790px) / 2)); }
+
+/* creazione: descrizione breve della classe e tratti consigliati */
+.pick-desc.clamp { font-size: 0.9rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.class-facts { margin: 0.3rem 0; font-size: 0.92rem; }
+.panel.suggest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: 0.6rem 0 1rem; border-color: var(--hope-deep); }
+.panel.suggest > div { display: grid; gap: 0.2rem; flex: 1 1 15rem; }
+.panel.suggest span { font-size: 0.95rem; }
+.panel.suggest small { color: var(--muted); }
