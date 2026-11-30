@@ -498,7 +498,7 @@ button.dcard:hover { transform: translateY(-2px); }
 .th-seg em { font-style: normal; font-size: 0.78rem; color: var(--blood); }
 .quick-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.7rem; }
 
-.tabs { position: sticky; top: calc(3.15rem + env(safe-area-inset-top, 0px)); z-index: 15; display: flex; max-width: 820px; margin: 1rem auto 0; padding: 0 1rem; background: rgba(22, 17, 31, 0.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.tabs { position: sticky; top: calc(3.15rem + env(safe-area-inset-top, 0px)); z-index: 15; display: flex; max-width: 820px; margin: 0.6rem auto 0.4rem; padding: 0 1rem; background: rgba(22, 17, 31, 0.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .tabs button { flex: 1; background: none; border: 0; padding: 0.75rem 0.2rem; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-weight: 700; }
 .tabs button.sel { color: var(--parchment); border-bottom-color: var(--accent); }
 .tab-page h2:first-child { margin-top: 0.8rem; }
