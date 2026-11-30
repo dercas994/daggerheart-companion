@@ -9,6 +9,10 @@ import type { Adversary, Campaign, Encounter, EncounterUnit, Roll } from '../lib
 import { DiceOverlay } from './Dice'
 import { AshBurst } from './Effects'
 import { ErrorLine, Pips, Sheet, Spinner, Stepper, useAsync, useToast } from './ui'
+import { EncounterList, EnvironmentsPane, LootPane, lootGift, NotesPane } from './EncounterExtras'
+import type { Character } from '../lib/types'
+
+type Pane = 'avversari' | 'ambienti' | 'bottino' | 'note'
 
 const TYPES = ['Solo', 'Bruiser', 'Leader', 'Standard', 'Skulk', 'Ranged', 'Horde', 'Minion', 'Support', 'Social'] as const
 const TYPE_IT: Record<string, string> = {
@@ -35,8 +39,9 @@ function localRoll(label: string, spec: { groups: { n: number; sides: number }[]
   } as Roll
 }
 
-export function EncounterTab({ campaignId, campaign, partySize, patchCampaign }: {
+export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, characters = [], patchCharacter }: {
   campaignId: string; campaign: Campaign; partySize: number; patchCampaign: (p: Partial<Campaign>) => Promise<void>
+  characters?: Character[]; patchCharacter?: (id: string, p: Partial<Character>) => Promise<void>
 }) {
   const { be } = useApp()
   const toast = useToast()
@@ -44,6 +49,7 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign }:
   const [custom, setCustom] = useState<Adversary[]>([])
   const [list, setList] = useState<Encounter[] | null>(null)
   const [cur, setCur] = useState<Encounter | null>(null)
+  const [pane, setPane] = useState<Pane>('avversari')
   const [adding, setAdding] = useState(false)
   const [editingAdv, setEditingAdv] = useState<Adversary | null>(null)
   const [overlay, setOverlay] = useState<Roll | null>(null)
@@ -55,7 +61,7 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign }:
   useEffect(() => {
     loadBestiary().then(setBestiary).catch(e => setError(e.message))
     be.listCustomAdversaries().then(setCustom).catch(() => {})
-    be.listEncounters(campaignId).then(es => { setList(es); setCur(es.find(e => e.active) ?? es[0] ?? null) }).catch(e => setError(e.message))
+    be.listEncounters(campaignId).then(es => setList(es)).catch(e => setError(e.message))
   }, [be, campaignId])
   useEffect(() => { if (partySize > 0) setParty(partySize) }, [partySize])
 
@@ -75,7 +81,7 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign }:
     const snap = cur
     saveT.current = setTimeout(() => {
       dirty.current = false
-      be.saveEncounter(campaignId, { id: snap.id, name: snap.name, units: snap.units, active: snap.active }).catch(e => toast({ text: e.message, tone: 'error' }))
+      be.saveEncounter(campaignId, { id: snap.id, name: snap.name, units: snap.units, active: snap.active, environments: snap.environments ?? [], loot: snap.loot ?? [], notes: snap.notes ?? '' }).catch(e => toast({ text: e.message, tone: 'error' }))
     }, 500)
   }, [cur, be, campaignId, toast])
   const setUnits = (fn: (u: EncounterUnit[]) => EncounterUnit[]) => update(e => ({ ...e, units: fn(e.units) }))
@@ -83,7 +89,34 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign }:
   async function newEncounter() {
     const n = (list?.length ?? 0) + 1
     const e = await be.saveEncounter(campaignId, { name: `Scontro ${n}`, units: [], active: true }).catch(err => { toast({ text: err.message, tone: 'error' }); return null })
-    if (e) { setList(l => [e, ...(l ?? [])]); setCur(e) }
+    if (e) { setList(l => [e, ...(l ?? [])]); setCur(e); setPane('avversari') }
+  }
+  async function duplicate(src: Encounter) {
+    const e = await be.saveEncounter(campaignId, {
+      name: `${src.name} (copia)`.slice(0, 80), active: true, notes: src.notes ?? '',
+      units: src.units.map(u => ({ ...u, uid: newUid(), hp: 0, stress: 0, defeated: false })),
+      environments: (src.environments ?? []).map(x => ({ ...x, uid: newUid() })),
+      loot: (src.loot ?? []).map(x => ({ ...x, uid: newUid(), given: undefined })),
+    }).catch(err => { toast({ text: err.message, tone: 'error' }); return null })
+    if (e) { setList(l => [e, ...(l ?? [])]); toast({ text: `Creato «${e.name}»` }) }
+  }
+  async function remove(e: Encounter) {
+    if (!confirm(`Eliminare «${e.name}»?`)) return
+    await be.deleteEncounter(e.id).catch(() => {})
+    setList(l => (l ?? []).filter(x => x.id !== e.id))
+    if (cur?.id === e.id) setCur(null)
+  }
+  async function give(l: NonNullable<Encounter['loot']>[number], c: Character) {
+    const g = lootGift(l)
+    if (!g || !patchCharacter) return
+    const d = c.data
+    const p: Partial<Character> = g.gold != null
+      ? { data: { ...d, gold: { ...d.gold, handfuls: (d.gold?.handfuls ?? 0) + g.gold } } }
+      : { data: { ...d, inventory: [d.inventory?.trim(), g.line].filter(Boolean).join('\n') } }
+    await patchCharacter(c.id, p).then(() => toast({ text: `Consegnato a ${c.name}` })).catch(e => toast({ text: e.message, tone: 'error' }))
+  }
+  function rollFormula(label: string, formula: string) {
+    setOverlay(localRoll(label, parseDice(formula), /danni|damage/i.test(label) ? 'damage' : 'dice'))
   }
   function addUnits(a: Adversary, count: number) {
     if (!cur) return
@@ -114,12 +147,7 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign }:
     <section className="encounter">
       <div className="enc-head">
         <div className="enc-pick">
-          {list.length > 0 ? (
-            <select value={cur?.id ?? ''} onChange={e => setCur(list.find(x => x.id === e.target.value) ?? null)} aria-label="Scontro">
-              {list.map(e => <option key={e.id} value={e.id}>{e.name || 'Senza nome'}</option>)}
-            </select>
-          ) : <h2>Scontri</h2>}
-          <button className="btn btn-ghost small" onClick={newEncounter}>Nuovo scontro</button>
+          {cur ? <button className="btn btn-ghost small" onClick={() => setCur(null)}>‹ Tutti gli scontri</button> : <span />}
         </div>
         <div className="enc-fear" aria-label="Paura">
           <span>Paura</span>
@@ -129,12 +157,32 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign }:
         </div>
       </div>
 
-      {!cur && <p className="empty">Prepara uno scontro: scegli gli avversari dal bestiario dei manuali o crea i tuoi. I giocatori non vedono niente di questa pagina.</p>}
+      {!cur && <EncounterList list={list} party={party} byId={byId} onOpen={e => { setCur(e); setPane('avversari') }} onNew={newEncounter} onDuplicate={duplicate} onDelete={remove} />}
 
       {cur && (
+        <input className="enc-name" value={cur.name} maxLength={80} onChange={e => update({ ...cur, name: e.target.value })} aria-label="Nome dello scontro" />
+      )}
+      {cur && (
+        <nav className="enc-panes" role="tablist">
+          {([['avversari', 'Avversari', cur.units.length], ['ambienti', 'Ambienti', cur.environments?.length ?? 0], ['bottino', 'Bottino', cur.loot?.length ?? 0], ['note', 'Note', cur.notes?.trim() ? '•' : 0]] as const).map(([k, l, n]) => (
+            <button key={k} role="tab" aria-selected={pane === k} className={pane === k ? 'sel' : ''} onClick={() => setPane(k)}>
+              {l}{n ? <small>{n}</small> : null}
+            </button>
+          ))}
+        </nav>
+      )}
+      {cur && pane === 'ambienti' && (
+        <EnvironmentsPane items={cur.environments ?? []} bestiary={all} onChange={xs => update(e => ({ ...e, environments: xs }))}
+          onAddAdversary={a => addUnits(a, 1)} onRoll={rollFormula} onFear={spendFear} />
+      )}
+      {cur && pane === 'bottino' && (
+        <LootPane items={cur.loot ?? []} characters={characters} onChange={xs => update(e => ({ ...e, loot: xs }))} onGive={give} />
+      )}
+      {cur && pane === 'note' && <NotesPane value={cur.notes ?? ''} onChange={v => update(e => ({ ...e, notes: v }))} />}
+
+      {cur && pane === 'avversari' && (
         <>
           <div className="enc-meta">
-            <input className="enc-name" value={cur.name} maxLength={80} onChange={e => update({ ...cur, name: e.target.value })} aria-label="Nome dello scontro" />
             <div className={`bp ${spent > budget ? 'over' : spent === budget ? 'ok' : ''}`}>
               <span>Punti battaglia <b>{spent}</b> su {budget}</span>
               <span className="bp-ctl">PG <Stepper value={party} min={1} max={8} onChange={setParty} /></span>
@@ -171,11 +219,7 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign }:
           <div className="enc-foot">
             {cur.units.some(u => u.defeated) && <button className="btn btn-ghost small" onClick={() => setUnits(us => us.filter(u => !u.defeated))}>Togli gli sconfitti</button>}
             <button className="btn btn-ghost small" onClick={() => setUnits(us => us.map(u => ({ ...u, hp: 0, stress: 0, defeated: false })))}>Riporta tutti in forze</button>
-            <button className="btn btn-ghost small danger-text" onClick={async () => {
-              if (!confirm(`Eliminare «${cur.name}»?`)) return
-              await be.deleteEncounter(cur.id).catch(() => {})
-              const rest = list.filter(e => e.id !== cur.id); setList(rest); setCur(rest[0] ?? null)
-            }}>Elimina scontro</button>
+            <button className="btn btn-ghost small danger-text" onClick={() => remove(cur)}>Elimina scontro</button>
           </div>
         </>
       )}

@@ -223,11 +223,18 @@ export interface EncounterUnit {
   defeated: boolean
   note?: string
 }
+/** Ambiente aggiunto a uno scontro: del manuale (env) o creato dal master (custom). */
+export interface EncounterEnv { uid: string; env?: string; custom?: { name: string; text: string } }
+/** Voce di bottino: del manuale (loot) o creata dal master (custom); `given` è il PG che l'ha ricevuta. */
+export interface EncounterLoot { uid: string; loot?: string; custom?: { name: string; text: string; kind: 'item' | 'consumable' | 'gold' }; qty: number; given?: string }
 export interface Encounter {
   id: string
   campaign_id: string
   name: string
   units: EncounterUnit[]
+  environments?: EncounterEnv[]
+  loot?: EncounterLoot[]
+  notes?: string
   active: boolean
   created_at: string
   updated_at: string
@@ -359,7 +366,7 @@ export interface Backend {
   roll(campaignId: string, characterId: string | null, req: RollRequest): Promise<Roll>
   rollDice(campaignId: string, characterId: string | null, req: DiceRequest): Promise<Roll>
   listEncounters(campaignId: string): Promise<Encounter[]>
-  saveEncounter(campaignId: string, e: Partial<Pick<Encounter, 'id' | 'name' | 'units' | 'active'>>): Promise<Encounter>
+  saveEncounter(campaignId: string, e: Partial<Pick<Encounter, 'id' | 'name' | 'units' | 'active' | 'environments' | 'loot' | 'notes'>>): Promise<Encounter>
   deleteEncounter(id: string): Promise<void>
   listCustomAdversaries(): Promise<Adversary[]>
   saveCustomAdversary(a: Adversary): Promise<Adversary>

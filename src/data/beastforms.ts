@@ -97,7 +97,7 @@ export const BEASTFORMS: Beastform[] = [
     advantages: ['attaccare', 'arrampicarsi', 'muoversi furtivi'],
     features: [
       { name: 'Morso Velenoso', text: 'Quando riuscite in un attacco contro un bersaglio entro distanza di Mischia, il bersaglio diventa temporaneamente Avvelenato. Una creatura Avvelenata subisce 1d10 danni fisici diretti ogni volta che agisce.', actions: [use({ label: 'Danno del veleno', damage: { dice: '1d10', type: 'phy' }, note: 'Diretti: ogni volta che il bersaglio Avvelenato agisce.' }, 'poison')] },
-      { name: 'Tessitela', text: 'Potete creare una ragnatela robusta, utile sia all’avventura sia in battaglia, che regge una creatura. Potete Trattenere temporaneamente un bersaglio entro distanza Ravvicinata riuscendo in un Tiro Finezza contro di lui.', actions: [{ id: 'web', label: 'Ragnatela', roll: 'finesse', note: 'Se riesci, il bersaglio è temporaneamente Trattenuto.' }] },
+      { name: 'Tessitela', text: 'Potete creare una ragnatela robusta, utile sia all’avventura sia in battaglia, che regge una creatura. Potete Trattenere temporaneamente un bersaglio entro distanza Ravvicinata riuscendo in un Tiro Astuzia contro di lui.', actions: [{ id: 'web', label: 'Ragnatela', roll: 'finesse', note: 'Se riesci, il bersaglio è temporaneamente Trattenuto.' }] },
     ],
   },
   // ── Rango 2 ──

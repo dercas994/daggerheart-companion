@@ -1,0 +1,153 @@
+/**
+ * Bottino del manuale (SRD): oggetti e consumabili, tradotti.
+ * Il numero è il risultato del tiro nella tabella (da 1 a 60).
+ */
+export type LootKind = 'item' | 'consumable'
+export interface LootDef { id: string; kind: LootKind; n: number; name: string; text: string }
+
+type Row = [number, string, string]
+
+const ITEMS: Row[] = [
+  [1, 'Giaciglio di Lusso', 'Durante il tempo libero togliete automaticamente uno Stress.'],
+  [2, 'Fischietto del Pifferaio', 'Questo fischietto fatto a mano ha un suono inconfondibile. Quando ci soffiate, il suo fischio acuto si sente nel raggio di un miglio.'],
+  [3, 'Faretra Caricante', 'Quando riuscite in un attacco con una freccia riposta in questa faretra, ottenete al tiro di danno un bonus pari al vostro rango attuale.'],
+  [4, 'Torcia di Alistair', 'Potete accendere a volontà questa torcia magica. La sua luce riempie uno spazio molto più grande del normale, abbastanza da illuminare una caverna a giorno.'],
+  [5, 'Sfere Parlanti', 'Questa coppia di sfere permette a chi le tiene in mano di comunicare tra loro a qualsiasi distanza.'],
+  [6, 'Manette', 'Un paio di ceppi con serratura, chiave compresa.'],
+  [7, 'Mantello Arcano', 'Una creatura con un tratto da Incantatore che indossa questo mantello può cambiarne a volontà colore, consistenza e misura.'],
+  [8, 'Rete Intrecciata', 'Potete effettuare un Tiro Astuzia con questa rete per intrappolare una creatura piccola. Il bersaglio intrappolato si libera riuscendo in un Tiro Attacco (16).'],
+  [9, 'Giara di Fuoco', 'Potete versare lo strano liquido contenuto in questa giara per accendere subito un fuoco. Il contenuto si rigenera quando fate un riposo lungo.'],
+  [10, 'Verga Sospesa', 'Questa verga piatta è incisa di rune. Quando la attivate resta subito sospesa dov’è: finché non viene disattivata non si muove, ignora la gravità e rimane al suo posto.'],
+  [11, 'Pietra dell’Illusione', 'Attivate questa pietra grande come un sassolino per memorizzare l’aspetto di qualcuno che potete vedere. Spendete una Speranza per ricreare su di voi quelle sembianze come un’illusione.'],
+  [12, 'Forziere Vuoto', 'Questo forziere magico sembra vuoto. Quando pronunciate una certa parola o compite un certo gesto e lo aprite, vedete gli oggetti custoditi al suo interno.'],
+  [13, 'Custodia del Compagno', 'Questa custodia può ospitare un piccolo animale compagno. Finché il compagno è dentro, lui e la custodia sono immuni a tutti i danni e agli effetti dannosi.'],
+  [14, 'Frecce Perforanti', 'Tre volte per riposo, quando riuscite in un attacco con una di queste frecce, potete aggiungere la vostra Competenza al tiro di danno.'],
+  [15, 'Pietra del Valore', 'Potete incastonare questa pietra in un’armatura che non ha già un privilegio. L’armatura ottiene il privilegio Resiliente: prima di marcare l’ultimo slot Armatura, tirate un d6; con 6 riducete la gravità di una soglia senza marcare lo slot.'],
+  [16, 'Chiave Scheletro', 'Quando usate questa chiave per aprire una porta chiusa a chiave, avete vantaggio al Tiro Astuzia.'],
+  [17, 'Prisma Arcano', 'Posizionate questo prisma dove volete e attivatelo: tutti gli alleati entro distanza Ravvicinata ottengono bonus +1 ai Tiri Incantesimo. Finché è attivo il prisma non può essere spostato; una volta disattivato, non si riattiva fino al vostro prossimo riposo lungo.'],
+  [18, 'Ricetta: Pozione di Vigore Minore', 'Come attività del tempo libero, potete usare l’osso di una creatura per preparare una Pozione di Vigore Minore.'],
+  [19, 'Ricetta: Pozione di Cura Minore', 'Come attività del tempo libero, potete usare una fiala di sangue per preparare una Pozione di Cura Minore.'],
+  [20, 'Bussole Gemelle', 'Queste due bussole puntano l’una verso l’altra, per quanto lontane siano.'],
+  [21, 'Folletto Correttore', 'Questo minuscolo folletto si accoccola nel vostro orecchio e vi sussurra consigli utili in battaglia. Una volta per riposo breve potete avere vantaggio a un tiro attacco.'],
+  [22, 'Guanti del Geco', 'Potete arrampicarvi su superfici verticali e muovervi sui soffitti.'],
+  [23, 'Custode del Sapere', 'In questo libro potete annotare nome e dettagli di un massimo di tre creature ostili. Ottenete bonus +1 ai tiri azione contro quelle creature.'],
+  [24, 'Ricetta: Fiala di Fumoscuro', 'Come attività del tempo libero, potete marcare uno Stress per preparare una Fiala di Fumoscuro.'],
+  [25, 'Pietra di Sangue', 'Potete incastonare questa pietra in un’arma che non ha già un privilegio. L’arma ottiene il privilegio Brutale: quando su un dado di danno ottenete il valore massimo, tirate un dado di danno aggiuntivo.'],
+  [26, 'Pietra Grande', 'Potete incastonare questa pietra in un’arma che non ha già un privilegio. L’arma ottiene il privilegio Potente: quando un attacco riesce, tirate un dado di danno aggiuntivo e scartate il risultato più basso.'],
+  [27, 'Aliante', 'Mentre cadete, potete marcare uno Stress per aprire questo piccolo paracadute e planare fino a terra senza danni.'],
+  [28, 'Anello del Silenzio', 'Spendete una Speranza per attivare questo anello: i vostri passi sono silenziosi fino al prossimo riposo.'],
+  [29, 'Ciondolo Calmante', 'Quando state per marcare l’ultimo Stress, tirate un d6: con 5 o più non lo marcate.'],
+  [30, 'Fiasca Doppia', 'Questa fiasca contiene due liquidi diversi. Potete passare dall’uno all’altro azionando una levetta sul fianco.'],
+  [31, 'Sacchetto di Sabbia Capricciosa', 'Riuscendo in un Tiro Presenza (10) potete convincere questo sacchetto di sabbia a diventare molto più pesante o leggero. Inoltre, riuscendo in un Tiro Astuzia (10), potete soffiare un po’ di sabbia in faccia a un bersaglio per renderlo temporaneamente Vulnerabile.'],
+  [32, 'Anello della Resistenza', 'Una volta per riposo lungo, dopo che un attacco contro di voi è riuscito, potete attivare questo anello per dimezzare il danno.'],
+  [33, 'Piuma di Fenice', 'Se avete con voi almeno una Piuma di Fenice quando perdete i sensi, ottenete bonus +1 al tiro che stabilisce se riportate una cicatrice.'],
+  [34, 'Scatola dei Mille Beni', 'Una volta per riposo lungo potete aprire questa scatolina e tirare un d12. Con 1-6 è vuota; con 7-10 contiene un consumabile comune a caso; con 11-12 ne contiene due.'],
+  [35, 'Amuleto della Lama d’Aria', 'Potete legare questo amuleto a un’arma con portata Mischia. Tre volte per riposo potete attivarlo e attaccare un bersaglio entro distanza Ravvicinata.'],
+  [36, 'Seme del Portale', 'Piantate questo seme nel terreno e lì crescerà un portale, pronto all’uso in 24 ore. Con esso potete raggiungere qualsiasi altro luogo in cui avete piantato un Seme del Portale. Un portale viene distrutto infliggendogli un qualsiasi danno magico.'],
+  [37, 'Catena del Campione', 'Come attività del tempo libero, potete meditare su un ideale o un principio a cui tenete e concentrare la vostra volontà in questa catena. Una volta per riposo lungo potete spendere una Speranza per tirare un d20 come Dado della Speranza nei tiri direttamente in linea con quel principio.'],
+  [38, 'Amuleto Sfuggente', 'Una volta per riposo lungo potete attivare questo amuleto per diventare Nascosti finché non vi muovete. Così Nascosti restate invisibili anche se un avversario si sposta dove normalmente vi vedrebbe.'],
+  [39, 'Medaglione della Speranza', 'Durante un riposo lungo, se avete 6 Speranza, potete spenderne una per infondere in questo medaglione la vostra determinazione. Quando avete 0 Speranza, potete usarlo per ottenerne subito una. Va reinfuso prima di poterlo usare di nuovo.'],
+  [40, 'Borsa Infinita', 'Gli oggetti riposti in questa borsa finiscono in una dimensione tascabile che non esaurisce mai lo spazio. Potete riprenderli in qualsiasi momento.'],
+  [41, 'Reliquia del Passo', 'Ottenete bonus +1 all’Agilità. Potete portare una sola reliquia.'],
+  [42, 'Reliquia del Vigore', 'Ottenete bonus +1 alla Forza. Potete portare una sola reliquia.'],
+  [43, 'Reliquia del Controllo', 'Ottenete bonus +1 all’Astuzia. Potete portare una sola reliquia.'],
+  [44, 'Reliquia della Sintonia', 'Ottenete bonus +1 all’Istinto. Potete portare una sola reliquia.'],
+  [45, 'Reliquia del Fascino', 'Ottenete bonus +1 alla Presenza. Potete portare una sola reliquia.'],
+  [46, 'Reliquia dell’Illuminazione', 'Ottenete bonus +1 alla Conoscenza. Potete portare una sola reliquia.'],
+  [47, 'Reliquia dell’Affinamento', 'Ottenete bonus +1 a un’Esperienza a vostra scelta. Potete portare una sola reliquia.'],
+  [48, 'Ciondolo della Lucciola', 'Finché portate questo ciondolo, le vostre armi con portata Mischia che infliggono danni fisici acquistano un riflesso etereo e possono colpire bersagli entro distanza Molto Ravvicinata.'],
+  [49, 'Stivali Camminalago', 'Potete camminare sulla superficie dell’acqua come se fosse terreno morbido.'],
+  [50, 'Compagno d’Argilla', 'Quando modellate questa palla d’argilla in un animale, si comporta come quell’animale: un ragno d’argilla tesse ragnatele d’argilla, un uccello d’argilla vola. Il compagno conserva memoria e identità tra una forma e l’altra, ma può prendere nuove abitudini a ogni forma.'],
+  [51, 'Ricetta: Polvere Mitica', 'Come attività del tempo libero, potete usare una manciata di finissima polvere d’oro per preparare la Polvere Mitica.'],
+  [52, 'Frammento di Memoria', 'Una volta per riposo lungo potete spendere 2 Speranza per richiamare una carta dominio dalla riserva invece di pagarne il Costo di Richiamo.'],
+  [53, 'Gemma della Rapidità', 'Potete incastonare questa gemma in un’arma per usare l’Agilità quando attaccate con quell’arma.'],
+  [54, 'Gemma della Potenza', 'Potete incastonare questa gemma in un’arma per usare la Forza quando attaccate con quell’arma.'],
+  [55, 'Gemma della Precisione', 'Potete incastonare questa gemma in un’arma per usare l’Astuzia quando attaccate con quell’arma.'],
+  [56, 'Gemma dell’Intuito', 'Potete incastonare questa gemma in un’arma per usare l’Istinto quando attaccate con quell’arma.'],
+  [57, 'Gemma dell’Audacia', 'Potete incastonare questa gemma in un’arma per usare la Presenza quando attaccate con quell’arma.'],
+  [58, 'Gemma della Sagacia', 'Potete incastonare questa gemma in un’arma per usare la Conoscenza quando attaccate con quell’arma.'],
+  [59, 'Anello della Volontà Infrangibile', 'Una volta per sessione, quando il GM spende una Paura, potete spendere 4 Speranza per annullarne gli effetti.'],
+  [60, 'Cintura dell’Unità', 'Una volta per sessione potete spendere 5 Speranza per guidare un Tiro di Squadra con tre PG invece di due.'],
+]
+
+const CONSUMABLES: Row[] = [
+  [1, 'Pozione del Passo', 'Ottenete bonus +1 al prossimo Tiro Agilità.'],
+  [2, 'Pozione del Vigore', 'Ottenete bonus +1 al prossimo Tiro Forza.'],
+  [3, 'Pozione del Controllo', 'Ottenete bonus +1 al prossimo Tiro Astuzia.'],
+  [4, 'Pozione della Sintonia', 'Ottenete bonus +1 al prossimo Tiro Istinto.'],
+  [5, 'Pozione del Fascino', 'Ottenete bonus +1 al prossimo Tiro Presenza.'],
+  [6, 'Pozione dell’Illuminazione', 'Ottenete bonus +1 al prossimo Tiro Conoscenza.'],
+  [7, 'Pozione di Cura Minore', 'Togliete 1d4 PF.'],
+  [8, 'Pozione di Vigore Minore', 'Togliete 1d4 Stress.'],
+  [9, 'Veleno di Grindleduro', 'Potete applicare questo veleno a un’arma che infligge danni fisici per aggiungere un d6 al prossimo tiro di danno con quell’arma.'],
+  [10, 'Foglie di Varik', 'Potete mangiare queste foglie appaiate per ottenere subito 2 Speranza.'],
+  [11, 'Fiala di Goccia di Luna', 'Quando bevete il contenuto di questa fiala, vedete nel buio totale fino al prossimo riposo.'],
+  [12, 'Scheggia Arcana Instabile', 'Potete effettuare un Tiro Astuzia per lanciare questa scheggia contro un gruppo di avversari entro distanza Lontana. I bersagli contro cui riuscite subiscono 1d20 danni magici.'],
+  [13, 'Pozione della Stabilità', 'Potete bere questa pozione per scegliere un’attività di tempo libero in più.'],
+  [14, 'Veleno di Grindleduro Migliorato', 'Potete applicare questo veleno a un’arma che infligge danni fisici per aggiungere un d8 al prossimo tiro di danno con quell’arma.'],
+  [15, 'Argilla Mutevole', 'Potete spendere una Speranza per usare quest’argilla e alterare il vostro volto fino a rendervi irriconoscibili, fino al prossimo riposo.'],
+  [16, 'Fiala di Fumoscuro', 'Quando un avversario vi attacca, usate questa fiala e tirate tanti d6 quanto la vostra Agilità. Aggiungete il risultato più alto alla vostra Evasione contro quell’attacco.'],
+  [17, 'Radice Saltellante', 'Mangiate questa radice per saltare una volta fino a distanza Lontana senza bisogno di tirare.'],
+  [18, 'Polvere Schioccante', 'Marcate uno Stress e togliete un PF.'],
+  [19, 'Pozione di Cura', 'Togliete 1d4+1 PF.'],
+  [20, 'Pozione di Vigore', 'Togliete 1d4+1 Stress.'],
+  [21, 'Ricucitore d’Armatura', 'Potete usare questo attrezzo per spendere un numero qualsiasi di Speranza e togliere altrettanti slot Armatura.'],
+  [22, 'Unguento Branchiale', 'Potete spalmare questo unguento sul collo per respirare sott’acqua per un numero di minuti pari al vostro livello.'],
+  [23, 'Pergamena Replicante', 'Toccando un’altra pergamena con questa, ne copiate perfettamente il contenuto. Dopo l’uso diventa carta comune.'],
+  [24, 'Scheggia Arcana Migliorata', 'Potete effettuare un Tiro Astuzia per lanciare questa scheggia contro un gruppo di avversari entro distanza Lontana. I bersagli contro cui riuscite subiscono 2d20 danni magici.'],
+  [25, 'Pozione del Passo Superiore', 'Ottenete bonus +1 all’Agilità fino al prossimo riposo.'],
+  [26, 'Pozione del Vigore Superiore', 'Ottenete bonus +1 alla Forza fino al prossimo riposo.'],
+  [27, 'Pozione del Controllo Superiore', 'Ottenete bonus +1 all’Astuzia fino al prossimo riposo.'],
+  [28, 'Pozione della Sintonia Superiore', 'Ottenete bonus +1 all’Istinto fino al prossimo riposo.'],
+  [29, 'Pozione del Fascino Superiore', 'Ottenete bonus +1 alla Presenza fino al prossimo riposo.'],
+  [30, 'Pozione dell’Illuminazione Superiore', 'Ottenete bonus +1 alla Conoscenza fino al prossimo riposo.'],
+  [31, 'Sangue di Yorgi', 'Potete bere questo sangue per sparire da dove siete e ricomparire subito in un punto che potete vedere entro distanza Molto Lontana.'],
+  [32, 'Pozione Segreta di Homet', 'Dopo aver bevuto questa pozione, il prossimo attacco che vi riesce è un successo critico.'],
+  [33, 'Saliva di Spinarossa', 'Potete applicare questa saliva a un’arma che infligge danni fisici per aggiungere un d12 al prossimo tiro di danno con quell’arma.'],
+  [34, 'Pietra del Canale', 'Potete usare questa pietra per prendere un incantesimo o un grimorio dalla riserva, usarlo una volta e rimetterlo nella riserva.'],
+  [35, 'Polvere Mitica', 'Potete applicare questa polvere a un’arma che infligge danni magici per aggiungere un d12 al prossimo tiro di danno con quell’arma.'],
+  [36, 'Pasta Acida', 'Questa pasta corrode muri e altre superfici con lampi accecanti.'],
+  [37, 'Razzo della Speranza', 'Quando usate questo razzo, gli alleati entro distanza Ravvicinata tirano un d6 ogni volta che spendono una Speranza: con 6 ne ottengono l’effetto senza spenderla. Il razzo dura fino alla fine della scena.'],
+  [38, 'Scheggia Arcana Superiore', 'Potete effettuare un Tiro Astuzia per lanciare questa scheggia contro un gruppo di avversari entro distanza Lontana. I bersagli contro cui riuscite subiscono 4d20 danni magici.'],
+  [39, 'Ossopiuma', 'Potete usare quest’osso per controllare la velocità di caduta per un numero di minuti pari al vostro livello.'],
+  [40, 'Cerchio del Vuoto', 'Marcate uno Stress per creare un vuoto che si estende fino a distanza Lontana. Nel vuoto non si può lanciare magia, e le creature al suo interno sono immuni ai danni magici.'],
+  [41, 'Linfa dell’Albero del Sole', 'Bevete questa linfa e tirate un d6. Con 5-6 togliete 2 PF; con 2-4 togliete 3 Stress; con 1 vedete oltre il velo della morte e tornate cambiati, riportando una cicatrice.'],
+  [42, 'Veleno di Zannagocciolante', 'Una creatura che ingerisce questo veleno subisce 8d10 danni magici diretti.'],
+  [43, 'Pozione di Cura Superiore', 'Togliete 1d4+2 PF.'],
+  [44, 'Pozione di Vigore Superiore', 'Togliete 1d4+2 Stress.'],
+  [45, 'Muschio d’Ogre', 'Potete usare questo muschio per impedire a chiunque di seguire le vostre tracce, con mezzi comuni o magici, fino al prossimo riposo.'],
+  [46, 'Germoglio d’Ali', 'Vi spuntano ali magiche che vi permettono di volare per un numero di minuti pari al vostro livello.'],
+  [47, 'Giara delle Voci Perdute', 'Potete aprire questa giara per liberare un’eco assordante di voci per un numero di minuti pari al vostro Istinto. Le creature entro distanza Lontana impreparate al suono subiscono 6d8 danni magici.'],
+  [48, 'Tè di Fiordrago', 'Potete bere questo tè per scatenare un soffio di fuoco. Effettuate un Tiro Istinto contro tutti gli avversari davanti a voi entro distanza Ravvicinata. I bersagli contro cui riuscite subiscono 2d20 danni fisici usando la vostra Competenza.'],
+  [49, 'Seme del Ponte', 'Robusti rampicanti crescono da dove vi trovate fino a un punto a vostra scelta entro distanza Lontana, permettendovi di arrampicarvi o di attraversarli. Si dissolvono al vostro prossimo riposo.'],
+  [50, 'Linfa del Sonno', 'Potete bere questa pozione per dormire una notte intera. Al risveglio togliete tutto lo Stress.'],
+  [51, 'Banchetto di Xuria', 'Potete consumare questo pasto per togliere tutti i PF e tutto lo Stress e ottenere 1d4 Speranza.'],
+  [52, 'Miele Legante', 'Questo miele incolla per sempre due oggetti tra loro.'],
+  [53, 'Pozione Rimpicciolente', 'Potete bere questa pozione per dimezzare la vostra taglia finché non scegliete di tornare normali o fino al prossimo riposo. In questa forma avete bonus +2 all’Agilità e penalità −1 alla Competenza.'],
+  [54, 'Pozione Ingrandente', 'Potete bere questa pozione per raddoppiare la vostra taglia finché non scegliete di tornare normali o fino al prossimo riposo. In questa forma avete bonus +2 alla Forza e bonus +1 alla Competenza.'],
+  [55, 'Pietra della Conoscenza', 'Se morite tenendo questa pietra, un alleato può prendere una carta dalla vostra dotazione e metterla nella sua dotazione o nella sua riserva. Dopo che ha preso questa conoscenza, la pietra si sbriciola.'],
+  [56, 'Muschio Dolce', 'Potete consumare questo muschio durante un riposo per togliere 1d10 PF oppure 1d10 Stress.'],
+  [57, 'Sfera Accecante', 'Potete attivare questa sfera per creare un lampo di luce intensa. Tutti i bersagli entro distanza Ravvicinata diventano Vulnerabili finché non marcano PF.'],
+  [58, 'Tè della Morte', 'Dopo aver bevuto questo tè, quando ottenete un successo critico in un attacco uccidete all’istante il bersaglio. Se non ottenete un successo critico in un attacco prima del vostro prossimo riposo lungo, morite.'],
+  [59, 'Specchio di Calendula', 'Quando subite danni, potete spendere una Speranza per annullarli; dopodiché lo specchio va in frantumi.'],
+  [60, 'Gocciastella', 'Potete usare questa goccia di stella per evocare una tempesta di comete che infligge 8d20 danni fisici a tutti i bersagli entro distanza Molto Lontana.'],
+]
+
+const make = (kind: LootKind, rows: Row[]): LootDef[] => rows.map(([n, name, text]) => ({ id: `${kind === 'item' ? 'it' : 'co'}-${n}`, kind, n, name, text }))
+export const LOOT: LootDef[] = [...make('item', ITEMS), ...make('consumable', CONSUMABLES)]
+export const getLoot = (id: string) => LOOT.find(l => l.id === id)
+
+/** Rarità e dadi da tirare (il manuale propone due opzioni per rarità). */
+export const RARITIES = [
+  { id: 'common', name: 'Comune', dice: [1, 2] },
+  { id: 'uncommon', name: 'Non comune', dice: [2, 3] },
+  { id: 'rare', name: 'Raro', dice: [3, 4] },
+  { id: 'legendary', name: 'Leggendario', dice: [4, 5] },
+] as const
+
+/** Tira `n` d12 e restituisce la voce corrispondente della tabella. */
+export function rollLoot(kind: LootKind, n: number) {
+  const rolls = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 12))
+  const total = rolls.reduce((a, b) => a + b, 0)
+  return { rolls, total, loot: LOOT.find(l => l.kind === kind && l.n === total)! }
+}

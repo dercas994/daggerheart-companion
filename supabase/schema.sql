@@ -1234,4 +1234,9 @@ begin
   return c;
 end $$;
 
+-- Scontri: ambienti, bottino e note
+alter table public.encounters add column if not exists environments jsonb not null default '[]'::jsonb;
+alter table public.encounters add column if not exists loot jsonb not null default '[]'::jsonb;
+alter table public.encounters add column if not exists notes text not null default '' check (char_length(notes) <= 20000);
+
 notify pgrst, 'reload schema';
