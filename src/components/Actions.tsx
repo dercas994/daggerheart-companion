@@ -138,7 +138,7 @@ export function stressMarks(c: Character, n: number) {
   return { stress, hp }
 }
 
-export function StressSheet({ open, onClose, c, patch }: { open: boolean; onClose: () => void; c: Character; patch: (p: Partial<Character>) => void }) {
+export function StressSheet({ open, onClose, c, patch, onOverflow }: { open: boolean; onClose: () => void; c: Character; patch: (p: Partial<Character>) => void; onOverflow?: (hp: number) => void }) {
   const toast = useToast()
   const [n, setN] = useState(1)
   useEffect(() => { if (open) setN(1) }, [open])
@@ -161,6 +161,7 @@ export function StressSheet({ open, onClose, c, patch }: { open: boolean; onClos
         patch({ stress_marked: c.stress_marked + stress, ...(hp ? { hp_marked: c.hp_marked + hp, ...beastDrop(c, c.hp_marked + hp) } : {}) })
         toast({ text: `${stress ? `+${stress} Stress` : ''}${stress && hp ? ', ' : ''}${hp ? `+${hp} PF` : ''}`, tone: hp ? 'error' : undefined })
         onClose()
+        if (hp && onOverflow) onOverflow(hp)
       }}>Applica</button>
     </Sheet>
   )
@@ -168,7 +169,7 @@ export function StressSheet({ open, onClose, c, patch }: { open: boolean; onClos
 
 const d4 = () => 1 + Math.floor(Math.random() * 4)
 
-export function RestSheet({ open, onClose, c, patch, onLongRest }: { open: boolean; onClose: () => void; c: Character; patch: (p: Partial<Character>) => void; onLongRest?: () => void }) {
+export function RestSheet({ open, onClose, c, patch, onLongRest, onShortRest }: { open: boolean; onClose: () => void; c: Character; patch: (p: Partial<Character>) => void; onLongRest?: () => void; onShortRest?: () => void }) {
   const toast = useToast()
   const [kind, setKind] = useState<'short' | 'long'>('short')
   const [used, setUsed] = useState<string[]>([])
@@ -213,7 +214,7 @@ export function RestSheet({ open, onClose, c, patch, onLongRest }: { open: boole
       <button className="btn btn-primary" onClick={() => {
         // le carte «una volta per riposo» tornano disponibili
         if (used.length > 0 && c.data.card_state) patch({ data: { ...c.data, card_state: resetUses(c.data, kind) } })
-        if (kind === 'long' && used.length > 0 && onLongRest) onLongRest(); else onClose()
+        if (kind === 'long' && used.length > 0 && onLongRest) onLongRest(); else if (kind === 'short' && used.length > 0 && onShortRest) onShortRest(); else onClose()
       }}>Fine del riposo</button>
     </Sheet>
   )

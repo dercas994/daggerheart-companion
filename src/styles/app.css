@@ -1548,3 +1548,45 @@ button.dcard:hover { transform: translateY(-2px); }
 .lr-name { font-family: var(--f-display); font-size: 1.4rem; margin: 0; }
 .enc-notes { width: 100%; min-height: 50vh; resize: vertical; font: 1rem/1.6 var(--f-serif); background: var(--dusk); color: var(--parchment); border: 1px solid var(--line); border-radius: var(--r-m); padding: 1rem; }
 @media (max-width: 480px) { .enc-panes button { padding: 0.55rem 0.55rem; } }
+
+/* ---------- riposo breve: falò ---------- */
+.campfire { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; align-content: center; gap: 0.8rem; overflow: hidden;
+  background: radial-gradient(60% 50% at 50% 55%, rgba(60, 26, 10, 0.55), rgba(8, 5, 14, 0.88)); animation: cfx-fade 3.4s ease-in-out forwards; }
+@keyframes cfx-fade { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+.cf-glow { position: absolute; left: 50%; top: 52%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 170, 60, 0.42), rgba(240, 100, 30, 0.12) 45%, transparent 70%); animation: cfx-glow 0.9s ease-in-out 0.3s infinite alternate; }
+@keyframes cfx-glow { from { transform: scale(0.92); opacity: 0.8; } to { transform: scale(1.06); opacity: 1; } }
+.cf-scene { position: relative; width: min(46vmin, 15rem); }
+.cf-svg { width: 100%; overflow: visible; display: block; }
+.cf-flames { transform-origin: 0 0; animation: cfx-ignite 0.7s cubic-bezier(.2, .8, .3, 1.2) 0.25s both; }
+@keyframes cfx-ignite { from { transform: scale(0.1); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.cf-f { transform-box: fill-box; transform-origin: 50% 100%; }
+.cf-f.f1 { animation: cfx-flick 0.42s ease-in-out infinite alternate; }
+.cf-f.f2 { animation: cfx-flick 0.33s ease-in-out -0.1s infinite alternate-reverse; }
+.cf-f.f3 { animation: cfx-flick 0.37s ease-in-out -0.2s infinite alternate; }
+@keyframes cfx-flick { from { transform: scale(1, 1) skewX(-3deg); } to { transform: scale(0.92, 1.12) skewX(4deg); } }
+.cf-spark { position: absolute; bottom: 55%; border-radius: 50%; background: #FFD978; box-shadow: 0 0 6px #FFB23E; opacity: 0; animation: cfx-spark 1.4s ease-out infinite; }
+@keyframes cfx-spark { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -120px) scale(0.4); } }
+.cf-text { position: relative; font-family: var(--f-display); font-size: 1.6rem; color: #FFE1A8; text-shadow: 0 0 18px rgba(255, 150, 50, 0.7); margin: 0; animation: home-rise 0.6s ease-out 0.6s both; }
+
+/* ---------- stress che trabocca nei PF ---------- */
+.vitals { position: relative; }
+.stress-overflow { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 4; overflow: visible; }
+.so-bolt { opacity: 0; animation: so-show 1.3s ease-out forwards; }
+@keyframes so-show { 0% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+.so-glow { fill: none; stroke: rgba(88, 166, 184, 0.55); stroke-width: 9; stroke-linejoin: round; filter: blur(4px); }
+.so-core { fill: none; stroke: #DFF6FF; stroke-width: 2.2; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: so-draw 0.35s ease-in forwards, so-flicker 0.09s steps(2) 0.35s 8; animation-delay: inherit; }
+@keyframes so-draw { to { stroke-dashoffset: 0; } }
+@keyframes so-flicker { 50% { opacity: 0.35; } }
+.so-hit { fill: rgba(200, 71, 62, 0.0); stroke: #E06B5F; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: so-hit 0.7s ease-out 0.35s both; }
+@keyframes so-hit { 0% { opacity: 0; transform: scale(0.3); } 30% { opacity: 1; fill: rgba(224, 98, 90, 0.45); } 100% { opacity: 0; transform: scale(2); } }
+.vitals.overflowing .track-stress { animation: so-shake 0.45s ease-in-out 2; }
+.vitals.overflowing .track-stress .pip.on { filter: drop-shadow(0 0 6px #9FE3F5) brightness(1.4); }
+.vitals.overflowing .track-hp .pip.on { animation: so-jolt 0.12s steps(2) 0.4s 6; }
+@keyframes so-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes so-jolt { 50% { filter: drop-shadow(0 0 7px #9FE3F5) hue-rotate(160deg) brightness(1.6); transform: translate(1px, -1px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cf-glow, .cf-f, .cf-spark, .cf-flames { animation: none; }
+  .stress-overflow { display: none; }
+  .vitals.overflowing .track-stress, .vitals.overflowing .track-hp .pip.on { animation: none; }
+}

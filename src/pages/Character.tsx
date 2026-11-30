@@ -17,7 +17,7 @@ import { GroupMoves } from '../components/GroupMoves'
 import { TagTeamFlow } from '../components/TagTeam'
 import { Countdowns } from '../components/Countdowns'
 import { FearAura, HopeAura } from '../components/FearAura'
-import { DeathCrack, LongRestSky, useRise } from '../components/Effects'
+import { Campfire, DeathCrack, LongRestSky, StressOverflow, useRise } from '../components/Effects'
 import { CardFlowDock, ModeSheet, ScaleSheet, type CardFlow } from '../components/CardPlay'
 import { cannotUse, cardPatch, diceSpec, sourceValue, unstoppable, UNSTOPPABLE, type CardAction } from '../lib/cardEffects'
 import { FearTrack, ownerName, PartyCard, RollLog } from '../components/Party'
@@ -48,6 +48,8 @@ export function CharacterPage({ id }: { id: string }) {
   const [pending, setPending] = useState<PendingBonus | null>(null)
   const [diceNote, setDiceNote] = useState(false)
   const [restRun, setRestRun] = useState(0)
+  const [fireRun, setFireRun] = useState(0)
+  const [overflow, setOverflow] = useState({ run: 0, n: 0 })
   const [cardFlow, setCardFlow] = useState<CardFlow | null>(null)
   const [scaleAsk, setScaleAsk] = useState<{ card: { id: string; name: string }; action: CardAction } | null>(null)
   const [modeAsk, setModeAsk] = useState<{ card: { id: string; name: string }; action: CardAction; n: number } | null>(null)
@@ -324,8 +326,9 @@ export function CharacterPage({ id }: { id: string }) {
 
       {campaignId && !solo && <Countdowns campaignId={campaignId} isGm={live.campaign.gm_id === user.id} compact />}
 
-      <section ref={vitalsRef} className={`vitals panel ${dying ? 'dying' : ''} ${c.stress_max > 0 && c.stress_marked >= c.stress_max ? 'stress-full' : ''} ${dawn ? 'dawn' : ''}`}>
+      <section ref={vitalsRef} className={`vitals panel ${dying ? 'dying' : ''} ${c.stress_max > 0 && c.stress_marked >= c.stress_max ? 'stress-full' : ''} ${dawn ? 'dawn' : ''} ${overflow.run ? 'overflowing' : ''}`}>
         {dying && <DeathCrack seed={c.id} x={crackAt.x} y={crackAt.y} />}
+        <StressOverflow run={overflow.run} n={overflow.n} host={vitalsRef} />
         <div className="defense">
           <div className="def-box"><span>Evasione</span><b>{evasion(c.data)}</b></div>
           <div className="thresholds" aria-label="Soglie di danno">
@@ -406,8 +409,10 @@ export function CharacterPage({ id }: { id: string }) {
       {overlay && <DiceOverlay roll={overlay.roll} ownRoll={overlay.own} onClose={() => setOverlay(null)} />}
       <DamageSheet open={sheet === 'damage'} onClose={() => setSheet(null)} c={c} patch={patch} onReduce={campaignId ? reduceDamage : undefined} />
       <BeastSheet open={sheet === 'beast' || sheet === 'beastEvo'} evolution={sheet === 'beastEvo'} onClose={() => setSheet(null)} c={c} onTransform={transform} />
-      <StressSheet open={sheet === 'stress'} onClose={() => setSheet(null)} c={c} patch={patch} />
-      <RestSheet open={sheet === 'rest'} onClose={() => setSheet(null)} c={c} patch={patch} onLongRest={() => { setSheet(null); setRestRun(Date.now()) }} />
+      <StressSheet open={sheet === 'stress'} onClose={() => setSheet(null)} c={c} patch={patch}
+        onOverflow={n => { const t = Date.now(); setOverflow({ run: t, n }); setTimeout(() => setOverflow(o => (o.run === t ? { run: 0, n: 0 } : o)), 1900) }} />
+      <RestSheet open={sheet === 'rest'} onClose={() => setSheet(null)} c={c} patch={patch} onLongRest={() => { setSheet(null); setRestRun(Date.now()) }} onShortRest={() => { setSheet(null); setFireRun(Date.now()) }} />
+      <Campfire run={fireRun} onDone={() => setFireRun(0)} />
       <LongRestSky run={restRun} onDone={() => { setRestRun(0); setDawn(true); setTimeout(() => setDawn(false), 1600) }} />
       {sheet === 'level' && <LevelUpSheet open onClose={() => setSheet(null)} c={c} patch={patch} />}
       {sheet === 'edit' && <EditSheet open onClose={() => setSheet(null)} c={c} patch={patch}
