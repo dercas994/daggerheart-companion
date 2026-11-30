@@ -259,6 +259,6 @@ export const ADVANCEMENTS: Advancement[] = [
   { id: 'card', label: 'Una carta dominio aggiuntiva', minTier: 2, slots: 1, cost: 1 },
   { id: 'evasion', label: '+1 Evasione', minTier: 2, slots: 1, cost: 1 },
   { id: 'subclass', label: 'Carta sottoclasse successiva', minTier: 3, slots: 1, cost: 1 },
-  { id: 'proficiency', label: '+1 Competenza (vale 2 scelte)', minTier: 2, slots: 1, cost: 2 },
+  { id: 'proficiency', label: '+1 Competenza (vale 2 scelte)', minTier: 3, slots: 1, cost: 2 },
   { id: 'multiclass', label: 'Multiclasse (vale 2 scelte)', minTier: 3, slots: 1, cost: 2 },
 ]

@@ -150,7 +150,9 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
         <div className="wizard-nav">
           <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep(s => s - 1)}>Indietro</button>
           {step < DETAILS
-            ? <button className="btn btn-primary" disabled={!valid[step]} onClick={() => setStep(s => s + 1)}>Avanti: {STEPS[step + 1]}</button>
+            // nei passaggi di livello si va avanti con il pulsante di conferma del livello
+            ? (levelIdx >= 0 && ups.length <= levelIdx ? null
+              : <button className="btn btn-primary" disabled={!valid[step]} onClick={() => setStep(s => s + 1)}>Avanti: {STEPS[step + 1]}</button>)
             : <button className="btn btn-primary" disabled={!valid.every(Boolean) || save.busy} onClick={create}>Crea il personaggio</button>}
         </div>
       </main>
