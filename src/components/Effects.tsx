@@ -200,12 +200,13 @@ export function RestMoveFx({ fx }: { fx: { id: string; key: number } | null }) {
               <rect x="22" y="58" width="62" height="6" rx="2" fill="#8F8AA3" />
             </g>
             <g className="rm-hammer">
-              <rect x="56" y="16" width="6" height="40" rx="3" fill="#8A5A34" stroke="#2A2436" strokeWidth="2" />
-              <rect x="44" y="8" width="30" height="14" rx="3" fill="#A9B4C2" stroke="#2A2436" strokeWidth="2.5" />
+              <rect x="62" y="42" width="44" height="7" rx="3.5" fill="#8A5A34" stroke="#2A2436" strokeWidth="2" />
+              <rect x="48" y="33" width="17" height="25" rx="3" fill="#A9B4C2" stroke="#2A2436" strokeWidth="2.5" />
+              <rect x="48" y="33" width="17" height="5" rx="2" fill="#C9D2DC" />
             </g>
             <g className="rm-sparks">
               {[[-1, -1], [1, -1.2], [-1.4, -0.4], [1.5, -0.5], [0.3, -1.6], [-0.4, -1.5]].map(([x, y], i) => (
-                <circle key={i} cx="56" cy="57" r="2.2" fill="#FFD978" style={{ ['--sx' as string]: `${x * 26}px`, ['--sy' as string]: `${y * 22}px` }} />
+                <circle key={i} cx="56" cy="58" r="2.2" fill="#FFD978" style={{ ['--sx' as string]: `${x * 26}px`, ['--sy' as string]: `${y * 22}px` }} />
               ))}
             </g>
           </>

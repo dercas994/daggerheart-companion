@@ -1615,13 +1615,13 @@ button.dcard:hover { transform: translateY(-2px); }
 .rm-fx svg { width: 100%; height: 100%; overflow: visible; }
 @keyframes rm-in { 0% { opacity: 0; transform: scale(0.6); } 14% { opacity: 1; transform: scale(1.05); } 22% { transform: scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 /* incudine e martello */
-.rm-hammer { transform-box: view-box; transform-origin: 59px 52px; animation: rm-hammer 1.1s ease-in 0.15s both; }
-@keyframes rm-hammer { 0% { transform: rotate(-70deg); } 28% { transform: rotate(6deg); } 36% { transform: rotate(-30deg); } 62% { transform: rotate(6deg); } 72%, 100% { transform: rotate(-12deg); } }
+.rm-hammer { transform-box: view-box; transform-origin: 103px 45.5px; animation: rm-hammer 1.1s ease-in 0.15s both; }
+@keyframes rm-hammer { 0% { transform: rotate(55deg); } 28% { transform: rotate(0deg); } 40% { transform: rotate(40deg); } 62% { transform: rotate(0deg); } 78%, 100% { transform: rotate(18deg); } }
 .rm-anvil { animation: rm-thud 1.1s ease-out 0.15s both; transform-box: view-box; transform-origin: 60px 90px; }
 @keyframes rm-thud { 0%, 26% { transform: none; } 30% { transform: translateY(1.5px) scaleY(0.98); } 34%, 58% { transform: none; } 62% { transform: translateY(1.5px) scaleY(0.98); } 66% { transform: none; } }
 .rm-sparks circle { opacity: 0; animation: rm-spark 0.45s ease-out 0.45s both; }
 .rm-sparks circle:nth-child(even) { animation-delay: 0.83s; }
-@keyframes rm-spark { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.4); } }
+@keyframes rm-spark { 0% { opacity: 0; transform: translate(0, 0); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.4); } }
 /* boccale che si svuota */
 .rm-mug { transform-box: view-box; transform-origin: 60px 90px; animation: rm-tilt 1.3s ease-in-out 0.1s both; }
 @keyframes rm-tilt { 0% { transform: rotate(0); } 25% { transform: rotate(-38deg); } 75% { transform: rotate(-38deg); } 100% { transform: rotate(0); } }
