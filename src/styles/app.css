@@ -1434,3 +1434,32 @@ button.dcard:hover { transform: translateY(-2px); }
 .reducer .hint { margin: 0; font-size: 0.82rem; }
 .reducers .notice { margin: 0.2rem 0 0; }
 @media (min-width: 760px) { .home-dice { width: 13rem; height: 10rem; right: 2rem; top: 1.2rem; } .d12.hope { width: 6.6rem; top: 2.4rem; } .d12.fear { width: 7.8rem; } }
+
+/* ---------- home: movimento ---------- */
+@keyframes home-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes d12-drop { 0% { opacity: 0; transform: translateY(-60px) rotate(-200deg) scale(0.7); } 70% { opacity: 1; transform: translateY(4px) rotate(8deg) scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes twinkle { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.25; } }
+@keyframes duality-drift { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+@keyframes pip-on { from { background: transparent; box-shadow: none; } 60% { box-shadow: 0 0 8px var(--fear-glow); } to { background: var(--fear); } }
+@keyframes plus-breathe { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(233, 185, 73, 0); } 50% { transform: scale(1.06); box-shadow: 0 0 18px 2px rgba(233, 185, 73, 0.25); } }
+@keyframes emblem-spin { from { transform: rotate(-360deg) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.home-hero { animation: home-rise 0.6s ease-out both; }
+.home-hero::before { animation: twinkle 5s ease-in-out 1s infinite; }
+.home-hero::after { background: linear-gradient(90deg, var(--hope) 0 35%, var(--fear) 65% 100%); background-size: 200% 100%; animation: duality-drift 9s ease-in-out infinite; }
+.home-dice { animation: d12-drop 1s cubic-bezier(.2, .8, .3, 1.1) 0.25s both; }
+.home-join { animation: home-rise 0.5s ease-out 0.35s both; }
+.home .camp-grid > li, .home .slot { animation: home-rise 0.45s ease-out both; animation-delay: calc(0.45s + var(--i, 0) * 70ms); }
+.home .slot.vacant { animation-name: home-rise; }
+.home .camp-fear i.on { animation: pip-on 0.35s ease-out both; animation-delay: calc(0.9s + var(--p) * 80ms); }
+.home .slot-plus { animation: plus-breathe 3.2s ease-in-out 1.6s infinite; }
+.topbar .emblem { animation: emblem-spin 1.2s cubic-bezier(.2, .7, .2, 1) both; }
+.camp-card, .slot.filled { transition: transform 0.18s ease, border-color 0.15s, background-color 0.15s, box-shadow 0.18s; }
+.camp-card:hover, .slot.filled:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); }
+.camp-card:active, .slot.filled:active { transform: translateY(0) scale(0.985); }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero, .home-hero::before, .home-hero::after, .home-dice, .home-join, .home .camp-grid > li, .home .slot,
+  .home .camp-fear i.on, .home .slot-plus, .topbar .emblem { animation: none; }
+  .camp-card:hover, .slot.filled:hover { transform: none; }
+}

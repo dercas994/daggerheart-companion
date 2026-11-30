@@ -68,8 +68,8 @@ export function HomePage() {
             <section className="home-sec">
               <h2>Le tue campagne da master</h2>
               <ul className="camp-grid">
-                {asGm.map(c => <CampaignCard key={c.id} c={c} />)}
-                <li>
+                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} />)}
+                <li style={{ ['--i' as string]: asGm.length }}>
                   <button type="button" className="camp-card add" onClick={() => setCreating(true)}>
                     <svg className="camp-shield add" viewBox="0 0 40 46" aria-hidden="true">
                       <path d="M3 3h34v18c0 12-8 19-17 23C11 40 3 33 3 21z" />
@@ -88,7 +88,7 @@ export function HomePage() {
               <h2>Campagne in cui giochi</h2>
               {asPlayer.length === 0
                 ? <p className="empty">Ancora nessuna: chiedi il codice al tuo master e inseriscilo qui sopra.</p>
-                : <ul className="camp-grid">{asPlayer.map(c => <CampaignCard key={c.id} c={c} />)}</ul>}
+                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} />)}</ul>}
             </section>
 
             <SoloSheets soloId={solo?.id} />
@@ -117,14 +117,14 @@ export function HomePage() {
 function FearPips({ n }: { n: number }) {
   return (
     <span className="camp-fear" title={`Paura ${n} su 12`} aria-label={`Paura ${n} su 12`}>
-      {Array.from({ length: 12 }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}
+      {Array.from({ length: 12 }, (_, i) => <i key={i} className={i < n ? 'on' : ''} style={{ ['--p' as string]: i }} />)}
     </span>
   )
 }
 
-function CampaignCard({ c }: { c: CampaignWithRole }) {
+function CampaignCard({ c, i }: { c: CampaignWithRole; i: number }) {
   return (
-    <li>
+    <li style={{ ['--i' as string]: i }}>
       <a className={`camp-card ${c.role}`} href={`#/c/${c.id}`}>
         <Shield name={c.name} />
         <span className="camp-body">
@@ -154,21 +154,21 @@ function SoloSheets({ soloId }: { soloId?: string }) {
       <p className="home-note">Per un evento dal vivo o per giocare fuori dalle tue campagne: non toccano la Paura né nessuna campagna.</p>
       <ErrorLine error={open.error} />
       <div className="slots">
-        {chars?.map(c => (
+        {chars?.map((c, i) => (
           <a key={c.id} className={`slot filled ${c.data.portrait_url ? 'cover' : ''}`} href={`#/pg/${c.id}`}
-            style={{ ...accentVars(c.data), ...(c.data.portrait_url ? { ['--cover' as string]: `url("${c.data.portrait_url}")` } : {}) }}>
+            style={{ ['--i' as string]: i, ...accentVars(c.data), ...(c.data.portrait_url ? { ['--cover' as string]: `url("${c.data.portrait_url}")` } : {}) }}>
             {!c.data.portrait_url && <Avatar name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={52} />}
             <b>{c.name}</b>
             <small>{className(c.data.class_id)}, liv. {c.level}</small>
           </a>
         ))}
         {chars && n < SOLO_MAX && (
-          <button type="button" className="slot add" onClick={create} disabled={open.busy}>
+          <button type="button" className="slot add" onClick={create} disabled={open.busy} style={{ ['--i' as string]: n }}>
             <span className="slot-plus" aria-hidden="true">+</span>
             <b>Nuova scheda</b>
           </button>
         )}
-        {chars && Array.from({ length: Math.max(0, SOLO_MAX - n - 1) }, (_, i) => <span key={i} className="slot vacant" aria-hidden="true" />)}
+        {chars && Array.from({ length: Math.max(0, SOLO_MAX - n - 1) }, (_, i) => <span key={i} className="slot vacant" aria-hidden="true" style={{ ['--i' as string]: n + 1 + i }} />)}
       </div>
       {n >= SOLO_MAX && <p className="home-note">Hai riempito tutti gli spazi: elimina una scheda per crearne un’altra.</p>}
     </section>
