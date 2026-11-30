@@ -19,11 +19,11 @@ import { Countdowns } from '../components/Countdowns'
 import { FearAura, HopeAura } from '../components/FearAura'
 import { DeathCrack, LongRestSky, useRise } from '../components/Effects'
 import { CardFlowDock, ModeSheet, ScaleSheet, type CardFlow } from '../components/CardPlay'
-import { cannotUse, cardPatch, unstoppable, UNSTOPPABLE, type CardAction } from '../lib/cardEffects'
+import { cannotUse, cardPatch, diceSpec, sourceValue, unstoppable, UNSTOPPABLE, type CardAction } from '../lib/cardEffects'
 import { FearTrack, ownerName, PartyCard, RollLog } from '../components/Party'
 import { SheetTab } from '../components/SheetTab'
 import { CardsTab } from '../components/CardsTab'
-import { DamageSheet, RestSheet, StressSheet } from '../components/Actions'
+import { DamageSheet, RestSheet, StressSheet, type Reducer } from '../components/Actions'
 import { LevelUpSheet } from '../components/LevelUp'
 import { EditSheet } from '../components/EditSheet'
 import { BeastPanel, BeastSheet } from '../components/Beastform'
@@ -234,6 +234,33 @@ export function CharacterPage({ id }: { id: string }) {
       toast({ text: e instanceof Error ? e.message : String(e), tone: 'error' })
     } finally { setRolling(false) }
   }
+  /** Carta che riduce il danno in arrivo: paga, tira sul server (visibile a tutti) e restituisce il totale. */
+  async function reduceDamage(r: Reducer, n: number): Promise<number | null> {
+    if (!c || !campaignId) return null
+    const why = cannotUse(r.action, c, r.card.id)
+    if (why) { toast({ text: why, tone: 'error' }); return null }
+    const d = r.action.dice!
+    const count = d.count ? sourceValue(d.count, c, 0, n, r.card.id) : undefined
+    const spec = diceSpec(d.dice, { count })
+    if (!spec) return null
+    try {
+      const roll = await be.rollDice(campaignId, c.id, { label: `${r.card.name}: danno ridotto`, groups: spec.groups, bonus: spec.bonus, kind: 'dice' })
+      const p = cardPatch(c, r.card.id, r.action, n)
+      const exhausted = !!r.action.exhaustOn && !!roll.dice?.groups.some(g => g.rolls.includes(r.action.exhaustOn!))
+      if (exhausted && p.data) {
+        const st = p.data.card_state ?? {}
+        const cur = st[r.card.id] ?? {}
+        p.data = { ...p.data, card_state: { ...st, [r.card.id]: { ...cur, used: [...new Set([...(cur.used ?? []), r.action.id])] } } }
+      }
+      patch(p)
+      live.addRoll(roll)
+      toast({ text: `${r.card.name}: danno ridotto di ${roll.total}${exhausted ? '. Esaurita fino al prossimo riposo' : ''}`, tone: 'hope' })
+      return roll.total
+    } catch (e) {
+      toast({ text: e instanceof Error ? e.message : String(e), tone: 'error' })
+      return null
+    }
+  }
   function openDice(p: DicePreset | null) {
     // Guardiano Inarrestabile: il valore del dado si aggiunge ai danni
     const un = c ? unstoppable(c) : null
@@ -375,7 +402,7 @@ export function CharacterPage({ id }: { id: string }) {
       <TagTeamFlow tag={live.tag} characters={live.characters} rolls={live.rolls} isGm={live.campaign.gm_id === user.id} onRollAdded={live.addRoll} />
       <DiceSheet open={diceOpen} onClose={() => setDiceOpen(false)} character={c} preset={dicePreset} onRoll={doDice} />
       {overlay && <DiceOverlay roll={overlay.roll} ownRoll={overlay.own} onClose={() => setOverlay(null)} />}
-      <DamageSheet open={sheet === 'damage'} onClose={() => setSheet(null)} c={c} patch={patch} />
+      <DamageSheet open={sheet === 'damage'} onClose={() => setSheet(null)} c={c} patch={patch} onReduce={campaignId ? reduceDamage : undefined} />
       <BeastSheet open={sheet === 'beast' || sheet === 'beastEvo'} evolution={sheet === 'beastEvo'} onClose={() => setSheet(null)} c={c} onTransform={transform} />
       <StressSheet open={sheet === 'stress'} onClose={() => setSheet(null)} c={c} patch={patch} />
       <RestSheet open={sheet === 'rest'} onClose={() => setSheet(null)} c={c} patch={patch} onLongRest={() => { setSheet(null); setRestRun(Date.now()) }} />

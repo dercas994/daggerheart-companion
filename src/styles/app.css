@@ -1337,3 +1337,11 @@ button.dcard:hover { transform: translateY(-2px); }
 .panel.suggest > div { display: grid; gap: 0.2rem; flex: 1 1 15rem; }
 .panel.suggest span { font-size: 0.95rem; }
 .panel.suggest small { color: var(--muted); }
+
+/* Subisci danno: carte che riducono il danno */
+.reducers { margin: 0.6rem 0; display: grid; gap: 0.45rem; }
+.reducers .field-title { margin: 0; }
+.reducer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--dusk-2); }
+.reducer > div { display: grid; gap: 0.1rem; flex: 1 1 12rem; min-width: 0; }
+.reducer .hint { margin: 0; font-size: 0.82rem; }
+.reducers .notice { margin: 0.2rem 0 0; }
