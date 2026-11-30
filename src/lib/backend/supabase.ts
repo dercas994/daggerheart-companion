@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Adversary, Backend, Campaign, CampaignWithRole, Character, Countdown, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -171,6 +171,22 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       return { ...(data as any).data, id: (data as any).id, custom: true } as Adversary
     },
     async deleteCustomAdversary(id) { const { error } = await sb.from('custom_adversaries').delete().eq('id', id); fail(error) },
+    async listCampaignHomebrew(campaignId) {
+      const { data, error } = await sb.from('campaign_homebrew').select('id, data').eq('campaign_id', campaignId).order('created_at')
+      fail(error)
+      return (data ?? []).map((r: any) => ({ ...r.data, id: r.id })) as Homebrew[]
+    },
+    async saveCampaignHomebrew(campaignId, h) {
+      const { id, ...rest } = h
+      const isNew = !id || !/^[0-9a-f-]{36}$/.test(id)
+      const q = isNew
+        ? sb.from('campaign_homebrew').insert({ campaign_id: campaignId, data: rest })
+        : sb.from('campaign_homebrew').update({ data: rest, updated_at: new Date().toISOString() }).eq('id', id)
+      const { data, error } = await q.select('id, data').single()
+      fail(error)
+      return { ...(data as any).data, id: (data as any).id } as Homebrew
+    },
+    async deleteCampaignHomebrew(id) { const { error } = await sb.from('campaign_homebrew').delete().eq('id', id); fail(error) },
     async listCountdowns(campaignId) {
       const { data, error } = await sb.from('countdowns').select('*').eq('campaign_id', campaignId).order('sort').order('created_at')
       fail(error)

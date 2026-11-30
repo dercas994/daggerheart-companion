@@ -54,7 +54,7 @@ export function HomePage() {
         {list && (
           <>
             <section>
-              <div className="section-head">
+              <div className="section-head home-head">
                 <h2>Le tue campagne da master</h2>
                 <button className="btn btn-ghost" onClick={() => setCreating(true)}>Nuova campagna</button>
               </div>

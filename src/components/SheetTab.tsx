@@ -2,23 +2,23 @@ import { useState, type ReactNode } from 'react'
 import type { Character, TraitKey } from '../lib/types'
 import { TRAITS } from '../lib/types'
 import { className, fname, ftext, getAncestry, getClass, getCommunity, getSubclass, IT, type Feature } from '../data'
-import { ancestryFeatures, fmt, getArmor, getWeapon, spellcastTrait, traitValue, weaponDamage, weaponDamageSpec, weaponModes, modeDamageSpec } from '../lib/rules'
+import { ancestryFeatures, fmt, getArmor, getWeapon, spellcastTrait, thresholds, traitValue, weaponDamage, weaponDamageSpec, weaponModes, modeDamageSpec } from '../lib/rules'
 import type { DicePreset } from './DiceSheet'
-import { HomebrewSection } from './Homebrew'
 import { FeatureList } from './CardView'
 import { ErrorLine, Sheet, Stepper, useAsync, useToast } from './ui'
 import { StressButtons } from './StressUse'
 import type { StressUse } from '../lib/costs'
 import { cardDef, featureKey, type CardAction } from '../lib/cardEffects'
 import { CardActionButtons } from './CardPlay'
-import { HbAbilities } from './Homebrew'
+import { HbAbilities, HbAbilitySection, HbAddButtons, HbCard, HbSheetEditor, useHbOps } from './Homebrew'
+import type { Homebrew } from '../lib/types'
 import { useApp } from '../App'
 import { beastWeapon } from '../lib/beast'
 
 const CONDITIONS = ['Vulnerabile', 'Trattenuto', 'Nascosto', 'Distratto', 'Avvelenato', 'In fiamme']
 
-export function SheetTab({ c, canEdit, patch, onRoll, onDamage, allies = [], afterGear, onStress, onPlayCard, onCardTokens, onBeastEvo }: {
-  c: Character; canEdit: boolean; patch: (p: Partial<Character>) => void; onRoll: (t: TraitKey | null, o?: { label?: string; adv?: -1 | 0 | 1; cost?: { stress?: number; hope?: number } }) => void; onDamage?: (p: DicePreset) => void
+export function SheetTab({ c, canEdit, canCreate = false, patch, onRoll, onDamage, allies = [], afterGear, onStress, onPlayCard, onCardTokens, onBeastEvo }: {
+  c: Character; canEdit: boolean; canCreate?: boolean; patch: (p: Partial<Character>) => void; onRoll: (t: TraitKey | null, o?: { label?: string; adv?: -1 | 0 | 1; cost?: { stress?: number; hope?: number } }) => void; onDamage?: (p: DicePreset) => void
   allies?: Character[]; afterGear?: ReactNode; onStress?: (u: StressUse, src: string) => void
   onPlayCard?: (card: { id: string; name: string }, a: CardAction) => void; onCardTokens?: (cardId: string, n: number) => void; onBeastEvo?: () => void
 }) {
@@ -42,6 +42,12 @@ export function SheetTab({ c, canEdit, patch, onRoll, onDamage, allies = [], aft
   const beastW = beastWeapon(d)
   const weapons = beastW ? [beastW] : [getWeapon(d.primary_weapon_id, d), getWeapon(d.secondary_weapon_id, d)].filter(Boolean)
   const armor = getArmor(d.armor_id, d)
+  const [maj, sev] = thresholds(d, c.level)
+  // homebrew: lo crea e modifica solo il master; il giocatore lo usa
+  const ops = useHbOps(c, patch)
+  const [hbEditing, setHbEditing] = useState<Homebrew | null>(null)
+  const play = { onStress, onPlayCard, onCardTokens }
+  const pack = ops.list.filter(h => h.kind === 'item' || ((h.kind === 'weapon' || h.kind === 'armor') && !ops.equipped(h)))
   // privilegio giocabile: i suoi pulsanti; altrimenti i soli usi di Stress letti dal testo
   const sb = (f: { name: string; text: string }) => cardDef(featureKey(f.name))
     ? <CardActionButtons cardId={featureKey(f.name)} cardName={f.name} c={c} canEdit={canEdit} onPlay={onPlayCard} onTokens={onCardTokens} />
@@ -71,10 +77,11 @@ export function SheetTab({ c, canEdit, patch, onRoll, onDamage, allies = [], aft
       </section>
 
       <section>
-        <h2>Armi e armatura</h2>
+        <h2>In uso</h2>
         <div className="gear">
-          {weapons.map(w => w && (
-            <div key={w.id} className="gear-item">
+          {weapons.map((w, i) => w && (
+            <div key={w.id} className={`gear-item ${w.id.startsWith('hb:') ? 'is-hb' : ''}`}>
+              <span className="gear-slot">{beastW ? 'Forma Bestiale' : (i === 0 && getWeapon(d.primary_weapon_id, d) ? 'Arma primaria' : 'Arma secondaria')}</span>
               <div className="gear-top">
                 <b>{w.name}</b>
                 {canEdit && !w.alts?.length && (
@@ -94,10 +101,14 @@ export function SheetTab({ c, canEdit, patch, onRoll, onDamage, allies = [], aft
                 const spec = modeDamageSpec(m, d.proficiency)
                 return (
                   <div key={m.key} className={`gear-mode ${multi ? 'multi' : ''}`}>
-                    <span className="gear-stats">
-                      {multi && <b className="mode-name">{m.key === 'main' ? (IT.range[m.range] ?? m.range) : m.name}: </b>}
-                      {IT.traits[m.trait]}, {IT.range[m.range] ?? m.range}, <b>{weaponDamage(m.damage, d.proficiency)}{m.extra ? ` +${m.extra.replace(/^\+/, '')}` : ''}</b>
-                      {m.key === 'main' && w.id !== 'beast' ? `, ${IT.burden[w.burden]}` : ''}{m.adv === -1 ? ', con svantaggio' : ''}{cost ? `, costa ${cost}` : ''}
+                    <span className="gear-chips">
+                      {multi && <b className="mode-name">{m.key === 'main' ? (IT.range[m.range] ?? m.range) : m.name}</b>}
+                      <span className="gchip">{m.trait === 'spellcast' ? 'Incantesimo' : IT.traits[m.trait as TraitKey] ?? m.trait}</span>
+                      <span className="gchip">{IT.range[m.range] ?? m.range}</span>
+                      <span className="gchip dmg">{weaponDamage(m.damage, d.proficiency)}{m.extra ? ` +${m.extra.replace(/^\+/, '')}` : ''}</span>
+                      {m.key === 'main' && w.id !== 'beast' && <span className="gchip">{IT.burden[w.burden]}</span>}
+                      {m.adv === -1 && <span className="gchip warn">con svantaggio</span>}
+                      {cost && <span className="gchip cost">costa {cost}</span>}
                     </span>
                     {canEdit && multi && (
                       <span className="gear-btns">
@@ -114,17 +125,28 @@ export function SheetTab({ c, canEdit, patch, onRoll, onDamage, allies = [], aft
               {gearFeature(w.id, w.name, w.feature_it || w.feature || '')}
             </div>
           ))}
-          {armor && (
-            <div className="gear-item">
+          {!beastW && !getWeapon(d.primary_weapon_id, d) && <EmptySlot label="Arma primaria" />}
+          {!beastW && !getWeapon(d.secondary_weapon_id, d) && (
+            <EmptySlot label="Arma secondaria" note={getWeapon(d.primary_weapon_id, d)?.burden === 'Two-Handed' ? 'Mani occupate dall’arma a due mani' : undefined} />
+          )}
+          {armor ? (
+            <div className={`gear-item ${armor.id.startsWith('hb:') ? 'is-hb' : ''}`}>
+              <span className="gear-slot">Armatura</span>
               <div className="gear-top"><b>{armor.name}</b></div>
-              <span className="gear-stats">Soglie base {armor.thresholds[0]}/{armor.thresholds[1]}, punteggio {armor.score}</span>
+              <span className="gear-chips">
+                <span className="gchip">Soglie {maj}/{sev}</span>
+                <span className="gchip">Armatura {armor.score}</span>
+                <span className="gchip muted">base {armor.thresholds[0]}/{armor.thresholds[1]}</span>
+              </span>
               {gearFeature(armor.id, armor.name, armor.feature_it || armor.feature || '')}
             </div>
-          )}
+          ) : <EmptySlot label="Armatura" note={`Senza armatura: soglie ${maj}/${sev}`} />}
         </div>
+        {canEdit && <p className="hint">Per cambiare armi e armatura del manuale usa Modifica in alto; quelle homebrew si equipaggiano dallo Zaino.</p>}
       </section>
 
       {afterGear}
+      {hbEditing && <HbSheetEditor item={hbEditing} ops={ops} onClose={() => setHbEditing(null)} />}
       {allyPick && <ProtectLife c={c} allies={allies} onClose={() => setAllyPick(false)} />}
 
       <section>
@@ -168,7 +190,7 @@ export function SheetTab({ c, canEdit, patch, onRoll, onDamage, allies = [], aft
         </section>
       )}
 
-      <HomebrewSection c={c} canEdit={canEdit} patch={patch} onStress={onStress} onPlayCard={onPlayCard} onCardTokens={onCardTokens} />
+      <HbAbilitySection c={c} ops={ops} canEdit={canEdit} canCreate={canCreate} onEdit={setHbEditing} play={play} />
 
       <section>
         <h2>Condizioni</h2>
@@ -186,16 +208,27 @@ export function SheetTab({ c, canEdit, patch, onRoll, onDamage, allies = [], aft
       </section>
 
       <section>
-        <h2>Inventario</h2>
+        <div className="section-head">
+          <h2>Zaino</h2>
+          {canCreate && <HbAddButtons kinds={['item', 'weapon', 'armor']} onAdd={setHbEditing} />}
+        </div>
         <div className="gold">
           {(['handfuls', 'bags', 'chests'] as const).map(k => (
-            <div key={k} className="gold-item">
+            <div key={k} className={`gold-item g-${k}`}>
+              <span className="gold-ico" aria-hidden="true" />
               <span>{{ handfuls: 'Manciate', bags: 'Sacchi', chests: 'Forzieri' }[k]}</span>
               {canEdit ? <Stepper value={d.gold[k]} min={0} max={10} onChange={n => setData({ gold: { ...d.gold, [k]: n } })} /> : <b>{d.gold[k]}</b>}
             </div>
           ))}
         </div>
-        <LazyText value={d.inventory} disabled={!canEdit} rows={4} onSave={v => setData({ inventory: v })} />
+        {pack.length > 0 && (
+          <div className="hb-list pack">
+            {pack.map(h => <HbCard key={h.id} h={h} c={c} ops={ops} canEdit={canEdit} canCreate={canCreate} onEdit={setHbEditing} play={play} collapsed />)}
+          </div>
+        )}
+        {pack.length === 0 && canCreate && <p className="empty">Oggetti, armi e armature homebrew che assegni a questo personaggio compaiono qui.</p>}
+        <p className="field-title">Altro nello zaino</p>
+        <LazyText value={d.inventory} disabled={!canEdit} rows={3} placeholder="Una torcia, 15 metri di corda, provviste di base" onSave={v => setData({ inventory: v })} />
       </section>
 
       <section>
@@ -210,6 +243,15 @@ export function SheetTab({ c, canEdit, patch, onRoll, onDamage, allies = [], aft
           </details>
         )}
       </section>
+    </div>
+  )
+}
+
+function EmptySlot({ label, note }: { label: string; note?: string }) {
+  return (
+    <div className="gear-item empty">
+      <span className="gear-slot">{label}</span>
+      <span className="hint">{note ?? 'Nessuna'}</span>
     </div>
   )
 }

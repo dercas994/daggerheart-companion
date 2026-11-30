@@ -12,9 +12,9 @@ import { ErrorLine, Pips, Sheet, Stepper } from './ui'
 
 export const KIND_LABEL: Record<HomebrewKind, string> = { weapon: 'Arma', armor: 'Armatura', ability: 'Capacità', item: 'Oggetto' }
 const RANGES = ['Melee', 'Very Close', 'Close', 'Far', 'Very Far'] as const
-const newId = () => Math.random().toString(36).slice(2, 10)
+export const newId = () => Math.random().toString(36).slice(2, 10)
 
-function blank(kind: HomebrewKind): Homebrew {
+export function blank(kind: HomebrewKind): Homebrew {
   const base: Homebrew = { id: newId(), kind, name: '', text: '' }
   if (kind === 'weapon') return { ...base, trait: 'strength', range: 'Melee', dice: 'd8', damageType: 'phy', burden: 'One-Handed', category: 'primary' }
   if (kind === 'armor') return { ...base, thresholds: [5, 11], score: 3 }
@@ -36,8 +36,8 @@ export function homebrewStats(h: Homebrew, proficiency = 1) {
   return parts.filter(Boolean).join(', ')
 }
 
-/** Elenco dell'homebrew del PG con creazione, modifica ed eliminazione. */
 type PlayFn = (card: { id: string; name: string }, a: CardAction) => void
+export type PlayProps = { onStress?: (u: StressUse, src: string) => void; onPlayCard?: PlayFn; onCardTokens?: (id: string, n: number) => void }
 
 /** Abilità di un elemento homebrew: titolo, testo e pulsanti. */
 export function HbAbilities({ h, c, canEdit, onStress, onPlayCard, onCardTokens, compact }: {
@@ -59,94 +59,133 @@ export function HbAbilities({ h, c, canEdit, onStress, onPlayCard, onCardTokens,
   )
 }
 
-export function HomebrewSection({ c, canEdit, patch, onStress, onPlayCard, onCardTokens }: { c: Character; canEdit: boolean; patch: (p: Partial<Character>) => void; onStress?: (u: StressUse, src: string) => void; onPlayCard?: PlayFn; onCardTokens?: (id: string, n: number) => void }) {
+/** Operazioni sull'homebrew assegnato a un PG. */
+export function useHbOps(c: Character, patch: (p: Partial<Character>) => void) {
   const d = c.data
   const list = d.homebrew ?? []
-  const [editing, setEditing] = useState<Homebrew | null>(null)
-
   function save(next: Homebrew[], extra: Partial<SheetData> = {}) {
     const nd = { ...d, ...extra, homebrew: next }
     const max = armorScore(nd)
     patch({ data: nd, armor_max: max, armor_marked: Math.min(c.armor_marked, max) })
   }
-  function upsert(h: Homebrew) {
-    const exists = list.some(x => x.id === h.id)
-    save(exists ? list.map(x => (x.id === h.id ? h : x)) : [...list, h])
-    setEditing(null)
+  const id = (h: Homebrew) => HB + h.id
+  return {
+    list,
+    upsert(h: Homebrew) {
+      save(list.some(x => x.id === h.id) ? list.map(x => (x.id === h.id ? h : x)) : [...list, h])
+    },
+    remove(h: Homebrew) {
+      // se era equipaggiato, lo tolgo dagli slot
+      const extra: Partial<SheetData> = {}
+      if (d.primary_weapon_id === id(h)) extra.primary_weapon_id = ''
+      if (d.secondary_weapon_id === id(h)) extra.secondary_weapon_id = ''
+      if (d.armor_id === id(h)) extra.armor_id = ''
+      save(list.filter(x => x.id !== h.id), extra)
+    },
+    setUsed(h: Homebrew, n: number) { save(list.map(x => (x.id === h.id ? { ...x, used: n } : x))) },
+    setQty(h: Homebrew, n: number) { save(list.map(x => (x.id === h.id ? { ...x, quantity: n } : x))) },
+    split(h: Homebrew) { save(list.map(x => (x.id === h.id ? { ...x, abilities: splitAbilities(h.text) } : x))) },
+    equip(h: Homebrew) {
+      if (h.kind === 'armor') return save(list, { armor_id: d.armor_id === id(h) ? '' : id(h) })
+      if (h.category === 'secondary') return save(list, { secondary_weapon_id: d.secondary_weapon_id === id(h) ? '' : id(h) })
+      const twoHanded = h.burden === 'Two-Handed'
+      save(list, { primary_weapon_id: d.primary_weapon_id === id(h) ? '' : id(h), ...(twoHanded ? { secondary_weapon_id: '' } : {}) })
+    },
+    equipped: (h: Homebrew) => [d.primary_weapon_id, d.secondary_weapon_id, d.armor_id].includes(id(h)),
   }
-  function remove(h: Homebrew) {
-    const id = HB + h.id
-    // se era equipaggiato, lo tolgo dagli slot
-    const extra: Partial<SheetData> = {}
-    if (d.primary_weapon_id === id) extra.primary_weapon_id = ''
-    if (d.secondary_weapon_id === id) extra.secondary_weapon_id = ''
-    if (d.armor_id === id) extra.armor_id = ''
-    save(list.filter(x => x.id !== h.id), extra)
-    setEditing(null)
-  }
-  function setUsed(h: Homebrew, n: number) { save(list.map(x => (x.id === h.id ? { ...x, used: n } : x))) }
-  function equip(h: Homebrew) {
-    const id = HB + h.id
-    if (h.kind === 'armor') return save(list, { armor_id: d.armor_id === id ? '' : id })
-    if (h.category === 'secondary') return save(list, { secondary_weapon_id: d.secondary_weapon_id === id ? '' : id })
-    const twoHanded = h.burden === 'Two-Handed'
-    save(list, { primary_weapon_id: d.primary_weapon_id === id ? '' : id, ...(twoHanded ? { secondary_weapon_id: '' } : {}) })
-  }
-  const equipped = (h: Homebrew) => [d.primary_weapon_id, d.secondary_weapon_id, d.armor_id].includes(HB + h.id)
+}
+export type HbOps = ReturnType<typeof useHbOps>
 
+/**
+ * Un elemento homebrew del PG. Il giocatore lo usa (equipaggia, segna usi e quantità, scarta);
+ * solo il master ne modifica le statistiche.
+ */
+export function HbCard({ h, c, ops, canEdit, canCreate, onEdit, collapsed, play }: {
+  h: Homebrew; c: Character; ops: HbOps; canEdit: boolean; canCreate: boolean; onEdit: (h: Homebrew) => void; collapsed?: boolean; play: PlayProps
+}) {
+  const [confirmDrop, setConfirmDrop] = useState(false)
+  const d = c.data
+  const stats = homebrewStats(h, d.proficiency)
+  const body = h.abilities?.length
+    ? <HbAbilities h={h} c={c} canEdit={canEdit} {...play} />
+    : <>
+      {h.text && <p className="hb-text">{h.text}</p>}
+      {h.text && <StressButtons text={h.text} src={h.name} c={c} canEdit={canEdit} onUse={play.onStress} />}
+      {canCreate && h.text && splitAbilities(h.text).length > 1 && (
+        <button className="btn btn-ghost small" onClick={() => ops.split(h)}>Dividi in {splitAbilities(h.text).length} abilità giocabili</button>
+      )}
+    </>
+  const hasBody = !!(h.abilities?.length || h.text)
+  return (
+    <article className={`hb-item kind-${h.kind}`}>
+      <header>
+        <span className="hb-kind">{KIND_LABEL[h.kind]}</span>
+        <b className="hb-name">{h.name}</b>
+        {h.kind === 'item' && (canEdit
+          ? <Stepper value={h.quantity ?? 1} min={0} max={99} onChange={n => ops.setQty(h, n)} />
+          : (h.quantity ?? 1) !== 1 && <b className="hb-qty">× {h.quantity}</b>)}
+      </header>
+      {stats && <p className="hb-stats">{h.kind === 'item' ? stats.replace(/^× \d+,?\s*/, '') : stats}</p>}
+      {hasBody && (collapsed ? <details className="hb-more"><summary>Dettagli</summary>{body}</details> : body)}
+      {(h.uses ?? 0) > 0 && (
+        <div className="hb-uses"><span>Usi</span>
+          <Pips kind="stress" size="sm" max={h.uses!} value={h.used ?? 0} label={`Usi di ${h.name}`} onChange={canEdit ? n => ops.setUsed(h, n) : undefined} />
+        </div>
+      )}
+      {canEdit && (
+        <div className="hb-actions">
+          {(h.kind === 'weapon' || h.kind === 'armor') && (
+            <button className={`btn small ${ops.equipped(h) ? 'btn-hope' : 'btn-ghost'}`} onClick={() => ops.equip(h)}>
+              {ops.equipped(h) ? 'Togli' : 'Equipaggia'}
+            </button>
+          )}
+          {canCreate && <button className="btn btn-ghost small" onClick={() => onEdit(h)}>Modifica</button>}
+          {!canCreate && (!confirmDrop
+            ? <button className="link-btn" onClick={() => setConfirmDrop(true)}>Scarta</button>
+            : <button className="btn btn-danger small" onClick={() => { ops.remove(h); setConfirmDrop(false) }}>Conferma: scarta {h.name}</button>)}
+        </div>
+      )}
+    </article>
+  )
+}
+
+/** Pulsanti del master per creare homebrew. */
+export function HbAddButtons({ kinds, onAdd }: { kinds: HomebrewKind[]; onAdd: (h: Homebrew) => void }) {
+  return (
+    <div className="hb-add">
+      {kinds.map(k => <button key={k} className="btn btn-ghost small" onClick={() => onAdd(blank(k))}>+ {KIND_LABEL[k]}</button>)}
+    </div>
+  )
+}
+
+/** Capacità homebrew del PG (assegnate dal master). */
+export function HbAbilitySection({ c, ops, canEdit, canCreate, onEdit, play }: {
+  c: Character; ops: HbOps; canEdit: boolean; canCreate: boolean; onEdit: (h: Homebrew) => void; play: PlayProps
+}) {
+  const list = ops.list.filter(h => h.kind === 'ability')
+  if (!list.length && !canCreate) return null
   return (
     <section>
       <div className="section-head">
-        <h2>Homebrew</h2>
-        {canEdit && (
-          <div className="hb-add">
-            {(['ability', 'item', 'weapon', 'armor'] as HomebrewKind[]).map(k => (
-              <button key={k} className="btn btn-ghost small" onClick={() => setEditing(blank(k))}>+ {KIND_LABEL[k]}</button>
-            ))}
-          </div>
-        )}
+        <h2>Capacità speciali</h2>
+        {canCreate && <HbAddButtons kinds={['ability']} onAdd={onEdit} />}
       </div>
-      {list.length === 0 && <p className="empty">Armi, armature, capacità e oggetti inventati da voi compaiono qui.</p>}
+      {list.length === 0 && <p className="empty">Le capacità inventate dal master per questo personaggio compaiono qui.</p>}
       <div className="hb-list">
-        {list.map(h => (
-          <article key={h.id} className={`hb-item kind-${h.kind}`}>
-            <header>
-              <span className="hb-kind">{KIND_LABEL[h.kind]}</span>
-              <b className="hb-name">{h.name}</b>
-              {canEdit && <button className="btn btn-ghost small" onClick={() => setEditing(h)}>Modifica</button>}
-            </header>
-            {homebrewStats(h, d.proficiency) && <p className="hb-stats">{homebrewStats(h, d.proficiency)}</p>}
-            {h.abilities?.length
-              ? <HbAbilities h={h} c={c} canEdit={canEdit} onStress={onStress} onPlayCard={onPlayCard} onCardTokens={onCardTokens} />
-              : <>
-                {h.text && <p className="hb-text">{h.text}</p>}
-                {h.text && <StressButtons text={h.text} src={h.name} c={c} canEdit={canEdit} onUse={onStress} />}
-                {canEdit && h.text && splitAbilities(h.text).length > 1 && (
-                  <button className="btn btn-ghost small" onClick={() => save(list.map(x => (x.id === h.id ? { ...x, abilities: splitAbilities(h.text) } : x)))}>
-                    Dividi in {splitAbilities(h.text).length} abilità giocabili
-                  </button>
-                )}
-              </>}
-            {(h.uses ?? 0) > 0 && (
-              <div className="hb-uses"><span>Usi</span>
-                <Pips kind="stress" size="sm" max={h.uses!} value={h.used ?? 0} label={`Usi di ${h.name}`} onChange={canEdit ? n => setUsed(h, n) : undefined} />
-              </div>
-            )}
-            {canEdit && (h.kind === 'weapon' || h.kind === 'armor') && (
-              <button className={`btn small ${equipped(h) ? 'btn-hope' : 'btn-ghost'}`} onClick={() => equip(h)}>
-                {equipped(h) ? 'Equipaggiato, togli' : 'Equipaggia'}
-              </button>
-            )}
-          </article>
-        ))}
+        {list.map(h => <HbCard key={h.id} h={h} c={c} ops={ops} canEdit={canEdit} canCreate={canCreate} onEdit={onEdit} play={play} />)}
       </div>
-      {editing && <HomebrewEditor item={editing} onClose={() => setEditing(null)} onSave={upsert}
-        onDelete={list.some(x => x.id === editing.id) ? () => remove(editing) : undefined} />}
     </section>
   )
 }
 
-function HomebrewEditor({ item, onClose, onSave, onDelete }: { item: Homebrew; onClose: () => void; onSave: (h: Homebrew) => void; onDelete?: () => void }) {
+/** Editor dell'homebrew sulla scheda: solo il master può aprirlo. */
+export function HbSheetEditor({ item, ops, onClose }: { item: Homebrew; ops: HbOps; onClose: () => void }) {
+  const exists = ops.list.some(x => x.id === item.id)
+  return <HomebrewEditor item={item} onClose={onClose} onSave={h => { ops.upsert(h); onClose() }}
+    onDelete={exists ? () => { ops.remove(item); onClose() } : undefined} />
+}
+
+export function HomebrewEditor({ item, onClose, onSave, onDelete }: { item: Homebrew; onClose: () => void; onSave: (h: Homebrew) => void; onDelete?: () => void }) {
   // il vecchio secondo modo passa nella lista dei modi
   const [h, setH] = useState<Homebrew>(() => (item.alt && !item.modes ? { ...item, modes: [item.alt], alt: undefined } : item))
   const [err, setErr] = useState<string | null>(null)

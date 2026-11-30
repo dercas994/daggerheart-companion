@@ -1123,3 +1123,51 @@ grant select, insert, update, delete on public.custom_adversaries to authenticat
 drop policy if exists "custom adversaries owner" on public.custom_adversaries;
 create policy "custom adversaries owner" on public.custom_adversaries for all to authenticated
   using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+-- ---------------------------------------------------------------------
+--  Migrazione 12: Homebrew del master.
+--  Il master crea armi, armature, oggetti e capacità nel compendio della
+--  campagna e li assegna ai PG. I giocatori possono usarli (equipaggiarli,
+--  segnare usi e quantità, scartarli) ma non crearli né modificarli.
+-- ---------------------------------------------------------------------
+create table if not exists public.campaign_homebrew (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  data        jsonb not null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists campaign_homebrew_campaign on public.campaign_homebrew(campaign_id, created_at);
+alter table public.campaign_homebrew enable row level security;
+grant select, insert, update, delete on public.campaign_homebrew to authenticated;
+drop policy if exists "campaign homebrew gm" on public.campaign_homebrew;
+create policy "campaign homebrew gm" on public.campaign_homebrew for all to authenticated
+  using (is_gm(campaign_id)) with check (is_gm(campaign_id));
+
+-- definizioni homebrew della scheda, senza i campi che cambiano giocando
+create or replace function public.homebrew_defs(p_data jsonb)
+returns jsonb language sql immutable as $$
+  select coalesce(jsonb_agg(e - 'used' - 'quantity'), '[]'::jsonb)
+  from jsonb_array_elements(case when jsonb_typeof(p_data->'homebrew') = 'array'
+                                 then p_data->'homebrew' else '[]'::jsonb end) e;
+$$;
+
+-- solo il master aggiunge o modifica l'homebrew di un PG; il giocatore può solo
+-- usarlo o toglierlo. L'homebrew già presente sulle schede resta com'è.
+create or replace function public.characters_homebrew_guard()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  v_new jsonb := homebrew_defs(new.data);
+  v_old jsonb := case when tg_op = 'UPDATE' then homebrew_defs(old.data) else '[]'::jsonb end;
+begin
+  if auth.uid() is null or is_gm(new.campaign_id) then return new; end if;
+  if exists (select 1 from jsonb_array_elements(v_new) x
+             where not exists (select 1 from jsonb_array_elements(v_old) o where o = x)) then
+    raise exception 'Solo il master può creare o modificare l''homebrew.' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists characters_homebrew_guard on public.characters;
+create trigger characters_homebrew_guard before insert or update on public.characters
+  for each row execute function public.characters_homebrew_guard();

@@ -345,7 +345,7 @@ export function CharacterPage({ id }: { id: string }) {
 
       <main className="page tab-page">
         {tab === 'scheda' && c.data.beastform && <BeastPanel c={c} canEdit={canEdit} onExit={untransform} onPlay={playCard} onTokens={cardTokens} />}
-        {tab === 'scheda' && <SheetTab onBeastEvo={() => c.data.beastform ? toast({ text: 'Sei già in Forma Bestiale', tone: 'error' }) : setSheet('beastEvo')} c={c} canEdit={canEdit} patch={patch} onRoll={openRoll} onDamage={openDice} allies={allies} onStress={markStress} onPlayCard={playCard} onCardTokens={cardTokens}
+        {tab === 'scheda' && <SheetTab canCreate={live.campaign.gm_id === user.id} onBeastEvo={() => c.data.beastform ? toast({ text: 'Sei già in Forma Bestiale', tone: 'error' }) : setSheet('beastEvo')} c={c} canEdit={canEdit} patch={patch} onRoll={openRoll} onDamage={openDice} allies={allies} onStress={markStress} onPlayCard={playCard} onCardTokens={cardTokens}
           afterGear={canEdit && <GroupMoves c={c} allies={allies} onHelp={help} onTagTeam={proposeTagTeam}
             onGroupAction={(m, l) => { setPreset(null); setRollPreset({ extra: m, label: l }); setRollOpen(true) }} />} />}
         {tab === 'carte' && <CardsTab c={c} canEdit={canEdit} patch={patch} onStress={markStress} onPlayCard={playCard} onCardTokens={cardTokens} />}

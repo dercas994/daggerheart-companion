@@ -1,19 +1,37 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../App'
 import type { SheetData, TraitKey } from '../lib/types'
 import { TRAITS } from '../lib/types'
 import {
-  ANCESTRIES, ARMOR, CARDS, CLASSES, COMMUNITIES, WEAPONS, className, domainName, DOMAIN_COLOR, getAncestry, getArmor,
+  ANCESTRIES, ARMOR, CARDS, cardName, CLASSES, COMMUNITIES, WEAPONS, className, domainName, DOMAIN_COLOR, getAncestry, getArmor,
   getClass, getCommunity, getSubclass, getWeapon, IT,
 } from '../data'
-import { ancestryMods, armorScore, emptySheet, evasion, fmt, thresholds, TRAIT_ARRAY, weaponDamage } from '../lib/rules'
+import { ADVANCEMENTS, ancestryMods, armorScore, emptySheet, evasion, fmt, thresholds, tierOf, TRAIT_ARRAY, weaponDamage } from '../lib/rules'
 import { go } from '../lib/router'
 import { ErrorLine, useAsync } from '../components/ui'
 import { TopBar } from '../components/TopBar'
 import { DomainCardView, FeatureList } from '../components/CardView'
 import { AccentPicker, PortraitPicker } from '../components/Portrait'
+import { LevelUpForm, type LevelUpResult } from '../components/LevelUp'
+import { Stepper } from '../components/ui'
 
-const STEPS = ['Classe', 'Sottoclasse', 'Retaggio', 'Comunità', 'Tratti', 'Equipaggiamento', 'Esperienze', 'Carte dominio', 'Dettagli'] as const
+const CORE = ['Classe', 'Sottoclasse', 'Retaggio', 'Comunità', 'Tratti', 'Equipaggiamento', 'Esperienze', 'Carte dominio'] as const
+
+/** Cosa si fa in ogni passaggio, in breve, come nel manuale. */
+const HELP: Record<string, string> = {
+  Classe: 'La classe è il ruolo del personaggio: decide i due domini delle carte, Evasione e Punti Ferita di partenza. Scegli prima il livello di partenza: se il master vi fa iniziare più in alto, la procedura aggiunge un passaggio per ogni livello.',
+  Sottoclasse: 'La sottoclasse è il tuo modo di interpretare la classe. Per gli incantatori decide anche il tratto da incantatore.',
+  Retaggio: 'Il retaggio è il tuo popolo: dà due capacità. Con il retaggio misto prendi la prima da un popolo e la seconda da un altro.',
+  Comunità: 'La comunità è il luogo e la cultura in cui sei cresciuto: dà una capacità.',
+  Tratti: 'Assegna i sei modificatori ai tratti. Metti i più alti in quello che il personaggio fa meglio, e il tratto da incantatore se ne hai uno.',
+  Equipaggiamento: 'Scegli un’arma primaria, se vuoi una secondaria, e un’armatura. Ai livelli più alti puoi prendere equipaggiamento del tuo rango.',
+  Esperienze: 'Due Esperienze a +2 che raccontano chi sei. Spendi una Speranza per aggiungerne il bonus a un tiro in cui contano.',
+  'Carte dominio': 'Scegli due carte di livello 1 dai domini della tua classe.',
+  Livello: 'Come quando si sale di livello giocando: scegli due avanzamenti e una nuova carta dominio. Le soglie salgono da sole; ai livelli 2, 5 e 8 arrivano anche Competenza e una nuova Esperienza.',
+  Dettagli: 'Nome, aspetto, passato e legami. Le domande della classe ti aiutano a trovare spunti.',
+}
+
+type Leveled = LevelUpResult
 
 export function WizardPage({ campaignId }: { campaignId: string }) {
   const { be } = useApp()
@@ -21,11 +39,20 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
   const [d, setD] = useState<SheetData>(() => emptySheet())
   const [name, setName] = useState('')
   const [portrait, setPortrait] = useState<{ blob: Blob; url: string } | null>(null)
+  const [startLevel, setStartLevel] = useState(1)
+  // risultati dei passaggi di livello già fatti (indice 0 = livello 2)
+  const [ups, setUps] = useState<Leveled[]>([])
   const save = useAsync()
   const set = (p: Partial<SheetData>) => setD(x => ({ ...x, ...p }))
+  // cambiare una scelta del livello 1 invalida i passaggi di livello già fatti
+  const setCore = (p: Partial<SheetData>) => { set(p); setUps([]) }
+
+  const levelSteps = Array.from({ length: startLevel - 1 }, (_, i) => `Livello ${i + 2}`)
+  const STEPS = [...CORE, ...levelSteps, 'Dettagli']
+  const DETAILS = STEPS.length - 1
 
   const cls = getClass(d.class_id)
-  const valid = [
+  const coreValid = [
     !!cls,
     !!getSubclass(d.class_id, d.subclass_id),
     d.ancestry_id === 'mixed' ? !!(d.mixed?.[0] && d.mixed?.[1]) : !!d.ancestry_id,
@@ -34,17 +61,29 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
     !!d.primary_weapon_id && !!d.armor_id,
     d.experiences.every(e => e.name.trim()),
     d.loadout.length === 2,
-    name.trim().length > 0,
   ]
+  const valid = [...coreValid, ...levelSteps.map((_, i) => ups.length > i), name.trim().length > 0]
+
+  /** Il personaggio al livello 1, prima degli avanzamenti. */
+  function base(): Leveled {
+    const mods = ancestryMods(d)
+    return { level: 1, hp_max: (cls?.hp ?? 6) + mods.hp, stress_max: 6, data: { ...d, hope_max: 6 + mods.hope } }
+  }
+  const current = (): Leveled => ups[ups.length - 1] ?? base()
+
+  function changeLevel(n: number) {
+    setStartLevel(n)
+    setUps(u => u.slice(0, n - 1))
+  }
 
   async function create() {
-    const c = getClass(d.class_id)!
-    const mods = ancestryMods(d)
-    const data = { ...d, hope_max: 6 + mods.hope }
+    const f = current()
+    // i dettagli (aspetto, passato, colori) si scrivono dopo i livelli: li prendo dalla bozza
+    const data: SheetData = { ...f.data, pronouns: d.pronouns, accent: d.accent, accent2: d.accent2, description: d.description, background: d.background, connections: d.connections }
     const created = await save.run(() => be.createCharacter({
-      campaign_id: campaignId, name: name.trim(), level: 1,
-      hp_max: c.hp + mods.hp, hp_marked: 0, stress_max: 6, stress_marked: 0, hope: 2,
-      armor_max: armorScore(d), armor_marked: 0, data,
+      campaign_id: campaignId, name: name.trim(), level: f.level,
+      hp_max: f.hp_max, hp_marked: 0, stress_max: f.stress_max, stress_marked: 0, hope: 2,
+      armor_max: armorScore(data), armor_marked: 0, data,
     }))
     if (created && portrait) {
       // il ritratto si carica dopo, perché serve l'id del personaggio
@@ -55,6 +94,11 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
     }
     if (created) go(`/pg/${created.id}`)
   }
+
+  const label = STEPS[step]
+  // la barra dei passaggi scorre fino a quello corrente (sul telefono non stanno tutti)
+  useEffect(() => { document.querySelector('.steps li.cur')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }, [step])
+  const levelIdx = step >= CORE.length && step < DETAILS ? step - CORE.length : -1
 
   return (
     <>
@@ -71,26 +115,64 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
         </ol>
 
         <div className="wizard-body">
-          {step === 0 && <StepClass d={d} set={set} />}
-          {step === 1 && cls && <StepSubclass d={d} set={set} />}
-          {step === 2 && <StepAncestry d={d} set={set} />}
-          {step === 3 && <StepCommunity d={d} set={set} />}
-          {step === 4 && <StepTraits d={d} set={set} />}
-          {step === 5 && <StepGear d={d} set={set} />}
-          {step === 6 && <StepExperiences d={d} set={set} />}
-          {step === 7 && <StepCards d={d} set={set} />}
-          {step === 8 && <StepDetails d={d} set={set} name={name} setName={setName} portrait={portrait?.url} setPortrait={(blob, url) => setPortrait(blob ? { blob, url } : null)} />}
+          {(HELP[label] ?? (levelIdx >= 0 ? HELP.Livello : '')) && <p className="wizard-help">{HELP[label] ?? HELP.Livello}</p>}
+          {step === 0 && (
+            <div className="panel start-level">
+              <div>
+                <b>Livello di partenza</b>
+                <small>Rango {tierOf(startLevel)}{startLevel > 1 ? `: dopo le scelte base farai ${startLevel - 1} passagg${startLevel === 2 ? 'io' : 'i'} di livello` : ''}</small>
+              </div>
+              <Stepper value={startLevel} min={1} max={10} onChange={changeLevel} />
+            </div>
+          )}
+          {step === 0 && <StepClass d={d} set={setCore} />}
+          {step === 1 && cls && <StepSubclass d={d} set={setCore} />}
+          {step === 2 && <StepAncestry d={d} set={setCore} />}
+          {step === 3 && <StepCommunity d={d} set={setCore} />}
+          {step === 4 && <StepTraits d={d} set={setCore} />}
+          {step === 5 && <StepGear d={d} set={setCore} level={startLevel} />}
+          {step === 6 && <StepExperiences d={d} set={setCore} />}
+          {step === 7 && <StepCards d={d} set={setCore} />}
+          {levelIdx >= 0 && (
+            ups.length > levelIdx
+              ? <LevelDone r={ups[levelIdx]} prev={ups[levelIdx - 1] ?? base()} onRedo={() => setUps(ups.slice(0, levelIdx))} />
+              : <>
+                <h2>Livello {levelIdx + 2}</h2>
+                <LevelUpForm key={levelIdx} c={current()} submitLabel={levelIdx + 2 < startLevel ? `Conferma e vai al livello ${levelIdx + 3}` : 'Conferma il livello'}
+                  onApply={r => { setUps([...ups.slice(0, levelIdx), r]); setStep(s => s + 1) }} />
+              </>
+          )}
+          {step === DETAILS && <StepDetails d={d} set={set} name={name} setName={setName} portrait={portrait?.url} setPortrait={(blob, url) => setPortrait(blob ? { blob, url } : null)} level={current()} />}
         </div>
 
         <ErrorLine error={save.error} />
         <div className="wizard-nav">
           <button className="btn btn-ghost" disabled={step === 0} onClick={() => setStep(s => s - 1)}>Indietro</button>
-          {step < STEPS.length - 1
+          {step < DETAILS
             ? <button className="btn btn-primary" disabled={!valid[step]} onClick={() => setStep(s => s + 1)}>Avanti: {STEPS[step + 1]}</button>
             : <button className="btn btn-primary" disabled={!valid.every(Boolean) || save.busy} onClick={create}>Crea il personaggio</button>}
         </div>
       </main>
     </>
+  )
+}
+
+/** Riepilogo di un passaggio di livello già fatto. */
+function LevelDone({ r, prev, onRedo }: { r: Leveled; prev: Leveled; onRedo: () => void }) {
+  const adv = r.data.advancements[r.data.advancements.length - 1]
+  const newCards = [...r.data.loadout, ...r.data.vault].filter(id => ![...prev.data.loadout, ...prev.data.vault].includes(id))
+  const newExp = r.data.experiences.slice(prev.data.experiences.length)
+  return (
+    <div className="panel detail">
+      <h3>Livello {r.level} fatto</h3>
+      <ul className="level-done">
+        {adv?.picks.length ? <li>Avanzamenti: {adv.picks.map(p => ADV_LABEL(p)).join(', ')}</li> : null}
+        {newExp.map(e => <li key={e.name}>Nuova Esperienza: {e.name} {fmt(e.bonus)}</li>)}
+        {newCards.length > 0 && <li>Carte: {newCards.map(id => (() => { const c = CARDS.find(x => x.id === id); return c ? cardName(c) : id })()).join(', ')}</li>}
+        <li>PF {r.hp_max}, Stress {r.stress_max}, Competenza {r.data.proficiency}</li>
+      </ul>
+      <button type="button" className="btn btn-ghost small" onClick={onRedo}>Rifai da questo livello</button>
+    </div>
   )
 }
 
@@ -244,30 +326,34 @@ function StepTraits({ d, set }: StepProps) {
   )
 }
 
-function StepGear({ d, set }: StepProps) {
+function StepGear({ d, set, level }: StepProps & { level: number }) {
   const spell = getSubclass(d.class_id, d.subclass_id)?.spellcast
-  const prim = WEAPONS.filter(w => w.tier === 1 && w.category === 'primary' && !w.id.includes('wheelchair') && (spell || !w.damage.endsWith('mag')))
-  const wheel = WEAPONS.filter(w => w.tier === 1 && w.id.includes('wheelchair'))
+  const T = tierOf(level)
+  // equipaggiamento fino al rango del livello di partenza, prima il più alto
+  const ok = (t: number) => t <= T
+  const byTier = <X extends { tier: number }>(a: X, b: X) => b.tier - a.tier
+  const prim = WEAPONS.filter(w => ok(w.tier) && w.category === 'primary' && !w.id.includes('wheelchair') && (spell || !w.damage.endsWith('mag'))).sort(byTier)
+  const wheel = WEAPONS.filter(w => ok(w.tier) && w.id.includes('wheelchair')).sort(byTier)
   const p = getWeapon(d.primary_weapon_id)
-  const sec = WEAPONS.filter(w => w.tier === 1 && w.category === 'secondary')
-  const arm = ARMOR.filter(a => a.tier === 1)
-  const [maj, sev] = thresholds(d, 1)
+  const sec = WEAPONS.filter(w => ok(w.tier) && w.category === 'secondary').sort(byTier)
+  const arm = ARMOR.filter(a => ok(a.tier)).sort(byTier)
+  const [maj, sev] = thresholds(d, level)
   return (
     <>
       <h2>Equipaggiamento</h2>
       <p className="field-title">Arma primaria</p>
-      <WeaponTable list={[...prim, ...wheel]} value={d.primary_weapon_id} prof={1}
+      <WeaponTable list={[...prim, ...wheel]} value={d.primary_weapon_id} prof={1} showTier={T > 1}
         onPick={id => set({ primary_weapon_id: id, secondary_weapon_id: getWeapon(id)?.burden === 'Two-Handed' ? '' : d.secondary_weapon_id })} />
       <p className="field-title">Arma secondaria {p?.burden === 'Two-Handed' && <small>(non disponibile con un’arma a due mani)</small>}</p>
       {p?.burden !== 'Two-Handed' && (
-        <WeaponTable list={sec} value={d.secondary_weapon_id} prof={1} allowNone onPick={id => set({ secondary_weapon_id: id })} />
+        <WeaponTable list={sec} value={d.secondary_weapon_id} prof={1} showTier={T > 1} allowNone onPick={id => set({ secondary_weapon_id: id })} />
       )}
       <p className="field-title">Armatura</p>
       <div className="list-pick">
         {arm.map(a => (
           <button key={a.id} type="button" className={`list-item ${d.armor_id === a.id ? 'sel' : ''}`} onClick={() => set({ armor_id: a.id })}>
-            <span className="pick-title">{a.name}</span>
-            <span className="list-feats">Soglie {a.thresholds[0] + 1}/{a.thresholds[1] + 1}, Armatura {a.score}{a.feature ? `. ${a.feature_it || a.feature}` : ''}</span>
+            <span className="pick-title">{a.name}{T > 1 && <span className="tier-tag">rango {a.tier}</span>}</span>
+            <span className="list-feats">Soglie {a.thresholds[0] + level}/{a.thresholds[1] + level}, Armatura {a.score}{a.feature ? `. ${a.feature_it || a.feature}` : ''}</span>
           </button>
         ))}
       </div>
@@ -276,7 +362,7 @@ function StepGear({ d, set }: StepProps) {
   )
 }
 
-function WeaponTable({ list, value, onPick, allowNone, prof }: { list: typeof WEAPONS; value: string; onPick: (id: string) => void; allowNone?: boolean; prof: number }) {
+function WeaponTable({ list, value, onPick, allowNone, prof, showTier }: { list: typeof WEAPONS; value: string; onPick: (id: string) => void; allowNone?: boolean; prof: number; showTier?: boolean }) {
   return (
     <div className="list-pick weapons">
       {allowNone && (
@@ -284,7 +370,7 @@ function WeaponTable({ list, value, onPick, allowNone, prof }: { list: typeof WE
       )}
       {list.map(w => (
         <button key={w.id} type="button" className={`list-item ${value === w.id ? 'sel' : ''}`} onClick={() => onPick(w.id)}>
-          <span className="pick-title">{w.name}</span>
+          <span className="pick-title">{w.name}{showTier && <span className="tier-tag">rango {w.tier}</span>}</span>
           <span className="w-stats">{IT.traits[w.trait]}, {IT.range[w.range] ?? w.range}, {weaponDamage(w.damage, prof)}, {IT.burden[w.burden]}</span>
           {w.feature && <span className="list-feats">{w.feature_it || w.feature}</span>}
         </button>
@@ -307,6 +393,8 @@ function StepExperiences({ d, set }: StepProps) {
     </>
   )
 }
+
+const ADV_LABEL = (id: string) => ADVANCEMENTS.find(a => a.id === id)?.label ?? id
 
 function StepCards({ d, set }: StepProps) {
   const cls = getClass(d.class_id)!
@@ -332,7 +420,7 @@ function StepCards({ d, set }: StepProps) {
   )
 }
 
-function StepDetails({ d, set, name, setName, portrait, setPortrait }: StepProps & { name: string; setName: (s: string) => void; portrait?: string; setPortrait: (b: Blob | null, url: string) => void }) {
+function StepDetails({ d, set, name, setName, portrait, setPortrait, level }: StepProps & { name: string; setName: (s: string) => void; portrait?: string; setPortrait: (b: Blob | null, url: string) => void; level: Leveled }) {
   const cls = getClass(d.class_id)!
   return (
     <>
@@ -354,20 +442,22 @@ function StepDetails({ d, set, name, setName, portrait, setPortrait }: StepProps
       <label className="field"><span>Legami</span>
         <textarea rows={3} value={d.connections} onChange={e => set({ connections: e.target.value })} placeholder={cls.connections.join('\n')} />
       </label>
-      <Summary d={d} name={name} />
+      <Summary d={level.data} name={name} level={level} />
     </>
   )
 }
 
-function Summary({ d, name }: { d: SheetData; name: string }) {
+function Summary({ d, name, level }: { d: SheetData; name: string; level: Leveled }) {
   const c = getClass(d.class_id), s = getSubclass(d.class_id, d.subclass_id)
   const anc = d.ancestry_id === 'mixed' ? `${getAncestry(d.mixed?.[0])?.name}/${getAncestry(d.mixed?.[1])?.name}` : getAncestry(d.ancestry_id)?.name
   return (
     <div className="panel summary">
       <h3>{name || 'Senza nome'}</h3>
+      <p>Livello {level.level}: PF {level.hp_max}, Stress {level.stress_max}, Evasione {evasion(d)}, Competenza {d.proficiency}.</p>
       <p>{className(c?.id)}, {s?.name}. {anc}, {getCommunity(d.community_id)?.name}.</p>
       <p>{TRAITS.map(t => `${IT.traits[t]} ${fmt(d.traits[t])}`).join(', ')}</p>
       <p>{getWeapon(d.primary_weapon_id)?.name}{d.secondary_weapon_id ? ` e ${getWeapon(d.secondary_weapon_id)?.name}` : ''}, {getArmor(d.armor_id)?.name}</p>
+      <p>Esperienze: {d.experiences.map(e => `${e.name} ${fmt(e.bonus)}`).join(', ')}</p>
     </div>
   )
 }

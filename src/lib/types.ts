@@ -20,7 +20,7 @@ export interface Experience { name: string; bonus: number }
 
 export type HomebrewKind = 'weapon' | 'armor' | 'ability' | 'item'
 export interface HomebrewMods { evasion?: number; armor?: number; thresholds?: number; traits?: Partial<Record<TraitKey, number>> }
-/** Contenuto homebrew creato dal giocatore, salvato dentro la scheda. */
+/** Contenuto homebrew creato dal master, salvato dentro la scheda del PG a cui è assegnato. */
 /** Modo d'uso alternativo di un'arma homebrew, con il suo eventuale costo. */
 export interface HbMode {
   name: string
@@ -76,6 +76,8 @@ export interface Homebrew {
   quantity?: number
   /** Abilità separate, ognuna con i suoi pulsanti. */
   abilities?: HbAbility[]
+  /** Id dell'elemento del compendio del master da cui è stato assegnato. */
+  from?: string
 }
 
 export type SubclassTier = 'foundation' | 'specialization' | 'mastery'
@@ -358,6 +360,10 @@ export interface Backend {
   listCustomAdversaries(): Promise<Adversary[]>
   saveCustomAdversary(a: Adversary): Promise<Adversary>
   deleteCustomAdversary(id: string): Promise<void>
+  /** Compendio homebrew della campagna (solo master). */
+  listCampaignHomebrew(campaignId: string): Promise<Homebrew[]>
+  saveCampaignHomebrew(campaignId: string, h: Homebrew): Promise<Homebrew>
+  deleteCampaignHomebrew(id: string): Promise<void>
 
   listCountdowns(campaignId: string): Promise<Countdown[]>
   saveCountdown(campaignId: string, c: CountdownInput): Promise<Countdown>

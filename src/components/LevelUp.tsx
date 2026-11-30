@@ -7,6 +7,17 @@ import { DomainCardView } from './CardView'
 import { ErrorLine, Sheet } from './ui'
 
 export function LevelUpSheet({ open, onClose, c, patch }: { open: boolean; onClose: () => void; c: Character; patch: (p: Partial<Character>) => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title={`Livello ${c.level + 1}`} wide>
+      <LevelUpForm c={c} onApply={p => { patch(p); onClose() }} />
+    </Sheet>
+  )
+}
+
+export type LevelUpResult = Pick<Character, 'level' | 'hp_max' | 'stress_max' | 'data'>
+
+/** Scelte di un passaggio di livello: usato dalla scheda e dalla creazione di PG oltre il primo livello. */
+export function LevelUpForm({ c, onApply, submitLabel }: { c: Pick<Character, 'level' | 'hp_max' | 'stress_max' | 'data'>; onApply: (r: LevelUpResult) => void; submitLabel?: string }) {
   const d = c.data
   const L = c.level + 1
   const T = tierOf(L)
@@ -73,8 +84,7 @@ export function LevelUpSheet({ open, onClose, c, patch }: { open: boolean; onClo
       if (nd.loadout.length < MAX_LOADOUT) nd.loadout.push(id); else nd.vault.push(id)
     }
     nd.advancements = [...nd.advancements, { level: L, picks }]
-    patch({ level: L, hp_max: hp, stress_max: stress, data: nd })
-    onClose()
+    onApply({ level: L, hp_max: hp, stress_max: stress, data: nd })
   }
 
   const toggle = <T,>(arr: T[], v: T, max: number) => (arr.includes(v) ? arr.filter(x => x !== v) : arr.length < max ? [...arr, v] : arr)
@@ -82,7 +92,7 @@ export function LevelUpSheet({ open, onClose, c, patch }: { open: boolean; onClo
   const mcClass = getClass(mc.class_id)
 
   return (
-    <Sheet open={open} onClose={onClose} title={`Livello ${L}`} wide>
+    <>
       {achievement && (
         <div className="panel detail">
           <h3>Traguardo di rango {T}</h3>
@@ -178,7 +188,7 @@ export function LevelUpSheet({ open, onClose, c, patch }: { open: boolean; onClo
 
       <p className="hint">Le soglie di danno salgono di 1 automaticamente.</p>
       <ErrorLine error={err} />
-      <button className="btn btn-primary" onClick={confirm}>Passa al livello {L}</button>
-    </Sheet>
+      <button className="btn btn-primary" onClick={confirm}>{submitLabel ?? `Passa al livello ${L}`}</button>
+    </>
   )
 }

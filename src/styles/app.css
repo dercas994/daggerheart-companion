@@ -205,6 +205,8 @@ button.pip:active { transform: scale(0.9); }
 .join-form { display: flex; gap: 0.6rem; align-items: flex-end; }
 .join-form .field { margin: 0; flex: 1; }
 .code-input { font-family: var(--f-display); font-size: 1.3rem; letter-spacing: 0.15em; text-transform: uppercase; }
+.home-head { align-items: center; margin-bottom: 0.8rem; }
+.home-head h2 { margin: 0; }
 .camp-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
 @media (min-width: 720px) { .camp-list { grid-template-columns: 1fr 1fr; } }
 .camp-item {
@@ -1276,3 +1278,45 @@ button.dcard:hover { transform: translateY(-2px); }
 .beast-adv { margin: 0.4rem 0; font-size: 0.92rem; }
 .beast-feats { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.6rem; }
 .beast-feats p { margin: 0; font-size: 0.92rem; line-height: 1.45; }
+
+/* ---------- equipaggiamento: in uso e zaino ---------- */
+.gear { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.6rem; }
+.gear-item { position: relative; gap: 0.35rem; padding: 0.75rem 0.85rem 0.8rem; border-radius: var(--r-m); border-left: 3px solid var(--hope-deep); }
+.gear-item.is-hb { border-left-color: var(--hope); }
+.gear-item.empty { border-style: dashed; border-left-width: 1px; background: transparent; opacity: 0.75; }
+.gear-item.empty .hint { margin: 0; }
+.gear-slot { font-family: var(--f-ui); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.gear-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.gchip { font-family: var(--f-ui); font-size: 0.8rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--dusk-2); border: 1px solid var(--line); white-space: nowrap; }
+.gchip.dmg { color: #F2A57E; border-color: rgba(214, 106, 64, 0.5); font-weight: 600; }
+.gchip.warn { color: var(--danger); border-color: rgba(224, 98, 90, 0.45); }
+.gchip.cost { color: var(--hope-glow); border-color: var(--hope-deep); }
+.gchip.muted { color: var(--muted); background: transparent; }
+.gear-mode .gear-chips .mode-name { margin-right: 0.2rem; }
+.gear-item .gear-feat { display: block; margin-top: 0.15rem; }
+
+.gold { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-bottom: 0.8rem; }
+.gold-item { display: grid; justify-items: center; gap: 0.3rem; padding: 0.6rem 0.4rem; border: 1px solid var(--line); border-radius: var(--r-m); font-size: 0.85rem; color: var(--muted); }
+.gold-item b { font-family: var(--f-display); font-size: 1.3rem; color: var(--hope-glow); }
+.gold-ico { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--hope-glow), var(--hope-deep)); box-shadow: 0 0 10px rgba(233, 185, 73, 0.25); }
+.g-bags .gold-ico { border-radius: 40% 40% 50% 50%; }
+.g-chests .gold-ico { border-radius: 4px; }
+
+.hb-list.pack { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-bottom: 0.4rem; }
+.hb-item header .stepper { margin-left: auto; }
+.hb-qty { font-family: var(--f-display); color: var(--hope-glow); }
+.hb-actions .link-btn { color: var(--muted); }
+.hb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.hb-more summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); }
+.hb-more[open] summary { margin-bottom: 0.35rem; }
+
+/* compendio homebrew del master */
+.hb-comp-assign { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+/* creazione guidata: livello di partenza e aiuti */
+.wizard-help { font-family: var(--f-serif); font-style: italic; color: var(--muted); margin: 0 0 0.9rem; max-width: 70ch; }
+.start-level { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.start-level > div { display: grid; gap: 0.15rem; }
+.start-level small { color: var(--muted); }
+.tier-tag { margin-left: 0.45rem; font-family: var(--f-ui); font-size: 0.7rem; padding: 0.05rem 0.4rem; border-radius: 4px; background: var(--dusk-3); color: var(--muted); vertical-align: middle; }
+.level-done { margin: 0.4rem 0 0.8rem; padding-left: 1.1rem; display: grid; gap: 0.2rem; }

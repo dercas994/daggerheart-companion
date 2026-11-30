@@ -2,8 +2,8 @@
 
 Sito e app Android per giocare a Daggerheart al tavolo:
 
-- **Master**: crea le campagne, condivide un codice invito, gestisce la Paura (0–12), vede il gruppo e tutti i tiri in tempo reale (con l'animazione dei dadi quando tira un giocatore).
-- **Giocatori**: entrano con il codice, creano il personaggio con una procedura guidata (classe, sottoclasse, retaggio, comunità, tratti, equipaggiamento, esperienze, carte dominio), tirano i dadi di Dualità e vedono vita, stress e speranza dei compagni.
+- **Master**: crea le campagne, crea l'homebrew della campagna (armi, armature, oggetti, capacità) e lo assegna ai PG, condivide un codice invito, gestisce la Paura (0–12), vede il gruppo e tutti i tiri in tempo reale (con l'animazione dei dadi quando tira un giocatore).
+- **Giocatori**: entrano con il codice, creano il personaggio con una procedura guidata (livello di partenza, classe, sottoclasse, retaggio, comunità, tratti, equipaggiamento, esperienze, carte dominio, poi un passaggio per ogni livello oltre il primo), tirano i dadi di Dualità e vedono vita, stress e speranza dei compagni.
 - **Tiro di Dualità**: i dadi si tirano sul server. Con Speranza il PG guadagna 1 Speranza, con Paura il master guadagna 1 Paura, sul critico +1 Speranza e −1 Stress. Esperienze (spendono Speranza), vantaggio e svantaggio sono gestiti.
 - **Scheda in gioco**: PF, Stress, Speranza, Armatura cliccabili, soglie di danno calcolate, calcolo del danno, riposo breve e lungo, salita di livello con avanzamenti, loadout e vault delle carte con costo di richiamo, condizioni, inventario e note.
 
