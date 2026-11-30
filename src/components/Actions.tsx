@@ -4,6 +4,7 @@ import { CARDS, cardName } from '../data'
 import type { Character } from '../lib/types'
 import { hopeMax, thresholds, tierOf, damageMarks, massiveThreshold } from '../lib/rules'
 import { Sheet, Stepper, useToast } from './ui'
+import { RestMoveFx } from './Effects'
 import { beastView } from '../lib/beast'
 
 /** Si esce dalla Forma Bestiale segnando l'ultimo PF, o con un danno Maggiore se la forma è Fragile. */
@@ -173,6 +174,7 @@ export function RestSheet({ open, onClose, c, patch, onLongRest, onShortRest }: 
   const toast = useToast()
   const [kind, setKind] = useState<'short' | 'long'>('short')
   const [used, setUsed] = useState<string[]>([])
+  const [fx, setFx] = useState<{ id: string; key: number } | null>(null)
   useEffect(() => { if (open) setUsed([]) }, [open])
   const tier = tierOf(c.level)
 
@@ -188,6 +190,8 @@ export function RestSheet({ open, onClose, c, patch, onLongRest, onShortRest }: 
     patch(p)
     toast({ text, tone: 'hope' })
     setUsed(u => [...u, id])
+    const key = Date.now()
+    setFx({ id, key }); setTimeout(() => setFx(f => (f?.key === key ? null : f)), 1500)
   }
 
   const moves = [
@@ -216,6 +220,7 @@ export function RestSheet({ open, onClose, c, patch, onLongRest, onShortRest }: 
         if (used.length > 0 && c.data.card_state) patch({ data: { ...c.data, card_state: resetUses(c.data, kind) } })
         if (kind === 'long' && used.length > 0 && onLongRest) onLongRest(); else if (kind === 'short' && used.length > 0 && onShortRest) onShortRest(); else onClose()
       }}>Fine del riposo</button>
+      <RestMoveFx fx={fx} />
     </Sheet>
   )
 }

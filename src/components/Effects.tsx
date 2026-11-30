@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 
 /** Generatore pseudo-casuale con seme: le stesse crepe a ogni render della stessa scheda. */
 function rng(seed: string) {
@@ -182,5 +183,72 @@ export function StressOverflow({ run, host, n }: { run: number; host: RefObject<
         </g>
       ))}
     </svg>
+  )
+}
+
+/** Effetto veloce per ogni mossa di riposo: incudine, boccale, cuore bendato, lanterna. */
+export function RestMoveFx({ fx }: { fx: { id: string; key: number } | null }) {
+  if (!fx) return null
+  return createPortal(
+    <div className={`rm-fx rm-${fx.id}`} key={fx.key} aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        {fx.id === 'armor' && (
+          <>
+            <g className="rm-anvil">
+              <path d="M22 62 h62 c0 8 -10 12 -22 12 l4 12 h12 v8 h-48 v-8 h12 l4 -12 c-10 0 -18 -4 -24 -12z" fill="#6E6A7E" stroke="#2A2436" strokeWidth="2.5" strokeLinejoin="round" />
+              <path d="M84 62 c10 0 18 -2 24 -6 c-6 8 -14 10 -24 12z" fill="#5A566A" stroke="#2A2436" strokeWidth="2.5" strokeLinejoin="round" />
+              <rect x="22" y="58" width="62" height="6" rx="2" fill="#8F8AA3" />
+            </g>
+            <g className="rm-hammer">
+              <rect x="56" y="16" width="6" height="40" rx="3" fill="#8A5A34" stroke="#2A2436" strokeWidth="2" />
+              <rect x="44" y="8" width="30" height="14" rx="3" fill="#A9B4C2" stroke="#2A2436" strokeWidth="2.5" />
+            </g>
+            <g className="rm-sparks">
+              {[[-1, -1], [1, -1.2], [-1.4, -0.4], [1.5, -0.5], [0.3, -1.6], [-0.4, -1.5]].map(([x, y], i) => (
+                <circle key={i} cx="56" cy="57" r="2.2" fill="#FFD978" style={{ ['--sx' as string]: `${x * 26}px`, ['--sy' as string]: `${y * 22}px` }} />
+              ))}
+            </g>
+          </>
+        )}
+        {fx.id === 'stress' && (
+          <g className="rm-mug">
+            <defs><clipPath id="rmMugIn"><rect x="34" y="34" width="40" height="56" rx="5" /></clipPath></defs>
+            <rect x="34" y="34" width="40" height="56" rx="5" fill="#2A2436" />
+            <g clipPath="url(#rmMugIn)">
+              <rect className="rm-beer" x="30" y="40" width="48" height="56" fill="#E9A93A" />
+              <g className="rm-bubbles">{[42, 52, 62, 48, 58].map((x, i) => <circle key={i} cx={x} cy={84 - i * 6} r="1.6" fill="#FFE29A" style={{ animationDelay: `${i * 0.12}s` }} />)}</g>
+            </g>
+            <path className="rm-foam" d="M32 40 q5 -9 11 -3 q5 -8 12 -2 q6 -8 12 -1 q6 -5 9 4 v4 h-44z" fill="#FFF6E2" />
+            <rect x="34" y="34" width="40" height="56" rx="5" fill="none" stroke="#B9AE96" strokeWidth="3" />
+            <path d="M74 46 h8 a8 8 0 0 1 8 8 v14 a8 8 0 0 1 -8 8 h-8" fill="none" stroke="#B9AE96" strokeWidth="4" />
+            <line x1="44" y1="38" x2="44" y2="86" stroke="#FFFFFF" strokeOpacity=".18" strokeWidth="3" />
+          </g>
+        )}
+        {fx.id === 'wounds' && (
+          <g className="rm-heart">
+            <path className="rm-heart-body" d="M60 98 C30 78 16 62 16 44 C16 30 27 20 40 20 C49 20 56 25 60 32 C64 25 71 20 80 20 C93 20 104 30 104 44 C104 62 90 78 60 98Z" fill="#C8473E" stroke="#7A2A2A" strokeWidth="2.5" />
+            <path className="rm-crack" d="M60 32 L54 48 L64 56 L56 72 L62 84" fill="none" stroke="#2A1E30" strokeWidth="3.5" strokeLinejoin="round" />
+            <g className="rm-bandage" transform="rotate(-24 60 56)">
+              <rect x="22" y="48" width="76" height="16" rx="3" fill="#F1E6D0" stroke="#B9AE96" strokeWidth="1.5" />
+              {[34, 46, 58, 70, 82].map(x => <line key={x} x1={x} y1="51" x2={x} y2="61" stroke="#D8CBB0" strokeWidth="1.5" />)}
+            </g>
+          </g>
+        )}
+        {fx.id === 'prepare' && (
+          <g className="rm-lantern">
+            <circle className="rm-lglow" cx="60" cy="66" r="44" fill="url(#rmLGlow)" />
+            <defs><radialGradient id="rmLGlow"><stop offset="0" stopColor="#FFD978" stopOpacity=".75" /><stop offset="1" stopColor="#E9B949" stopOpacity="0" /></radialGradient></defs>
+            <path d="M48 26 h24 M60 14 v12" stroke="#B9AE96" strokeWidth="3" strokeLinecap="round" />
+            <path d="M60 14 a8 8 0 0 1 0 0" />
+            <rect x="42" y="30" width="36" height="8" rx="3" fill="#6E5A3A" />
+            <rect x="44" y="38" width="32" height="44" rx="4" fill="rgba(255,217,120,0.12)" stroke="#B9AE96" strokeWidth="3" />
+            <path className="rm-lflame" d="M60 74 c-8 -4 -6 -14 0 -22 c6 8 8 18 0 22z" fill="#FFD35A" />
+            <rect x="40" y="82" width="40" height="8" rx="3" fill="#6E5A3A" />
+            <path className="rm-hope" d="M60 0 l8 10 l-8 10 l-8 -10z" fill="#E9B949" stroke="#FFE7A0" strokeWidth="1.5" transform="translate(0 0)" />
+          </g>
+        )}
+      </svg>
+    </div>,
+    document.body,
   )
 }
