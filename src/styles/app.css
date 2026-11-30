@@ -1719,3 +1719,10 @@ button.dcard:hover { transform: translateY(-2px); }
   .ttx, .ttx * { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   .ttx { animation: ttx-out 3s linear forwards !important; }
 }
+.loot-list { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .loot-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.loot-item { min-width: 0; }
+.li-top { flex-wrap: wrap; }
+.li-name { min-width: 0; overflow-wrap: anywhere; }
+.li-top .stepper { margin-left: auto; }
+.env-card, .enc-row { min-width: 0; }
