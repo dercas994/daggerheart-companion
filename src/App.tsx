@@ -4,6 +4,7 @@ import { backend } from './lib/backend'
 import { useRoute } from './lib/router'
 import { Spinner, ToastHost } from './components/ui'
 import { AuthPage } from './pages/Auth'
+import { ForcePasswordChange } from './components/Account'
 import { HomePage } from './pages/Home'
 import { CampaignPage } from './pages/Campaign'
 import { WizardPage } from './pages/Wizard'
@@ -33,10 +34,12 @@ function Authed({ be }: { be: Backend }) {
 
   return (
     <AppCtx.Provider value={{ be, user, setUser }}>
+      {user.must_change_password ? <ForcePasswordChange /> : <>
       {route.name === 'home' && <HomePage />}
       {route.name === 'campaign' && <CampaignPage id={route.id} tab={route.tab} key={route.id} />}
       {route.name === 'wizard' && <WizardPage campaignId={route.campaignId} />}
       {route.name === 'character' && <CharacterPage id={route.id} key={route.id} />}
+      </>}
     </AppCtx.Provider>
   )
 }

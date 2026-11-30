@@ -1239,4 +1239,55 @@ alter table public.encounters add column if not exists environments jsonb not nu
 alter table public.encounters add column if not exists loot jsonb not null default '[]'::jsonb;
 alter table public.encounters add column if not exists notes text not null default '' check (char_length(notes) <= 20000);
 
+-- Reimpostare la password senza email: l'amministratore genera una password temporanea
+create table if not exists public.app_admins (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table public.app_admins enable row level security;
+revoke all on public.app_admins from anon, authenticated;
+-- inserire a mano l'id dell'amministratore: insert into public.app_admins (user_id) values ('...');
+
+alter table public.profiles add column if not exists must_change_password boolean not null default false;
+
+create or replace function public.is_app_admin()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from app_admins where user_id = auth.uid())
+$$;
+grant execute on function public.is_app_admin() to authenticated;
+
+create or replace function public.admin_list_users()
+returns table (id uuid, display_name text, email text, last_sign_in_at timestamptz)
+language plpgsql stable security definer set search_path = public, auth as $$
+begin
+  if not is_app_admin() then raise exception 'Solo l''amministratore può farlo'; end if;
+  return query select u.id, coalesce(p.display_name, ''), u.email::text, u.last_sign_in_at
+    from auth.users u left join profiles p on p.id = u.id order by lower(coalesce(p.display_name, u.email));
+end $$;
+grant execute on function public.admin_list_users() to authenticated;
+revoke execute on function public.admin_list_users() from anon;
+
+create or replace function public.admin_reset_password(p_user uuid)
+returns text language plpgsql volatile security definer set search_path = public, auth, extensions as $$
+declare
+  alphabet text := 'abcdefghjkmnpqrstuvwxyz23456789';
+  pw text := '';
+  i int;
+begin
+  if not is_app_admin() then raise exception 'Solo l''amministratore può farlo'; end if;
+  if p_user = auth.uid() then raise exception 'La tua password cambiala dal tuo account'; end if;
+  for i in 1..10 loop
+    pw := pw || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+  end loop;
+  update auth.users set encrypted_password = extensions.crypt(pw, extensions.gen_salt('bf', 10)), updated_at = now() where id = p_user;
+  if not found then raise exception 'Utente non trovato'; end if;
+  update profiles set must_change_password = true where id = p_user;
+  return pw;
+end $$;
+grant execute on function public.admin_reset_password(uuid) to authenticated;
+revoke execute on function public.admin_reset_password(uuid) from anon;
+
+create or replace function public.password_changed()
+returns void language sql volatile security definer set search_path = public as $$
+  update profiles set must_change_password = false where id = auth.uid()
+$$;
+grant execute on function public.password_changed() to authenticated;
+
 notify pgrst, 'reload schema';

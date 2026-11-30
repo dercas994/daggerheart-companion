@@ -1,7 +1,8 @@
 export type TraitKey = 'agility' | 'strength' | 'finesse' | 'instinct' | 'presence' | 'knowledge'
 export const TRAITS: TraitKey[] = ['agility', 'strength', 'finesse', 'instinct', 'presence', 'knowledge']
 
-export interface User { id: string; email: string; display_name: string }
+export interface User { id: string; email: string; display_name: string; must_change_password?: boolean; admin?: boolean }
+export interface AdminUser { id: string; display_name: string; email: string; last_sign_in_at: string | null }
 
 export interface Campaign {
   id: string
@@ -344,6 +345,11 @@ export interface Backend {
   signUp(email: string, password: string, displayName: string): Promise<{ needsConfirm: boolean }>
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
+  /** Cambia la password dell'utente collegato. */
+  changePassword(password: string): Promise<void>
+  adminListUsers(): Promise<AdminUser[]>
+  /** Genera una password temporanea per un altro utente (solo amministratore). */
+  adminResetPassword(userId: string): Promise<string>
 
   listMyCampaigns(): Promise<CampaignWithRole[]>
   createCampaign(name: string, description: string): Promise<Campaign>

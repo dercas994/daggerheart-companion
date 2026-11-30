@@ -10,6 +10,7 @@ export function AuthPage({ be }: { be: Backend }) {
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
+  const [forgot, setForgot] = useState(false)
   const { busy, error, run } = useAsync()
 
   async function submit(e: FormEvent) {
@@ -49,6 +50,8 @@ export function AuthPage({ be }: { be: Backend }) {
         <ErrorLine error={error} />
         {notice && <p className="notice">{notice}</p>}
         <button className="btn btn-primary" disabled={busy}>{mode === 'in' ? 'Accedi' : 'Crea account'}</button>
+        {mode === 'in' && <button type="button" className="link-btn forgot" onClick={() => setForgot(f => !f)}>Password dimenticata?</button>}
+        {mode === 'in' && forgot && <p className="notice">Chiedi al master che gestisce l’app una password temporanea: te la genera dal suo account. Accedi con quella e ti verrà chiesto di sceglierne una nuova.</p>}
       </form>
     </main>
   )

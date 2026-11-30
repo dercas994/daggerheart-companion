@@ -7,6 +7,7 @@ import { go } from '../lib/router'
 import { ErrorLine, Sheet, Spinner, useAsync } from '../components/ui'
 import { TopBar } from '../components/TopBar'
 import { AppDownload } from '../components/AppDownload'
+import { AccountSheet } from '../components/Account'
 
 const SOLO_MAX = 5
 
@@ -14,6 +15,7 @@ export function HomePage() {
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
   const [creating, setCreating] = useState(false)
+  const [account, setAccount] = useState(false)
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [code, setCode] = useState('')
@@ -95,9 +97,10 @@ export function HomePage() {
             <SoloSheets soloId={solo?.id} />
           </>
         )}
-        <footer className="home-foot"><AppDownload compact /></footer>
+        <footer className="home-foot"><AppDownload compact /><button className="btn btn-ghost" onClick={() => setAccount(true)}>Il tuo account</button></footer>
       </main>
 
+      <AccountSheet open={account} onClose={() => setAccount(false)} />
       <Sheet open={creating} onClose={() => setCreating(false)} title="Nuova campagna">
         <form onSubmit={doCreate}>
           <label className="field"><span>Nome</span>

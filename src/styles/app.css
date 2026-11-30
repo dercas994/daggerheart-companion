@@ -1590,3 +1590,13 @@ button.dcard:hover { transform: translateY(-2px); }
   .stress-overflow { display: none; }
   .vitals.overflowing .track-stress, .vitals.overflowing .track-hp .pip.on { animation: none; }
 }
+.home-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: space-between; }
+.auth-form .forgot { display: block; margin: 0.8rem auto 0; }
+.admin-users { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.admin-list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.admin-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; background: var(--dusk-2); border-radius: var(--r-s); }
+.au-who { display: grid; min-width: 0; }
+.au-who small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-temp { display: flex; gap: 0.4rem; align-items: center; }
+.au-temp code { font-size: 1.05rem; letter-spacing: 0.06em; color: var(--hope-glow); }
+.force-pw { width: 100%; text-align: left; }

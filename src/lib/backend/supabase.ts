@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { AdminUser, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -21,8 +21,11 @@ export function createSupabaseBackend(url: string, key: string): Backend {
 
   async function toUser(u: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null | undefined): Promise<User | null> {
     if (!u) return null
-    const { data } = await sb.from('profiles').select('display_name').eq('id', u.id).maybeSingle()
-    return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? '') }
+    const [{ data }, admin] = await Promise.all([
+      sb.from('profiles').select('display_name, must_change_password').eq('id', u.id).maybeSingle(),
+      sb.rpc('is_app_admin').then(r => r.data === true, () => false),
+    ])
+    return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? ''), must_change_password: !!data?.must_change_password, admin }
   }
 
   return {
@@ -41,6 +44,22 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: displayName } } })
       fail(error)
       return { needsConfirm: !data.session }
+    },
+    async changePassword(password) {
+      // prima tolgo il segno di password temporanea: l'aggiornamento dell'utente rilegge il profilo
+      await sb.rpc('password_changed')
+      const { error } = await sb.auth.updateUser({ password })
+      fail(error)
+    },
+    async adminListUsers() {
+      const { data, error } = await sb.rpc('admin_list_users')
+      fail(error)
+      return (data ?? []) as AdminUser[]
+    },
+    async adminResetPassword(userId) {
+      const { data, error } = await sb.rpc('admin_reset_password', { p_user: userId })
+      fail(error)
+      return data as string
     },
     async signIn(email, password) {
       const { error } = await sb.auth.signInWithPassword({ email, password })
