@@ -1659,7 +1659,7 @@ button.dcard:hover { transform: translateY(-2px); }
 .env-card, .enc-row { min-width: 0; }
 
 /* ---------- Tiro Combinato: la scena ---------- */
-.ttx { position: fixed; inset: 0; z-index: 99; overflow: hidden; display: grid; place-items: center; cursor: pointer; animation: ttx-out 6.2s linear forwards, ttx-shake 0.55s ease-out 1.6s; }
+.ttx { position: fixed; inset: 0; z-index: 120; overflow: hidden; display: grid; place-items: center; cursor: pointer; animation: ttx-out 6.2s linear forwards, ttx-shake 0.55s ease-out 1.6s; }
 @keyframes ttx-out { 0% { opacity: 0; } 3% { opacity: 1; } 91% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ttx-shake { 0%, 100% { transform: none; } 12% { transform: translate(-12px, 6px) rotate(-0.6deg); } 26% { transform: translate(10px, -8px) rotate(0.5deg); } 40% { transform: translate(-7px, -5px); } 55% { transform: translate(6px, 4px); } 75% { transform: translate(-2px, 1px); } }
 .ttx-bg { position: absolute; inset: 0; background:

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from '../App'
 import { useCampaignLive } from '../lib/live'
 import { go } from '../lib/router'
@@ -37,6 +37,10 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   const { campaign, characters, members, rolls } = live
   const isGm = campaign?.gm_id === user.id
   const [settings, setSettings] = useState(false)
+  // quando il Tiro Combinato si risolve parte la sua scena: chiudo i dadi dei singoli tiri
+  useEffect(() => {
+    if (live.tag?.status === 'resolved') setWatching(w => (w && w.group_id === live.tag!.id ? null : w))
+  }, [live.tag?.status, live.tag?.id])
   const [undoing, setUndoing] = useState<Roll | null>(null)
   const [gmDice, setGmDice] = useState(false)
   const [ownRoll, setOwnRoll] = useState(false)
