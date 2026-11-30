@@ -7,6 +7,7 @@ import { fmt, attackWeapon, traitValue, weaponDamageSpec, DAMAGE_TYPE_IT } from 
 import { DiceOverlay } from './Dice'
 import { DiceSheet, type DicePreset } from './DiceSheet'
 import { ErrorLine, Stepper, useAsync, useToast } from './ui'
+import { TagTeamFx } from './Effects'
 
 const OUT = { hope: 'con Speranza', fear: 'con Paura', crit: 'Successo critico' }
 const FRESH_MS = 3 * 3600_000
@@ -27,6 +28,8 @@ export function TagTeamFlow({ tag, characters, rolls, isGm, onRollAdded }: {
   const [mini, setMini] = useState(false)
   const [overlay, setOverlay] = useState<Roll | null>(null)
   const [dmgOpen, setDmgOpen] = useState(false)
+  // la scena si vede una volta sola per Tiro Combinato
+  const [fxSeen, setFxSeen] = useState<string | null>(() => sessionStorage.getItem('dh.tagFx'))
   const job = useAsync()
 
   useEffect(() => { setMini(false) }, [tag?.status])
@@ -103,8 +106,14 @@ export function TagTeamFlow({ tag, characters, rolls, isGm, onRollAdded }: {
     const w = myChar ? attackWeapon(myChar.data) : undefined
     const spec = w && myChar ? weaponDamageSpec(w.damage, myChar.data.proficiency) : null
     const preset: DicePreset | null = spec && w ? { label: `${w.name} (Tiro Combinato)`, ...spec } : null
+    const showFx = fxSeen !== tag.id && Date.now() - new Date(tag.updated_at).getTime() < 90_000 && a && b
     return (
       <>
+        {showFx && (
+          <TagTeamFx success={!!tag.success} total={chosen?.total} difficulty={tag.difficulty}
+            a={{ name: a!.name, accent: a!.data.accent, portrait: a!.data.portrait_url }} b={{ name: b!.name, accent: b!.data.accent, portrait: b!.data.portrait_url }}
+            onDone={() => { sessionStorage.setItem('dh.tagFx', tag.id); setFxSeen(tag.id) }} />
+        )}
         <div className={`tt-dock tt-result ${tag.success ? 'ok' : 'ko'}`} role="status">
           <p className="tt-head"><b>Tiro Combinato</b> di {title}</p>
           {chosen && <p className="tt-verdict">{tag.success ? 'Riuscito' : 'Fallito'}: {chosen.total} contro Difficoltà {tag.difficulty}{chosen.outcome ? `, ${OUT[chosen.outcome]}` : ''}</p>}

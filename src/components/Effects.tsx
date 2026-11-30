@@ -253,3 +253,51 @@ export function RestMoveFx({ fx }: { fx: { id: string; key: number } | null }) {
     document.body,
   )
 }
+
+/**
+ * Tiro Combinato risolto: i due eroi arrivano dai lati, si scontrano in un lampo
+ * e il loro sigillo unito annuncia il risultato.
+ */
+export function TagTeamFx({ a, b, success, total, difficulty, onDone }: {
+  a: { name: string; accent?: string; portrait?: string }; b: { name: string; accent?: string; portrait?: string }
+  success: boolean; total?: number; difficulty?: number | null; onDone: () => void
+}) {
+  const done = useRef(onDone); done.current = onDone
+  const parts = useMemo(() => Array.from({ length: 46 }, (_, i) => {
+    const ang = Math.random() * Math.PI * 2, dist = 120 + Math.random() * 260
+    return { k: i, x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, s: 3 + Math.random() * 6, side: i % 2, d: Math.random() * 0.25 }
+  }), [])
+  useEffect(() => { const t = setTimeout(() => done.current(), 5200); return () => clearTimeout(t) }, [])
+  const ca = a.accent || 'var(--hope)', cb = b.accent || 'var(--fear)'
+  const hero = (h: typeof a, side: 'l' | 'r', col: string) => (
+    <div className={`ttx-hero ttx-${side}`} style={{ ['--c' as string]: col }}>
+      <span className="ttx-trail" />
+      <span className="ttx-face">{h.portrait ? <img src={h.portrait} alt="" /> : <b>{h.name.trim().charAt(0).toUpperCase()}</b>}</span>
+      <span className="ttx-name">{h.name}</span>
+    </div>
+  )
+  return createPortal(
+    <div className={`ttx ${success ? 'win' : 'lose'}`} style={{ ['--ca' as string]: ca, ['--cb' as string]: cb }} onClick={() => done.current()} aria-live="polite">
+      <div className="ttx-bg" />
+      <div className="ttx-rays" />
+      {hero(a, 'l', ca)}
+      {hero(b, 'r', cb)}
+      <div className="ttx-flash" />
+      <div className="ttx-ring r1" /><div className="ttx-ring r2" /><div className="ttx-ring r3" />
+      <div className="ttx-parts">
+        {parts.map(p => <i key={p.k} style={{ ['--x' as string]: `${p.x}px`, ['--y' as string]: `${p.y}px`, width: p.s, height: p.s, background: p.side ? cb : ca, animationDelay: `${1.55 + p.d}s` }} />)}
+      </div>
+      <div className="ttx-sigil" aria-hidden="true">
+        <i className="s1" /><i className="s2" />
+        {!success && <svg className="ttx-crack" viewBox="0 0 100 100"><path d="M50 8 L44 34 L56 46 L42 62 L54 78 L48 94" /></svg>}
+      </div>
+      <div className="ttx-text">
+        <p className="ttx-title">Tiro Combinato</p>
+        <p className="ttx-verdict">{success ? 'Riuscito!' : 'Fallito'}</p>
+        {total != null && difficulty != null && <p className="ttx-num">{total} contro {difficulty}</p>}
+        <p className="ttx-names">{a.name} e {b.name}</p>
+      </div>
+    </div>,
+    document.body,
+  )
+}
