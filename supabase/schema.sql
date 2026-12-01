@@ -1461,3 +1461,14 @@ revoke all on function public.import_game_content(text, text) from public;
 grant execute on function public.import_game_content(text, text) to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+-- Strumenti della Lucciola (viaggio, pericoli, tiri segreti): visibili solo al master
+create table if not exists public.ws_gm (
+  campaign_id uuid primary key references public.campaigns(id) on delete cascade,
+  data        jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table public.ws_gm enable row level security;
+drop policy if exists "ws_gm all" on public.ws_gm;
+create policy "ws_gm all" on public.ws_gm for all using (is_gm(campaign_id)) with check (is_gm(campaign_id));
+grant select, insert, update on public.ws_gm to authenticated;
