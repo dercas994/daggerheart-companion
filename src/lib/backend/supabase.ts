@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -45,10 +45,28 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         setTimeout(() => { toUser(session?.user).then(cb) }, 0) })
       return () => data.subscription.unsubscribe()
     },
-    async signUp(email, password, displayName) {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: displayName } } })
+    async signUp(email, password, displayName, invite) {
+      const code = invite.trim().toUpperCase()
+      const { data: ok } = await sb.rpc('check_app_invite', { p_code: code })
+      if (ok !== true) throw new Error('Codice invito non valido o già usato. Chiedilo a chi gestisce l’app.')
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: displayName, invite: code } } })
+      if (error && /database error|INVITO/i.test(error.message)) throw new Error('Codice invito non valido o già usato. Chiedilo a chi gestisce l’app.')
       fail(error)
       return { needsConfirm: !data.session }
+    },
+    async listAppInvites() {
+      const { data, error } = await sb.from('app_invites').select('code, note, created_at, used_email, used_at').order('created_at', { ascending: false })
+      fail(error)
+      return (data ?? []) as AppInvite[]
+    },
+    async createAppInvite(note) {
+      const { data, error } = await sb.rpc('create_app_invite', { p_note: note })
+      fail(error)
+      return data as AppInvite
+    },
+    async deleteAppInvite(code) {
+      const { error } = await sb.rpc('delete_app_invite', { p_code: code })
+      fail(error)
     },
     async changePassword(password) {
       // prima tolgo il segno di password temporanea: l'aggiornamento dell'utente rilegge il profilo

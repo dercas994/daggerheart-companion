@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useApp } from '../App'
-import { ErrorLine, Sheet, useAsync, useToast } from './ui'
+import type { AppInvite } from '../lib/types'
+import { ErrorLine, Sheet, Spinner, useAsync, useToast } from './ui'
 import { Emblem } from './Emblem'
 
 /** Nuova password, scritta due volte. */
@@ -57,6 +58,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
     <Sheet open={open} onClose={onClose} title="Il tuo account">
       <p className="hint">{user.email}</p>
       <NicknameForm />
+      {user.admin && <AppInvites />}
       <h3>Cambia password</h3>
       {changed ? <p className="notice">Password cambiata.</p> : <NewPasswordForm cta="Cambia password" onDone={() => { setChanged(true); toast({ text: 'Password cambiata' }) }} />}
     </Sheet>
@@ -84,5 +86,58 @@ function NicknameForm() {
       </label>
       <ErrorLine error={save.error} />
     </form>
+  )
+}
+
+/** Solo per l'amministratore: codici per registrarsi all'app (uno per persona). */
+function AppInvites() {
+  const { be } = useApp()
+  const toast = useToast()
+  const [list, setList] = useState<AppInvite[] | null>(null)
+  const [note, setNote] = useState('')
+  const [showUsed, setShowUsed] = useState(false)
+  const run = useAsync()
+  useEffect(() => { be.listAppInvites().then(setList).catch(() => setList([])) }, [be])
+  const free = (list ?? []).filter(i => !i.used_at)
+  const used = (list ?? []).filter(i => i.used_at)
+  const link = (code: string) => `${location.origin}${location.pathname}?invito=${code}`
+  async function share(code: string) {
+    const text = `Ti invito su GdR Companion! Registrati con il codice ${code}: ${link(code)}`
+    try { if (navigator.share) { await navigator.share({ title: 'GdR Companion', text }); return } } catch { return }
+    await navigator.clipboard?.writeText(text)
+    toast({ text: 'Invito copiato' })
+  }
+  return (
+    <section className="app-invites">
+      <h3>Inviti all’app</h3>
+      <p className="hint">Ci si registra solo con un codice. Ogni codice vale per una persona e si consuma alla registrazione.</p>
+      <div className="inv-new">
+        <input value={note} maxLength={80} onChange={e => setNote(e.target.value)} placeholder="Per chi è? (facoltativo)" />
+        <button className="btn btn-primary" disabled={run.busy} onClick={async () => {
+          const i = await run.run(() => be.createAppInvite(note.trim()))
+          if (i) { setList(l => [i, ...(l ?? [])]); setNote('') }
+        }}>Genera codice</button>
+      </div>
+      <ErrorLine error={run.error} />
+      {!list && <Spinner />}
+      {list && free.length === 0 && <p className="empty">Nessun codice libero.</p>}
+      <ul className="inv-list">
+        {free.map(i => (
+          <li key={i.code}>
+            <span><code>{i.code}</code>{i.note && <small>{i.note}</small>}</span>
+            <span className="inv-act">
+              <button className="btn btn-ghost small" onClick={() => share(i.code)}>Condividi</button>
+              <button className="btn btn-ghost small danger-text" onClick={async () => { await be.deleteAppInvite(i.code).catch(() => {}); setList(l => (l ?? []).filter(x => x.code !== i.code)) }}>Elimina</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {used.length > 0 && <button className="link-btn" onClick={() => setShowUsed(v => !v)}>{showUsed ? 'Nascondi' : 'Mostra'} i codici usati ({used.length})</button>}
+      {showUsed && (
+        <ul className="inv-list used">
+          {used.map(i => <li key={i.code}><span><code>{i.code}</code><small>{i.used_email}{i.note ? `, ${i.note}` : ''}, {new Date(i.used_at!).toLocaleDateString('it-IT')}</small></span></li>)}
+        </ul>
+      )}
+    </section>
   )
 }

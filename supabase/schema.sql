@@ -1653,3 +1653,65 @@ alter table public.encounters add constraint encounters_stage_check check (stage
 alter table public.encounters add column if not exists start_fear int check (start_fear between 0 and 12);
 
 alter table public.campaigns add column if not exists theme text not null default '' check (char_length(theme) <= 20);
+-- ---------------------------------------------------------------------
+--  Inviti all'app: ci si registra solo con un codice generato dall'amministratore
+-- ---------------------------------------------------------------------
+create table if not exists public.app_invites (
+  code        text primary key,
+  note        text not null default '' check (char_length(note) <= 80),
+  created_by  uuid references auth.users(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  used_by     uuid,
+  used_email  text,
+  used_at     timestamptz
+);
+alter table public.app_invites enable row level security;
+revoke all on public.app_invites from anon, authenticated;
+drop policy if exists "invites admin" on public.app_invites;
+create policy "invites admin" on public.app_invites for select to authenticated using (is_app_admin());
+grant select on public.app_invites to authenticated;
+
+create or replace function public.create_app_invite(p_note text default '')
+returns public.app_invites language plpgsql security definer set search_path = public as $$
+declare r app_invites; v_code text; alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; i int;
+begin
+  if not is_app_admin() then raise exception 'Solo l''amministratore può creare inviti'; end if;
+  loop
+    v_code := '';
+    for i in 1..8 loop v_code := v_code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1); end loop;
+    v_code := substr(v_code, 1, 4) || '-' || substr(v_code, 5, 4);
+    exit when not exists (select 1 from app_invites where app_invites.code = v_code);
+  end loop;
+  insert into app_invites (code, note, created_by) values (v_code, coalesce(left(p_note, 80), ''), auth.uid()) returning * into r;
+  return r;
+end $$;
+grant execute on function public.create_app_invite(text) to authenticated;
+
+create or replace function public.delete_app_invite(p_code text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_app_admin() then raise exception 'Solo l''amministratore può farlo'; end if;
+  delete from app_invites where code = upper(trim(p_code)) and used_at is null;
+end $$;
+grant execute on function public.delete_app_invite(text) to authenticated;
+
+-- controllo prima della registrazione (solo sì/no, nessun dettaglio)
+create or replace function public.check_app_invite(p_code text)
+returns boolean language sql security definer set search_path = public stable as $$
+  select exists (select 1 from app_invites where code = upper(trim(p_code)) and used_at is null);
+$$;
+grant execute on function public.check_app_invite(text) to anon, authenticated;
+
+-- il vero blocco: senza un codice valido l'account non viene creato
+create or replace function public.require_app_invite()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare c text := upper(trim(coalesce(new.raw_user_meta_data->>'invite', '')));
+begin
+  update app_invites set used_by = new.id, used_email = new.email, used_at = now()
+   where code = c and used_at is null;
+  if not found then raise exception 'INVITO_NON_VALIDO'; end if;
+  return new;
+end $$;
+drop trigger if exists require_app_invite on auth.users;
+create trigger require_app_invite before insert on auth.users
+  for each row execute function public.require_app_invite();

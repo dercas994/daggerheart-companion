@@ -2106,3 +2106,15 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .ct-palazzo .theme-prev { background: linear-gradient(135deg,#1C0E13,#492532 60%,#E9B949); }
 .ct-foresta .theme-prev { background: linear-gradient(135deg,#0E1711,#2A402E 60%,#C8E68C); }
 .ct-abisso .theme-prev { background: linear-gradient(135deg,#07060D,#242036 60%,#6E46C8); }
+
+/* inviti all'app (solo amministratore) */
+.app-invites { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.inv-new { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0; }
+.inv-new input { flex: 1 1 12rem; }
+.inv-list { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.4rem; }
+.inv-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border-radius: var(--r-s); background: var(--dusk-2); }
+.inv-list li > span:first-child { display: grid; }
+.inv-list code { font-family: var(--f-display); font-size: 1.15rem; letter-spacing: 0.12em; color: var(--hope); }
+.inv-list small { color: var(--muted); }
+.inv-list.used code { color: var(--muted); font-size: 0.95rem; }
+.inv-act { display: flex; gap: 0.3rem; }

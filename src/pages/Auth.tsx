@@ -6,10 +6,11 @@ import { AppDownload } from '../components/AppDownload'
 import { useGameTheme } from '../lib/game'
 
 export function AuthPage({ be }: { be: Backend }) {
-  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [mode, setMode] = useState<'in' | 'up'>(() => (new URLSearchParams(location.search).get('invito') ? 'up' : 'in'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
+  const [invite, setInvite] = useState(() => new URLSearchParams(location.search).get('invito') ?? '')
   const [notice, setNotice] = useState<string | null>(null)
   const [forgot, setForgot] = useState(false)
   const { busy, error, run } = useAsync()
@@ -20,7 +21,7 @@ export function AuthPage({ be }: { be: Backend }) {
     setNotice(null)
     if (mode === 'in') await run(() => be.signIn(email.trim(), password))
     else {
-      const r = await run(() => be.signUp(email.trim(), password, name.trim() || email.split('@')[0]))
+      const r = await run(() => be.signUp(email.trim(), password, name.trim() || email.split('@')[0], invite))
       if (r?.needsConfirm) { setNotice('Account creato. Apri l’email di conferma, poi accedi qui.'); setMode('in') }
     }
   }
@@ -38,6 +39,12 @@ export function AuthPage({ be }: { be: Backend }) {
           <button type="button" className={mode === 'in' ? 'sel' : ''} onClick={() => setMode('in')}>Accedi</button>
           <button type="button" className={mode === 'up' ? 'sel' : ''} onClick={() => setMode('up')}>Registrati</button>
         </div>
+        {mode === 'up' && (
+          <label className="field"><span>Codice invito</span>
+            <input required value={invite} onChange={e => setInvite(e.target.value.toUpperCase())} placeholder="ABCD-1234" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={12} />
+            <small className="hint">GdR Companion è su invito: il codice te lo dà chi gestisce l’app.</small>
+          </label>
+        )}
         {mode === 'up' && (
           <label className="field"><span>Nome visibile al tavolo</span>
             <input value={name} onChange={e => setName(e.target.value)} placeholder="Roberto" autoComplete="nickname" />
@@ -73,7 +80,7 @@ function ForgotPassword({ be, email }: { be: Backend; email: string }) {
     }
   }
   if (state === 'sent') return <p className="notice">Se esiste un account con questa email, ti è arrivato un link per scegliere una nuova password. Controlla anche lo spam.</p>
-  if (state === 'manual') return <p className="notice">Al momento l’app non riesce a mandare email. Chiedi al master che gestisce l’app una password temporanea: te la genera dal suo account. Accedi con quella e ti verrà chiesto di sceglierne una nuova.</p>
+  if (state === 'manual') return <p className="notice">Al momento l’app non riesce a mandare email. Scrivi a chi gestisce l’app: ti aiuterà a rientrare.</p>
   return (
     <div className="forgot-box">
       <p className="hint">{ok ? `Ti mandiamo un link a ${email.trim()} per scegliere una nuova password.` : 'Scrivi la tua email qui sopra, poi chiedi il link.'}</p>

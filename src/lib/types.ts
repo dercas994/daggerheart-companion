@@ -2,6 +2,7 @@ export type TraitKey = 'agility' | 'strength' | 'finesse' | 'instinct' | 'presen
 export const TRAITS: TraitKey[] = ['agility', 'strength', 'finesse', 'instinct', 'presence', 'knowledge']
 
 export interface User { id: string; email: string; display_name: string; must_change_password?: boolean; admin?: boolean }
+export interface AppInvite { code: string; note: string; created_at: string; used_email: string | null; used_at: string | null }
 export interface AdminUser { id: string; display_name: string; email: string; last_sign_in_at: string | null }
 
 export interface Campaign {
@@ -372,7 +373,11 @@ export interface Backend {
   mode: 'supabase' | 'demo'
   getUser(): Promise<User | null>
   onAuthChange(cb: (u: User | null) => void): () => void
-  signUp(email: string, password: string, displayName: string): Promise<{ needsConfirm: boolean }>
+  /** Registrazione: serve un codice invito all'app generato dall'amministratore. */
+  signUp(email: string, password: string, displayName: string, invite: string): Promise<{ needsConfirm: boolean }>
+  listAppInvites(): Promise<AppInvite[]>
+  createAppInvite(note: string): Promise<AppInvite>
+  deleteAppInvite(code: string): Promise<void>
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
   /** Cambia la password dell'utente collegato. */
