@@ -1,6 +1,6 @@
-# Daggerheart Companion
+# GdR Companion
 
-Sito e app Android per giocare a Daggerheart al tavolo:
+Sito e app Android per i giochi di ruolo del nostro tavolo: **Daggerheart** e **The Wildsea** (si sceglie il gioco all'avvio). Per Daggerheart:
 
 - **Master**: crea le campagne, crea l'homebrew della campagna (armi, armature, oggetti, capacità) e lo assegna ai PG, condivide un codice invito, gestisce la Paura (0–12), vede il gruppo e tutti i tiri in tempo reale (con l'animazione dei dadi quando tira un giocatore).
 - **Giocatori**: entrano con il codice, creano il personaggio con una procedura guidata (livello di partenza, classe, sottoclasse, retaggio, comunità, tratti, equipaggiamento, esperienze, carte dominio, poi un passaggio per ogni livello oltre il primo), tirano i dadi di Dualità e vedono vita, stress e speranza dei compagni.

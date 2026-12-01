@@ -316,3 +316,33 @@ button.ws-skill:hover b { color: var(--hope-glow); }
 }
 
 body.theme-ws .chip.sel { border-color: var(--hope); background: rgba(226, 162, 59, 0.16); color: var(--hope-glow); }
+
+/* ==========================================================================
+   GdR Companion: schermate comuni (accesso e scelta del gioco).
+   Inchiostro blu notte e i colori a prisma del logo.
+   ========================================================================== */
+body.theme-gc {
+  --night: #11131F;
+  --dusk: #1A1D2E;
+  --dusk-2: #23273C;
+  --dusk-3: #2F3450;
+  --line: rgba(240, 236, 226, 0.13);
+  --parchment: #F3EEE2;
+  --muted: #A9ADC6;
+  --hope: #F2C46B;
+  --hope-glow: #FFE0A0;
+  --fear: #7C5CE0;
+  --fear-glow: #B9A6FF;
+  background:
+    radial-gradient(700px 460px at 0% -10%, rgba(124, 92, 224, 0.18), transparent 60%),
+    radial-gradient(700px 460px at 100% 0%, rgba(54, 179, 168, 0.14), transparent 60%),
+    radial-gradient(800px 500px at 50% 115%, rgba(240, 166, 60, 0.12), transparent 60%),
+    var(--night);
+  background-attachment: fixed;
+}
+body.theme-gc .topbar { background: rgba(17, 19, 31, 0.88); }
+body.theme-gc .brand span { background: linear-gradient(90deg, #F0A63C, #E8705A, #B957C9, #7C5CE0, #3F86D9, #36B3A8, #7FC25A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body.theme-gc .hub-hello h1 { background: linear-gradient(100deg, #F3EEE2 40%, #FFE0A0 70%, #B9A6FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hub-hello { position: relative; }
+.hub-logo { position: absolute; right: -0.4rem; top: -1.2rem; width: 8.5rem; height: 8.5rem; pointer-events: none; filter: drop-shadow(0 8px 28px rgba(124, 92, 224, 0.35)); }
+.hub-hello h1, .hub-hello p { max-width: calc(100% - 8rem); }

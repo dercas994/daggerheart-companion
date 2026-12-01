@@ -32,9 +32,10 @@ export function HubPage() {
 
   return (
     <>
-      <TopBar title="GdR Companion" rules={false} />
+      <TopBar title="GdR Companion" rules={false} brand />
       <main className={`page hub ${entering ? 'entering' : ''}`}>
         <section className="hub-hello">
+          <img className="hub-logo" src="./logo.svg" alt="" aria-hidden="true" />
           <h1>Ciao, {user.display_name}</h1>
           <p>A cosa giochiamo?</p>
         </section>

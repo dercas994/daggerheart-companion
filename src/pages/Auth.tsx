@@ -3,6 +3,7 @@ import type { Backend } from '../lib/types'
 import { ErrorLine, useAsync } from '../components/ui'
 import { Emblem } from '../components/Emblem'
 import { AppDownload } from '../components/AppDownload'
+import { useGameTheme } from '../lib/game'
 
 export function AuthPage({ be }: { be: Backend }) {
   const [mode, setMode] = useState<'in' | 'up'>('in')
@@ -12,6 +13,7 @@ export function AuthPage({ be }: { be: Backend }) {
   const [notice, setNotice] = useState<string | null>(null)
   const [forgot, setForgot] = useState(false)
   const { busy, error, run } = useAsync()
+  useGameTheme(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -26,9 +28,9 @@ export function AuthPage({ be }: { be: Backend }) {
   return (
     <main className="auth">
       <div className="auth-hero">
-        <Emblem />
-        <h1 className="brand">Daggerheart<br /><span>Companion</span></h1>
-        <p className="auth-tag">Schede, dadi di Dualità e il gruppo sott’occhio, mentre giocate.</p>
+        <Emblem size={120} />
+        <h1 className="brand">GdR<br /><span>Companion</span></h1>
+        <p className="auth-tag">Schede, dadi e il gruppo sott’occhio, per ogni gioco del vostro tavolo.</p>
         <AppDownload />
       </div>
       <form className="panel auth-form" onSubmit={submit}>

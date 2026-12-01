@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<radialGradient id="bg" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#262A45"/><stop offset=".55" stop-color="#14162A"/><stop offset="1" stop-color="#090A14"/></radialGradient>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="55"/></filter>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+<radialGradient id="core" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#2A2D4A"/><stop offset="1" stop-color="#0D0E1B"/></radialGradient>
+<radialGradient id="spark"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".4" stop-color="#FFF1C9"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/></radialGradient>
+<linearGradient id="ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F7D98B" stop-opacity=".55"/><stop offset=".5" stop-color="#FFEBC0"/><stop offset="1" stop-color="#F7D98B" stop-opacity=".55"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="rr"><rect width="1024" height="1024" rx="224"/></clipPath>
+<clipPath id="back"><rect x="0" y="0" width="1024" height="530"/></clipPath><clipPath id="front"><rect x="0" y="530" width="1024" height="494"/></clipPath>
+<linearGradient id="f0" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#EE9E2B"/><stop offset="1" stop-color="#B6710E"/></linearGradient>
+<linearGradient id="f1" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#E3B933"/><stop offset="1" stop-color="#AA8717"/></linearGradient>
+<linearGradient id="f2" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#72BC4A"/><stop offset="1" stop-color="#4F8531"/></linearGradient>
+<linearGradient id="f3" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#34AEA3"/><stop offset="1" stop-color="#247971"/></linearGradient>
+<linearGradient id="f4" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#5F9ADF"/><stop offset="1" stop-color="#2469B9"/></linearGradient>
+<linearGradient id="f5" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#878AE1"/><stop offset="1" stop-color="#3237C9"/></linearGradient>
+<linearGradient id="f6" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#B6A5ED"/><stop offset="1" stop-color="#643EDA"/></linearGradient>
+<linearGradient id="f7" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#CB82D6"/><stop offset="1" stop-color="#A43AB5"/></linearGradient>
+<linearGradient id="f8" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#EA7F6B"/><stop offset="1" stop-color="#D1391D"/></linearGradient>
+<style>.gl{animation:gl 5s ease-in-out infinite}@keyframes gl{0%,100%{opacity:0}6%{opacity:.42}16%{opacity:0}}.sp{animation:sp 3.2s ease-in-out infinite}@keyframes sp{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.15) rotate(45deg)}}.aur{transform-origin:512px 530px;animation:au 24s linear infinite}@keyframes au{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.gl,.sp,.aur{animation:none}}</style>
+</defs>
+<g>
+<g class="aur" filter="url(#blur)" opacity=".65">
+<g><circle cx="342.0" cy="380.0" r="200.0" fill="#7C5CE0"/><circle cx="702.0" cy="470.0" r="170.0" fill="#36B3A8"/><circle cx="572.0" cy="730.0" r="190.0" fill="#F0A63C"/><circle cx="312.0" cy="650.0" r="150.0" fill="#E8705A"/></g></g>
+<g clip-path="url(#back)"><ellipse cx="512" cy="530" rx="430.0" ry="120.0" transform="rotate(-16 512 530)" fill="none" stroke="url(#ring)" stroke-width="9.0" opacity="0.55"/></g>
+<g clip-path="url(#back)"><g transform="rotate(-16 512 530)"><g><circle r="46.0" fill="url(#spark)"/><circle r="20.0" fill="#FFF7E0"/><animateMotion dur="9s" repeatCount="indefinite" path="M942.0 530 A430.0 120.0 0 1 1 82.0 530 A430.0 120.0 0 1 1 942.0 530"/></g></g></g>
+<polygon points="512.0,230.0 771.8,380.0 771.8,680.0 512.0,830.0 252.2,680.0 252.2,380.0" fill="#000" opacity=".45" filter="url(#soft)" transform="translate(0 18.0)"/>
+<polygon points="771.8,380.0 771.8,680.0 654.5,638.0" fill="url(#f0)"/>
+<polygon points="771.8,680.0 512.0,830.0 654.5,638.0" fill="url(#f1)"/>
+<polygon points="512.0,830.0 369.5,638.0 654.5,638.0" fill="url(#f2)"/>
+<polygon points="512.0,830.0 252.2,680.0 369.5,638.0" fill="url(#f3)"/>
+<polygon points="252.2,680.0 252.2,380.0 369.5,638.0" fill="url(#f4)"/>
+<polygon points="252.2,380.0 512.0,380.0 369.5,638.0" fill="url(#f5)"/>
+<polygon points="252.2,380.0 512.0,230.0 512.0,380.0" fill="url(#f6)"/>
+<polygon points="512.0,230.0 771.8,380.0 512.0,380.0" fill="url(#f7)"/>
+<polygon points="771.8,380.0 654.5,638.0 512.0,380.0" fill="url(#f8)"/>
+<polygon points="512.0,230.0 771.8,380.0 771.8,680.0 512.0,830.0 252.2,680.0 252.2,380.0" fill="url(#sheen)"/>
+<polygon class="gl" style="animation-delay:0.00s" points="771.8,380.0 771.8,680.0 654.5,638.0" fill="#FFFFFF" opacity="0"/>
+<polygon class="gl" style="animation-delay:0.28s" points="771.8,680.0 512.0,830.0 654.5,638.0" fill="#FFFFFF" opacity="0"/>
+<polygon class="gl" style="animation-delay:0.56s" points="512.0,830.0 369.5,638.0 654.5,638.0" fill="#FFFFFF" opacity="0"/>
+<polygon class="gl" style="animation-delay:0.84s" points="512.0,830.0 252.2,680.0 369.5,638.0" fill="#FFFFFF" opacity="0"/>
+<polygon class="gl" style="animation-delay:1.12s" points="252.2,680.0 252.2,380.0 369.5,638.0" fill="#FFFFFF" opacity="0"/>
+<polygon class="gl" style="animation-delay:1.40s" points="252.2,380.0 512.0,380.0 369.5,638.0" fill="#FFFFFF" opacity="0"/>
+<polygon class="gl" style="animation-delay:1.68s" points="252.2,380.0 512.0,230.0 512.0,380.0" fill="#FFFFFF" opacity="0"/>
+<polygon class="gl" style="animation-delay:1.96s" points="512.0,230.0 771.8,380.0 512.0,380.0" fill="#FFFFFF" opacity="0"/>
+<polygon class="gl" style="animation-delay:2.24s" points="771.8,380.0 654.5,638.0 512.0,380.0" fill="#FFFFFF" opacity="0"/>
+<polygon points="512.0,380.0 654.5,638.0 369.5,638.0" fill="url(#core)"/>
+<g fill="none" stroke="#FFF4DC" stroke-width="12.0" stroke-linejoin="round" stroke-linecap="round">
+<polygon points="512.0,230.0 771.8,380.0 771.8,680.0 512.0,830.0 252.2,680.0 252.2,380.0"/><polygon points="512.0,380.0 654.5,638.0 369.5,638.0"/>
+<line x1="252.2" y1="380.0" x2="512.0" y2="380.0" stroke-width="7.2" opacity=".85"/>
+<line x1="512.0" y1="230.0" x2="512.0" y2="380.0" stroke-width="7.2" opacity=".85"/>
+<line x1="771.8" y1="380.0" x2="512.0" y2="380.0" stroke-width="7.2" opacity=".85"/>
+<line x1="771.8" y1="380.0" x2="654.5" y2="638.0" stroke-width="7.2" opacity=".85"/>
+<line x1="771.8" y1="680.0" x2="654.5" y2="638.0" stroke-width="7.2" opacity=".85"/>
+<line x1="512.0" y1="830.0" x2="654.5" y2="638.0" stroke-width="7.2" opacity=".85"/>
+<line x1="512.0" y1="830.0" x2="369.5" y2="638.0" stroke-width="7.2" opacity=".85"/>
+<line x1="252.2" y1="680.0" x2="369.5" y2="638.0" stroke-width="7.2" opacity=".85"/>
+<line x1="252.2" y1="380.0" x2="369.5" y2="638.0" stroke-width="7.2" opacity=".85"/>
+</g>
+<g class="sp" style="transform-origin:512px 558.0px">
+<circle cx="512" cy="558.0" r="95.0" fill="url(#spark)" opacity=".75"/>
+<path d="M512 488.0 Q521.0 549.0 568.0 558.0 Q521.0 567.0 512 628.0 Q503.0 567.0 456.0 558.0 Q503.0 549.0 512 488.0Z" fill="#FFFDF4"/>
+</g>
+<g clip-path="url(#front)"><ellipse cx="512" cy="530" rx="430.0" ry="120.0" transform="rotate(-16 512 530)" fill="none" stroke="url(#ring)" stroke-width="16.0" opacity="1"/></g>
+<g clip-path="url(#front)"><g transform="rotate(-16 512 530)"><g><circle r="46.0" fill="url(#spark)"/><circle r="20.0" fill="#FFF7E0"/><animateMotion dur="9s" repeatCount="indefinite" path="M942.0 530 A430.0 120.0 0 1 1 82.0 530 A430.0 120.0 0 1 1 942.0 530"/></g></g></g>
+</g></svg>

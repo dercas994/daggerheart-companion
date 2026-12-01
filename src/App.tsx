@@ -70,7 +70,7 @@ function ByGame({ be, campaignId, characterId, dh, ws }: { be: Backend; campaign
 function NotConfigured() {
   return (
     <main className="center-screen narrow">
-      <h1 className="brand">Daggerheart Companion</h1>
+      <h1 className="brand">GdR Companion</h1>
       <p>Manca la configurazione di Supabase.</p>
       <p className="hint">Crea il file <code>.env.local</code> nella cartella del progetto con <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> (li trovi in Supabase, Project Settings, API), poi riavvia <code>npm run dev</code>.</p>
     </main>

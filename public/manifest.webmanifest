@@ -1,11 +1,11 @@
 {
-  "name": "Daggerheart Companion",
-  "short_name": "Daggerheart",
+  "name": "GdR Companion",
+  "short_name": "GdR Companion",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#16111F",
-  "theme_color": "#16111F",
+  "background_color": "#14162A",
+  "theme_color": "#14162A",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },

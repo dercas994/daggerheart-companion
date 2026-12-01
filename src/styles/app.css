@@ -195,6 +195,8 @@ button.pip:active { transform: scale(0.9); }
 .auth { min-height: 100vh; display: grid; align-content: center; gap: 1.5rem; padding: 2rem 1.2rem; max-width: 980px; margin: 0 auto; }
 @media (min-width: 820px) { .auth { grid-template-columns: 1.1fr 1fr; align-items: center; gap: 3rem; } }
 .auth-hero .emblem { margin-bottom: 1rem; }
+.brand-mark { border-radius: 0; filter: drop-shadow(0 6px 24px rgba(124, 92, 224, 0.35)); }
+.topbar .brand-mark { animation: none; }
 .brand { font-size: clamp(2.6rem, 9vw, 4.4rem); line-height: 0.95; color: var(--parchment); }
 .brand span { color: var(--hope); font-size: 0.55em; letter-spacing: 0.08em; }
 .auth-tag { font-family: var(--f-serif); font-style: italic; font-size: 1.15rem; color: var(--muted); max-width: 30ch; margin-top: 0.8rem; }

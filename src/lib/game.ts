@@ -26,11 +26,12 @@ export function useGameOf(be: Backend, what: { campaignId?: string; characterId?
   return { game, error }
 }
 
-/** Colori del gioco: classe sul body (theme-ws per The Wildsea). */
+/** Colori del gioco: classe sul body (theme-ws per The Wildsea, theme-gc per le schermate comuni). */
 export function useGameTheme(game: WsGame | null | undefined) {
   useEffect(() => {
     const ws = game === 'wildsea'
     document.body.classList.toggle('theme-ws', ws)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ws ? '#0E1712' : '#16111F')
+    document.body.classList.toggle('theme-gc', !game)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ws ? '#0E1712' : game ? '#16111F' : '#11131F')
   }, [game])
 }
