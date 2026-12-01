@@ -1,5 +1,7 @@
 /** Sezioni dello scontro oltre agli avversari: ambienti, bottino, note. Più l'elenco degli scontri. */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useApp } from '../App'
+import { go } from '../lib/router'
 import { ENVIRONMENTS, getEnvironment, type EnvironmentDef, type EnvFeature } from '../data/environments'
 import { getLoot, LOOT, RARITIES, rollLoot, type LootKind } from '../data/loot'
 import { battlePointsSpent, newUid, parseDice } from '../lib/adversaries'
@@ -11,45 +13,59 @@ const DICE_RE = /\b(\d+d\d+(?:\s*\+\s*\d+)?)\b/g
 
 /* ------------------------------------------------------------------ elenco */
 
-export function EncounterList({ list, party, byId, onOpen, onNew, onDuplicate, onDelete }: {
+const STAGE_LABEL = { in_corso: 'In corso', pronto: 'Pronti', concluso: 'Conclusi' } as const
+export const stageOf = (e: Encounter) => e.stage ?? 'pronto'
+
+export function EncounterList({ list, party, byId, onOpen, onNew, onDuplicate, onDelete, onStart }: {
   list: Encounter[]; party: number; byId: (id: string) => Adversary | undefined
-  onOpen: (e: Encounter) => void; onNew: () => void; onDuplicate: (e: Encounter) => void; onDelete: (e: Encounter) => void
+  onOpen: (e: Encounter) => void; onNew: () => void; onDuplicate: (e: Encounter) => void; onDelete: (e: Encounter) => void; onStart: (e: Encounter) => void
 }) {
   const [q, setQ] = useState('')
+  const [showDone, setShowDone] = useState(false)
   const shown = list.filter(e => !q || norm(e.name).includes(norm(q)))
   const date = (s: string) => new Date(s).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+  const row = (e: Encounter) => {
+    const alive = e.units.filter(u => !u.defeated).length
+    const st = stageOf(e)
+    return (
+      <li key={e.id} className={`enc-row st-${st}`}>
+        <button className="enc-row-main" onClick={() => onOpen(e)}>
+          <span className="er-name">{e.name || 'Senza nome'}</span>
+          <span className="er-chips">
+            <span>{e.units.length ? (st === 'pronto' ? `${e.units.length} avversari` : `${alive}/${e.units.length} avversari`) : 'nessun avversario'}</span>
+            {(e.environments?.length ?? 0) > 0 && <span>{e.environments!.length} {e.environments!.length === 1 ? 'ambiente' : 'ambienti'}</span>}
+            {(e.loot?.length ?? 0) > 0 && <span>{e.loot!.length} bottino</span>}
+            {e.start_fear != null && <span>Paura {e.start_fear}</span>}
+            {e.notes?.trim() && <span>note</span>}
+          </span>
+          <span className="er-bp" title="Punti battaglia spesi">{battlePointsSpent(e.units, byId, party)} PB</span>
+          <span className="er-date">{date(e.updated_at || e.created_at)}</span>
+        </button>
+        <span className="er-actions">
+          {st === 'pronto' && <button className="btn btn-hope small" onClick={() => onStart(e)}>Avvia</button>}
+          <button className="btn btn-ghost small" onClick={() => onDuplicate(e)}>Duplica</button>
+          <button className="btn btn-ghost small danger-text" onClick={() => onDelete(e)}>Elimina</button>
+        </span>
+      </li>
+    )
+  }
+  const groups = (['in_corso', 'pronto', 'concluso'] as const).map(st => ({ st, items: shown.filter(e => stageOf(e) === st) }))
   return (
     <div className="enc-list">
       <div className="enc-list-head">
         <h2>I tuoi scontri</h2>
-        <button className="btn btn-primary" onClick={onNew}>Nuovo scontro</button>
+        <button className="btn btn-primary" onClick={onNew}>Prepara uno scontro</button>
       </div>
       {list.length > 3 && <input className="best-search" type="search" placeholder="Cerca uno scontro" value={q} onChange={e => setQ(e.target.value)} />}
-      {list.length === 0 && <p className="empty">Prepara il primo scontro: avversari, ambienti, bottino e note, tutto in un posto. I giocatori non vedono niente di questa pagina.</p>}
-      <ul className="enc-rows">
-        {shown.map(e => {
-          const alive = e.units.filter(u => !u.defeated).length
-          return (
-            <li key={e.id} className="enc-row">
-              <button className="enc-row-main" onClick={() => onOpen(e)}>
-                <span className="er-name">{e.name || 'Senza nome'}</span>
-                <span className="er-chips">
-                  <span>{e.units.length ? `${alive}/${e.units.length} avversari` : 'nessun avversario'}</span>
-                  {(e.environments?.length ?? 0) > 0 && <span>{e.environments!.length} {e.environments!.length === 1 ? 'ambiente' : 'ambienti'}</span>}
-                  {(e.loot?.length ?? 0) > 0 && <span>{e.loot!.length} bottino</span>}
-                  {e.notes?.trim() && <span>note</span>}
-                </span>
-                <span className="er-bp" title="Punti battaglia spesi">{battlePointsSpent(e.units, byId, party)} PB</span>
-                <span className="er-date">{date(e.updated_at || e.created_at)}</span>
-              </button>
-              <span className="er-actions">
-                <button className="btn btn-ghost small" onClick={() => onDuplicate(e)}>Duplica</button>
-                <button className="btn btn-ghost small danger-text" onClick={() => onDelete(e)}>Elimina</button>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      {list.length === 0 && <p className="empty">Prepara gli scontri prima della sessione: avversari, ambienti, bottino, note e la Paura da cui partire. Al tavolo li avvii con un tocco. I giocatori non vedono niente di questa pagina.</p>}
+      {groups.map(({ st, items }) => items.length === 0 ? null : (
+        <section key={st} className="enc-group">
+          {st === 'concluso'
+            ? <button className="link-btn enc-group-h" onClick={() => setShowDone(v => !v)} aria-expanded={showDone}>{STAGE_LABEL[st]} <small>{items.length}</small> {showDone ? '▾' : '▸'}</button>
+            : <h3 className="enc-group-h">{STAGE_LABEL[st]} <small>{items.length}</small></h3>}
+          {(st !== 'concluso' || showDone) && <ul className="enc-rows">{items.map(row)}</ul>}
+        </section>
+      ))}
     </div>
   )
 }
@@ -391,3 +407,35 @@ export function NotesPane({ value, onChange }: { value: string; onChange: (v: st
 /** Tiro di dadi generico dal testo di un ambiente. */
 export function parseFormula(f: string) { return parseDice(f) }
 export type { Roll }
+
+/** Sul Tavolo del master: gli scontri pronti o in corso, da avviare con un tocco. */
+export function ReadyEncounters({ campaignId }: { campaignId: string }) {
+  const { be } = useApp()
+  const [list, setList] = useState<Encounter[] | null>(null)
+  useEffect(() => { be.listEncounters(campaignId).then(setList).catch(() => setList([])) }, [be, campaignId])
+  const items = (list ?? []).filter(e => stageOf(e) !== 'concluso').sort((a, b) => (stageOf(a) === 'in_corso' ? -1 : 0) - (stageOf(b) === 'in_corso' ? -1 : 0))
+  const open = (e: Encounter, start: boolean) => {
+    try { sessionStorage.setItem('enc.open', e.id); if (start) sessionStorage.setItem('enc.start', '1') } catch { /* niente */ }
+    go(`/c/${campaignId}/scontro`)
+  }
+  if (!list) return null
+  return (
+    <section className="panel ready-enc">
+      <div className="section-head">
+        <h2>Scontri</h2>
+        <button className="btn btn-ghost small" onClick={() => go(`/c/${campaignId}/scontro`)}>Prepara</button>
+      </div>
+      {items.length === 0 && <p className="empty">Nessuno scontro pronto. Preparali prima della sessione e qui li avvii con un tocco.</p>}
+      <ul>
+        {items.slice(0, 5).map(e => (
+          <li key={e.id}>
+            <span><b>{e.name || 'Senza nome'}</b> <small className="hint">{stageOf(e) === 'in_corso' ? 'in corso' : `${e.units.length} avversari${e.start_fear != null ? `, Paura ${e.start_fear}` : ''}`}</small></span>
+            {stageOf(e) === 'in_corso'
+              ? <button className="btn btn-ghost small" onClick={() => open(e, false)}>Riprendi</button>
+              : <button className="btn btn-hope small" onClick={() => open(e, true)}>Avvia</button>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Backend, GmNote, GmNoteKind } from '../lib/types'
 import { Spinner, useToast } from './ui'
+import { Generators } from './Generators'
 
 export const NOTE_KIND: Record<GmNoteKind, { name: string; many: string; title: string; body: string }> = {
   sessione: { name: 'Sessione', many: 'Sessioni', title: 'Sessione 4: il ritorno a Haven', body: 'Cosa preparare, scene possibili, cosa è successo davvero, cosa lasciare in sospeso…' },
@@ -13,7 +14,8 @@ const KINDS = Object.keys(NOTE_KIND) as GmNoteKind[]
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 /** Appunti del master: PNG, luoghi, trame, sessioni. Si salvano da soli mentre scrivi. */
-export function GmNotes({ be, campaignId }: { be: Backend; campaignId: string }) {
+export function GmNotes({ be, campaignId, game = 'daggerheart' }: { be: Backend; campaignId: string; game?: 'daggerheart' | 'wildsea' | 'totem' }) {
+  const [gens, setGens] = useState(false)
   const toast = useToast()
   const [notes, setNotes] = useState<GmNote[] | null>(null)
   const [filter, setFilter] = useState<GmNoteKind | 'tutti' | 'fissati'>('tutti')
@@ -50,7 +52,12 @@ export function GmNotes({ be, campaignId }: { be: Backend; campaignId: string })
     <div className="gm-notes">
       <div className="section-head">
         <h2>Appunti <small>li vedi solo tu</small></h2>
+        <button className="btn btn-hope small" onClick={() => setGens(true)}>Generatori</button>
       </div>
+      <Generators open={gens} onClose={() => setGens(false)} game={game} onSave={async (kind, title, body) => {
+        try { const n = await be.saveGmNote(campaignId, { kind, title, body }); setNotes(xs => [n, ...(xs ?? [])]) }
+        catch (e) { toast({ text: e instanceof Error ? e.message : String(e), tone: 'error' }); throw e }
+      }} />
       <div className="gn-add" role="group" aria-label="Nuovo appunto">
         {KINDS.map(k => <button key={k} type="button" className="btn btn-ghost small" onClick={() => add(k)}>+ {NOTE_KIND[k].name}</button>)}
       </div>

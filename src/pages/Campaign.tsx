@@ -23,6 +23,7 @@ import { CampaignCrest } from '../components/CampaignCrest'
 import { prepareImage } from '../lib/image'
 import type { Campaign } from '../lib/types'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { ReadyEncounters } from '../components/EncounterExtras'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
@@ -85,6 +86,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               <InviteCode code={campaign.invite_code} />
             </section>
             <div className="gn-pin-area"><PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} /></div>
+            <ReadyEncounters campaignId={id} />
             <section className="gm-party">
               <h2>Il gruppo</h2>
               {characters.length === 0 && <p className="empty">Nessun personaggio ancora. Quando i giocatori entrano con il codice e creano la scheda, compaiono qui.</p>}

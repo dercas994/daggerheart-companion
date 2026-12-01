@@ -389,8 +389,8 @@ button.pip:active { transform: scale(0.9); }
 .premise { font-family: var(--f-serif); font-style: italic; color: var(--muted); font-size: 1.05rem; margin-top: 0.6rem; }
 .gm-grid { display: grid; gap: 1rem; margin-top: 0.6rem; }
 @media (min-width: 900px) {
-  .gm-grid { grid-template-columns: 1.6fr 1fr; grid-template-areas: 'fear invite' 'cd cd' 'party log'; align-items: start; }
-  .fear-panel { grid-area: fear; } .invite { grid-area: invite; } .gm-party { grid-area: party; } .gm-log { grid-area: log; } .cd-panel { grid-area: cd; }
+  .gm-grid { grid-template-columns: 1.6fr 1fr; grid-template-areas: 'fear invite' 'cd cd' 'enc enc' 'party log'; align-items: start; }
+  .fear-panel { grid-area: fear; } .invite { grid-area: invite; } .gm-party { grid-area: party; } .gm-log { grid-area: log; } .cd-panel { grid-area: cd; } .gm-grid .ready-enc { grid-area: enc; }
   .gm-party h2, .gm-log h2 { margin-top: 0.4rem; }
 }
 .fear-panel { border-color: rgba(154, 107, 224, 0.4); background: radial-gradient(500px 200px at 20% 0%, rgba(154, 107, 224, 0.16), transparent), var(--dusk); }
@@ -1931,3 +1931,33 @@ button.dcard:hover { transform: translateY(-2px); }
 @keyframes duality-spark { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45); } }
 .ws-home .home-hero::after, .tt-home .home-hero::after { -webkit-mask: none; mask: none; }
 @media (prefers-reduced-motion: reduce) { .game-card.dh::after, .home-hero::after { animation: none; } }
+
+/* Generatori del master */
+.gen-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
+.gen-body { display: grid; gap: 0.8rem; }
+.gen-cultures { max-height: 6.2rem; overflow-y: auto; }
+.gen-card { padding: 1rem 1.1rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid var(--line); }
+.gen-card h3 { margin: 0; font-size: 1.35rem; }
+.gen-card h3.gen-plain { font-family: var(--f-serif); font-size: 1.15rem; line-height: 1.45; font-weight: 500; }
+.gen-sub { margin: 0.15rem 0 0.6rem; color: var(--muted); font-size: 0.9rem; }
+.gen-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.8rem; margin: 0; }
+.gen-dl dt { color: var(--hope); font-size: 0.85rem; }
+.gen-dl dd { margin: 0; }
+.gen-names { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.gen-names li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.45rem 0.7rem; border-radius: var(--r-s); background: var(--dusk-2); }
+.gen-names li span { display: grid; }
+.gen-names small { color: var(--muted); }
+
+/* Scontri preparati */
+.enc-group { margin-top: 0.8rem; }
+.enc-group-h { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.4rem; font-size: 1.05rem; }
+.enc-group-h small { color: var(--muted); font-weight: 400; }
+.enc-row.st-in_corso { border-color: var(--fear); box-shadow: 0 0 0 1px color-mix(in srgb, var(--fear) 40%, transparent); }
+.enc-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin: 0.2rem 0 0.8rem; padding: 0.6rem 0.8rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid var(--line); }
+.enc-stage .btn-hope { margin-left: auto; }
+.enc-stage-l { font-weight: 600; color: var(--muted); }
+.enc-stage-l.live { color: var(--fear-glow, #C9A4FF); }
+.enc-stage-l.live::before { content: ''; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.4rem; border-radius: 50%; background: currentColor; animation: twinkle 1.6s ease-in-out infinite; }
+.ready-enc { display: grid; gap: 0.4rem; }
+.ready-enc li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.ready-enc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }

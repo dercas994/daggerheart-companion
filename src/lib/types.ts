@@ -246,6 +246,7 @@ export interface EncounterUnit {
 export interface EncounterEnv { uid: string; env?: string; custom?: { name: string; text: string } }
 /** Voce di bottino: del manuale (loot) o creata dal master (custom); `given` è il PG che l'ha ricevuta. */
 export interface EncounterLoot { uid: string; loot?: string; custom?: { name: string; text: string; kind: 'item' | 'consumable' | 'gold' }; qty: number; given?: string }
+export type EncounterStage = 'pronto' | 'in_corso' | 'concluso'
 export interface Encounter {
   id: string
   campaign_id: string
@@ -255,6 +256,10 @@ export interface Encounter {
   loot?: EncounterLoot[]
   notes?: string
   active: boolean
+  /** pronto (preparato), in corso, concluso */
+  stage?: EncounterStage
+  /** Paura a cui portare il contatore quando si avvia */
+  start_fear?: number | null
   created_at: string
   updated_at: string
 }
@@ -427,7 +432,7 @@ export interface Backend {
   saveGmNote(campaignId: string, n: Partial<Pick<GmNote, 'id' | 'kind' | 'title' | 'body' | 'pinned'>>): Promise<GmNote>
   deleteGmNote(id: string): Promise<void>
   listEncounters(campaignId: string): Promise<Encounter[]>
-  saveEncounter(campaignId: string, e: Partial<Pick<Encounter, 'id' | 'name' | 'units' | 'active' | 'environments' | 'loot' | 'notes'>>): Promise<Encounter>
+  saveEncounter(campaignId: string, e: Partial<Pick<Encounter, 'id' | 'name' | 'units' | 'active' | 'environments' | 'loot' | 'notes' | 'stage' | 'start_fear'>>): Promise<Encounter>
   deleteEncounter(id: string): Promise<void>
   listCustomAdversaries(): Promise<Adversary[]>
   saveCustomAdversary(a: Adversary): Promise<Adversary>

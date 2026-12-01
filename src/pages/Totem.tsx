@@ -68,7 +68,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       <main className={`page tab-page tt-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'spirito' && isGm && <SpiritTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} table={table} />}
-        {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} />}
+        {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} game="totem" />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
         {tab === 'tavolo' && (

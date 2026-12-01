@@ -9,7 +9,7 @@ import type { Adversary, Campaign, Encounter, EncounterUnit, Roll } from '../lib
 import { DiceOverlay } from './Dice'
 import { AshBurst } from './Effects'
 import { ErrorLine, Pips, Sheet, Spinner, Stepper, useAsync, useToast } from './ui'
-import { EncounterList, EnvironmentsPane, LootPane, lootGift, NotesPane } from './EncounterExtras'
+import { EncounterList, EnvironmentsPane, LootPane, lootGift, NotesPane, stageOf } from './EncounterExtras'
 import type { Character } from '../lib/types'
 
 type Pane = 'avversari' | 'ambienti' | 'bottino' | 'note'
@@ -81,25 +81,52 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
     const snap = cur
     saveT.current = setTimeout(() => {
       dirty.current = false
-      be.saveEncounter(campaignId, { id: snap.id, name: snap.name, units: snap.units, active: snap.active, environments: snap.environments ?? [], loot: snap.loot ?? [], notes: snap.notes ?? '' }).catch(e => toast({ text: e.message, tone: 'error' }))
+      be.saveEncounter(campaignId, { id: snap.id, name: snap.name, units: snap.units, active: snap.active, environments: snap.environments ?? [], loot: snap.loot ?? [], notes: snap.notes ?? '', stage: stageOf(snap), start_fear: snap.start_fear ?? null }).catch(e => toast({ text: e.message, tone: 'error' }))
     }, 500)
   }, [cur, be, campaignId, toast])
   const setUnits = (fn: (u: EncounterUnit[]) => EncounterUnit[]) => update(e => ({ ...e, units: fn(e.units) }))
 
   async function newEncounter() {
     const n = (list?.length ?? 0) + 1
-    const e = await be.saveEncounter(campaignId, { name: `Scontro ${n}`, units: [], active: true }).catch(err => { toast({ text: err.message, tone: 'error' }); return null })
+    const e = await be.saveEncounter(campaignId, { name: `Scontro ${n}`, units: [], active: true, stage: 'pronto' }).catch(err => { toast({ text: err.message, tone: 'error' }); return null })
     if (e) { setList(l => [e, ...(l ?? [])]); setCur(e); setPane('avversari') }
   }
   async function duplicate(src: Encounter) {
     const e = await be.saveEncounter(campaignId, {
-      name: `${src.name} (copia)`.slice(0, 80), active: true, notes: src.notes ?? '',
+      name: `${src.name} (copia)`.slice(0, 80), active: true, notes: src.notes ?? '', stage: 'pronto', start_fear: src.start_fear ?? null,
       units: src.units.map(u => ({ ...u, uid: newUid(), hp: 0, stress: 0, defeated: false })),
       environments: (src.environments ?? []).map(x => ({ ...x, uid: newUid() })),
       loot: (src.loot ?? []).map(x => ({ ...x, uid: newUid(), given: undefined })),
     }).catch(err => { toast({ text: err.message, tone: 'error' }); return null })
     if (e) { setList(l => [e, ...(l ?? [])]); toast({ text: `Creato «${e.name}»` }) }
   }
+  /** Avvia uno scontro preparato: avversari in forze, Paura di partenza, si apre. */
+  async function start(src: Encounter) {
+    const next: Encounter = { ...src, stage: 'in_corso', units: src.units.map(u => ({ ...u, hp: 0, stress: 0, defeated: false })) }
+    setList(l => (l ?? []).map(e => (e.id === src.id ? next : e)))
+    setCur(next); setPane('avversari')
+    await be.saveEncounter(campaignId, { id: src.id, stage: 'in_corso', units: next.units }).catch(err => toast({ text: err.message, tone: 'error' }))
+    if (src.start_fear != null && src.start_fear !== campaign.fear) {
+      await patchCampaign({ fear: src.start_fear }).then(() => toast({ text: `Scontro avviato, Paura a ${src.start_fear}` })).catch(err => toast({ text: err.message, tone: 'error' }))
+    } else toast({ text: 'Scontro avviato' })
+  }
+  function conclude() {
+    if (!cur) return
+    update(e => ({ ...e, stage: 'concluso' }))
+    const toGive = (cur.loot ?? []).filter(l => !l.given).length
+    if (toGive) { setPane('bottino'); toast({ text: `Scontro concluso: ${toGive === 1 ? 'c’è un bottino' : `ci sono ${toGive} bottini`} da consegnare` }) }
+    else toast({ text: 'Scontro concluso' })
+  }
+  // avvio dal Tavolo: apre (ed eventualmente avvia) lo scontro scelto
+  const autoOpen = useRef(false)
+  useEffect(() => {
+    if (!list || autoOpen.current) return
+    autoOpen.current = true
+    let id: string | null = null, go = false
+    try { id = sessionStorage.getItem('enc.open'); go = sessionStorage.getItem('enc.start') === '1'; sessionStorage.removeItem('enc.open'); sessionStorage.removeItem('enc.start') } catch { /* niente */ }
+    const e = id ? list.find(x => x.id === id) : undefined
+    if (e) { if (go && stageOf(e) === 'pronto') start(e); else { setCur(e); setPane('avversari') } }
+  }, [list])
   async function remove(e: Encounter) {
     if (!confirm(`Eliminare «${e.name}»?`)) return
     await be.deleteEncounter(e.id).catch(() => {})
@@ -157,10 +184,32 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
         </div>
       </div>
 
-      {!cur && <EncounterList list={list} party={party} byId={byId} onOpen={e => { setCur(e); setPane('avversari') }} onNew={newEncounter} onDuplicate={duplicate} onDelete={remove} />}
+      {!cur && <EncounterList list={list} party={party} byId={byId} onOpen={e => { setCur(e); setPane('avversari') }} onNew={newEncounter} onDuplicate={duplicate} onDelete={remove} onStart={start} />}
 
       {cur && (
         <input className="enc-name" value={cur.name} maxLength={80} onChange={e => update({ ...cur, name: e.target.value })} aria-label="Nome dello scontro" />
+      )}
+      {cur && (
+        <div className={`enc-stage st-${stageOf(cur)}`}>
+          {stageOf(cur) === 'pronto' && <>
+            <span className="enc-stage-l">Pronto da giocare</span>
+            <span className="bp-ctl">Paura all’avvio
+              {cur.start_fear == null
+                ? <button className="chip" onClick={() => update(e => ({ ...e, start_fear: campaign.fear }))}>Imposta</button>
+                : <><Stepper value={cur.start_fear} min={0} max={12} onChange={n => update(e => ({ ...e, start_fear: n }))} /><button className="link-btn" onClick={() => update(e => ({ ...e, start_fear: null }))}>non cambiarla</button></>}
+            </span>
+            <button className="btn btn-hope" onClick={() => start(cur)}>Avvia scontro</button>
+          </>}
+          {stageOf(cur) === 'in_corso' && <>
+            <span className="enc-stage-l live">In corso</span>
+            <button className="btn btn-ghost small" onClick={conclude}>Concludi scontro</button>
+          </>}
+          {stageOf(cur) === 'concluso' && <>
+            <span className="enc-stage-l">Concluso</span>
+            <button className="btn btn-ghost small" onClick={() => update(e => ({ ...e, stage: 'in_corso' }))}>Riapri</button>
+            <button className="btn btn-ghost small" onClick={() => update(e => ({ ...e, stage: 'pronto', units: e.units.map(u => ({ ...u, hp: 0, stress: 0, defeated: false })) }))}>Rimetti tra i pronti</button>
+          </>}
+        </div>
       )}
       {cur && (
         <nav className="enc-panes" role="tablist">

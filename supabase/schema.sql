@@ -1645,3 +1645,9 @@ create trigger character_drafts_touch before insert or update on public.characte
 create extension if not exists pg_cron;
 select cron.unschedule('character-drafts-cleanup') where exists (select 1 from cron.job where jobname = 'character-drafts-cleanup');
 select cron.schedule('character-drafts-cleanup', '17 4 * * *', $$delete from public.character_drafts where expires_at < now()$$);
+
+-- Scontri preparati: pronto -> in corso -> concluso, con la Paura da cui partire
+alter table public.encounters add column if not exists stage text not null default 'pronto';
+alter table public.encounters drop constraint if exists encounters_stage_check;
+alter table public.encounters add constraint encounters_stage_check check (stage in ('pronto','in_corso','concluso'));
+alter table public.encounters add column if not exists start_fear int check (start_fear between 0 and 12);
