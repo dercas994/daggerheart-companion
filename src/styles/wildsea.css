@@ -82,7 +82,8 @@ body.theme-ws h1, body.theme-ws h2, body.theme-ws h3 { letter-spacing: 0.005em; 
 @media (max-width: 480px) { .game-ws-mark { width: 5rem; height: 5rem; } }
 .hub-games > li:nth-child(3) { animation-delay: 0.24s; }
 .ws-portal { background: none; animation: ws-portal-bg 0.85s ease-in forwards; }
-.ws-portal .ws-emblem { animation: ws-portal-in 0.85s cubic-bezier(.55, 0, .85, .45) forwards; }
+.hub-portal .portal-mark { will-change: transform; transform: translateZ(0); backface-visibility: hidden; }
+.ws-portal .portal-mark { animation: ws-portal-in 0.85s cubic-bezier(.55, 0, .85, .45) forwards; }
 @keyframes ws-portal-in { from { transform: scale(0.4) rotate(0); } to { transform: scale(8) rotate(25deg); } }
 @keyframes ws-portal-bg { from { background-color: rgba(14, 23, 18, 0); } to { background-color: rgba(14, 23, 18, 1); } }
 

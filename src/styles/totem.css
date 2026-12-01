@@ -70,8 +70,9 @@ body.theme-tt .chip.sel { border-color: var(--hope); background: rgba(185, 140, 
 @media (max-width: 480px) { .game-tt-mark { width: 5rem; height: 5rem; } }
 .hub-games > li:nth-child(4) { animation-delay: 0.36s; }
 .tt-portal { background: none; animation: tt-portal-bg 0.85s ease-in forwards; }
-.tt-portal .tt-emblem { animation: tt-portal-in 0.85s cubic-bezier(.55, 0, .85, .45) forwards; }
-@keyframes tt-portal-in { from { transform: scale(0.4); filter: blur(0); } to { transform: scale(7); filter: blur(3px); } }
+.tt-portal .portal-mark { animation: tt-portal-in 0.85s cubic-bezier(.55, 0, .85, .45) forwards; }
+@keyframes tt-portal-in { from { transform: scale(0.4); } to { transform: scale(7); } }
+.tt-emblem.still * { animation: none !important; }
 @keyframes tt-portal-bg { from { background-color: rgba(11, 10, 14, 0); } to { background-color: rgba(11, 10, 14, 1); } }
 .tt-home .home-hero { background: radial-gradient(120% 140% at 50% 0%, rgba(185, 140, 255, 0.18), transparent 55%), var(--dusk); }
 .tt-home .home-hero::after { background: linear-gradient(90deg, transparent, #B98CFF 30%, #F6C86A 50%, #B98CFF 70%, transparent); background-size: 200% 100%; animation: tt-candle-line 5s ease-in-out infinite; }

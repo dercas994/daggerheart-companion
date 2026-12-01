@@ -92,8 +92,8 @@ export function HubPage() {
         </footer>
       </main>
       {entering === 'dh' && <div className="hub-portal" aria-hidden="true"><img src="./vortex.svg" alt="" /></div>}
-      {entering === 'ws' && <div className="hub-portal ws-portal" aria-hidden="true"><WsEmblem size={260} /></div>}
-      {entering === 'tt' && <div className="hub-portal tt-portal" aria-hidden="true"><TtEmblem size={260} /></div>}
+      {entering === 'ws' && <div className="hub-portal ws-portal" aria-hidden="true"><div className="portal-mark"><WsEmblem size={260} still /></div></div>}
+      {entering === 'tt' && <div className="hub-portal tt-portal" aria-hidden="true"><div className="portal-mark"><TtEmblem size={260} className="still" /></div></div>}
       <AccountSheet open={account} onClose={() => setAccount(false)} />
     </>
   )
