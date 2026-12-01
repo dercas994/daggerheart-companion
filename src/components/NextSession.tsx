@@ -22,20 +22,6 @@ function relative(iso: string) {
   return d === 0 ? 'oggi' : d === 1 ? 'domani' : `tra ${d} giorni`
 }
 
-/** File .ics per aggiungere la sessione al calendario del telefono o del computer. */
-function downloadIcs(s: GameSession, title: string) {
-  const f = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-  const start = new Date(s.starts_at), end = new Date(start.getTime() + 4 * 3600e3)
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GdR Companion//IT', 'BEGIN:VEVENT', `UID:${s.id}@gdr-companion`, `DTSTAMP:${f(new Date())}`,
-    `DTSTART:${f(start)}`, `DTEND:${f(end)}`, `SUMMARY:${title.replace(/[,;]/g, ' ')}`, `URL:${location.origin}${location.pathname}#/c/${s.campaign_id}`,
-    'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Si gioca tra due ore', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
-  a.download = 'sessione.ics'
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-}
-
 /**
  * Prossima sessione: il master tocca un giorno sul calendarietto e propone la data,
  * i giocatori rispondono ci sono / forse / no, il master conferma quella giusta.
@@ -129,7 +115,6 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
           </div>
           <Votes s={confirmed} />
           <div className="btn-row">
-            <button className="btn btn-ghost small" onClick={() => downloadIcs(confirmed, campaignName)}>Aggiungi al calendario</button>
             {isGm && <button className="btn btn-ghost small danger-text" disabled={busy} onClick={() => { if (confirm('Annullare la sessione? I giocatori ricevono un avviso.')) run(() => be.deleteSession(confirmed.id), 'Sessione annullata') }}>Annulla la sessione</button>}
           </div>
         </div>
