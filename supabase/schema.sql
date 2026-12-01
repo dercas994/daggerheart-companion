@@ -1651,3 +1651,5 @@ alter table public.encounters add column if not exists stage text not null defau
 alter table public.encounters drop constraint if exists encounters_stage_check;
 alter table public.encounters add constraint encounters_stage_check check (stage in ('pronto','in_corso','concluso'));
 alter table public.encounters add column if not exists start_fear int check (start_fear between 0 and 12);
+
+alter table public.campaigns add column if not exists theme text not null default '' check (char_length(theme) <= 20);

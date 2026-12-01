@@ -1,3 +1,4 @@
+import { RankRing, rankOf } from './Rank'
 import { useRef, useState, type CSSProperties } from 'react'
 import { prepareImage } from '../lib/image'
 import { ErrorLine } from './ui'
@@ -30,11 +31,15 @@ export function AccentPicker({ accent, accent2, onChange }: { accent: string; ac
   )
 }
 
-/** Avatar rotondo: ritratto se c'è, altrimenti l'iniziale sul colore del PG. */
-export function Avatar({ url, name, accent, accent2, size = 44 }: { url?: string; name: string; accent?: string; accent2?: string; size?: number }) {
-  return url
-    ? <img className="avatar" src={url} alt="" width={size} height={size} loading="lazy" style={{ width: size, height: size }} />
+/** Avatar rotondo: ritratto se c'è, altrimenti l'iniziale sul colore del PG. Con `level`, la cornice del rango. */
+export function Avatar({ url, name, accent, accent2, size = 44, level }: { url?: string; name: string; accent?: string; accent2?: string; size?: number; level?: number }) {
+  const acc = accent ? accentVars({ accent, accent2 }) : {}
+  const inner = url
+    ? <img className="avatar" src={url} alt="" width={size} height={size} loading="lazy" style={{ width: size, height: size, ...acc }} />
     : <span className="avatar avatar-empty" style={{ width: size, height: size, ...accentVars({ accent, accent2 }), fontSize: size * 0.45 }}>{name.trim().charAt(0).toUpperCase() || '?'}</span>
+  if (!level || rankOf(level) <= 1) return inner
+  const t = rankOf(level)
+  return <span className={`av-wrap rank-${t}`} style={{ width: size, height: size, ...acc }}>{inner}<RankRing tier={t} /></span>
 }
 
 /**

@@ -143,6 +143,13 @@ function DualityOverlay({ roll, onClose, ownRoll = true }: OverlayProps) {
       <div className="fx fx-rays" />
       <div className="fx fx-smoke"><i /><i /><i /><i /></div>
       <div className="fx fx-flash" />
+      <div className="fx fx-edge" />
+      {roll.outcome === 'crit' && (
+        <div className="fx fx-burst">
+          <i className="fx-ring" /><i className="fx-ring r2" />
+          {Array.from({ length: 28 }, (_, i) => <span key={i} style={{ ['--a' as any]: `${(i * 360) / 28 + (i % 3) * 4}deg`, ['--d' as any]: `${28 + (i % 4) * 9}vmin`, animationDelay: `${0.62 + (i % 5) * 0.03}s` }} />)}
+        </div>
+      )}
       <div className="fx fx-sparks">
         {sparks.map(s => (
           <span key={s.k} style={{ left: `${s.left}%`, animationDelay: `${s.delay}s`, animationDuration: `${s.dur}s`, width: s.size, height: s.size, ['--drift' as any]: `${s.drift}px` }} />

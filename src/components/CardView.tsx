@@ -1,3 +1,4 @@
+import { DomainSigil } from './DomainSigil'
 import type { ReactNode } from 'react'
 import type { DomainCard } from '../data'
 import { cardName, cardText, DOMAIN_COLOR, domainName, IT } from '../data'
@@ -12,11 +13,12 @@ export function DomainCardView({ card, selected, onClick, action, dim }: {
       aria-pressed={onClick ? !!selected : undefined}>
       <header className="dcard-head">
         <span className="dcard-level" title="Livello">{card.level}</span>
-        <span className="dcard-meta">{domainName(card.domain)}, {IT.cardType[card.type]}</span>
+        <span className="dcard-meta"><DomainSigil domain={card.domain} className="dcard-sig" size={14} /> {domainName(card.domain)}, {IT.cardType[card.type]}</span>
         <span className="dcard-recall" title="Costo di richiamo (Stress)">⚡{card.recall}</span>
       </header>
       <h4 className="dcard-name">{cardName(card)}</h4>
       <div className="dcard-text">{cardText(card).split('\n').map((p, i) => <p key={i}>{p}</p>)}</div>
+      <DomainSigil domain={card.domain} className="dcard-mark" />
       {action && <div className="dcard-action">{action}</div>}
     </Tag>
   )

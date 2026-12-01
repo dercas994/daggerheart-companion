@@ -182,7 +182,7 @@ function SoloSheets({ soloId, game }: { soloId?: string; game: WsGame }) {
         {chars?.map((c, i) => (
           <a key={c.id} className={`slot filled ${c.data.portrait_url ? 'cover' : ''}`} href={`#/pg/${c.id}`}
             style={{ ['--i' as string]: i, ...accentVars(c.data), ...(c.data.portrait_url ? { ['--cover' as string]: `url("${c.data.portrait_url}")` } : {}) }}>
-            {!c.data.portrait_url && <Avatar name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={52} />}
+            {!c.data.portrait_url && <Avatar name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={52} level={c.level} />}
             <b>{c.name}</b>
             <small>{game === 'wildsea' ? ((c.data as { ruolo?: string }).ruolo || 'Navigaselva') : `${className(c.data.class_id)}, liv. ${c.level}`}</small>
           </a>

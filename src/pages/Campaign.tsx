@@ -1,3 +1,4 @@
+import { CAMPAIGN_THEMES, useCampaignTheme } from '../lib/campaignTheme'
 import { useEffect, useState } from 'react'
 import { useApp } from '../App'
 import { useCampaignLive } from '../lib/live'
@@ -14,7 +15,7 @@ import { Chronicle } from '../components/Chronicle'
 import { Gallery } from '../components/Gallery'
 import { MiniPlayer, Music, usePlayer } from '../components/Music'
 import { DiceSheet } from '../components/DiceSheet'
-import { FearAura, HopeAura } from '../components/FearAura'
+import { FearAura, HopeAura, FearAmbience } from '../components/FearAura'
 import { TagTeamFlow } from '../components/TagTeam'
 import { Countdowns } from '../components/Countdowns'
 import { EncounterTab } from '../components/Encounter'
@@ -41,6 +42,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   const { campaign, characters, members, rolls } = live
   const isGm = campaign?.gm_id === user.id
   const [settings, setSettings] = useState(false)
+  useCampaignTheme(campaign?.theme)
   // quando il Tiro Combinato si risolve parte la sua scena: chiudo i dadi dei singoli tiri
   useEffect(() => {
     if (live.tag?.status === 'resolved') setWatching(w => (w && w.group_id === live.tag!.id ? null : w))
@@ -115,7 +117,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               <div className="mine-list">
                 {mine.map(c => (
                   <a key={c.id} className="mine-item" href={`#/pg/${c.id}`} style={accentVars(c.data)}>
-                    <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={40} />
+                    <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={40} level={c.level} />
                     <span className="mine-name">{c.name}</span>
                     <span className="mine-go">Apri la scheda</span>
                   </a>
@@ -144,6 +146,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
         )}
       </main>
 
+      <FearAmbience fear={campaign.fear} />
       <FearAura fear={campaign.fear} enabled />
       <HopeAura hope={mine.length === 1 ? mine[0].hope : undefined} enabled={!isGm && mine.length === 1} name={mine[0]?.name} />
       <TagTeamFlow tag={live.tag} characters={characters} rolls={rolls} isGm={isGm} onRollAdded={live.addRoll} />
@@ -161,7 +164,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
       }} />}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id}
         name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
-        logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
+        logo={campaign.logo_url} theme={campaign.theme ?? ''} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
     </>
   )
 }
@@ -183,8 +186,8 @@ export function InviteCode({ code, game }: { code: string; game?: string }) {
   )
 }
 
-export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh', archived }: {
-  archived?: string | null; home?: string; open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: string[]
+export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh', archived, theme }: {
+  theme?: string; archived?: string | null; home?: string; open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: string[]
   logo?: string | null; patchCampaign: (p: Partial<Campaign>) => Promise<void>
 }) {
   const { be } = useApp()
@@ -198,6 +201,17 @@ export function CampaignSettings({ open, onClose, campaignId, name, description,
       <label className="field"><span>Premessa</span><textarea rows={3} value={d} onChange={e => setD(e.target.value)} /></label>
       <button className="btn btn-primary" disabled={save.busy} onClick={async () => { await save.run(() => be.updateCampaign(campaignId, { name: n.trim(), description: d.trim() })); onClose() }}>Salva</button>
       <LogoPicker campaignId={campaignId} name={n || name} logo={logo} patchCampaign={patchCampaign} />
+      {theme !== undefined && <>
+        <p className="field-title">Atmosfera</p>
+        <p className="hint">Cambia sfondo e dettagli delle pagine di questa campagna, per tutti.</p>
+        <div className="theme-pick">
+          {CAMPAIGN_THEMES.map(t => (
+            <button key={t.id} type="button" className={`theme-sw ct-${t.id || 'classica'} ${theme === t.id ? 'sel' : ''}`} aria-pressed={theme === t.id} onClick={() => patchCampaign({ theme: t.id })}>
+              <span className="theme-prev" aria-hidden="true" /><b>{t.name}</b><small>{t.hint}</small>
+            </button>
+          ))}
+        </div>
+      </>}
       <p className="field-title">Giocatori ({members.length})</p>
       <p>{members.join(', ') || 'Nessuno ancora'}</p>
       <hr />

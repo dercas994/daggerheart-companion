@@ -1,3 +1,5 @@
+import { useCampaignTheme } from '../lib/campaignTheme'
+import { LevelUpFx, RankBadge, RankCorners, rankOf } from '../components/Rank'
 import { accentVars } from '../components/Portrait'
 import { useEffect, useState, useRef, useLayoutEffect } from 'react'
 import { useApp } from '../App'
@@ -16,7 +18,7 @@ import type { DiceRequest } from '../lib/types'
 import { GroupMoves } from '../components/GroupMoves'
 import { TagTeamFlow } from '../components/TagTeam'
 import { Countdowns } from '../components/Countdowns'
-import { FearAura, HopeAura } from '../components/FearAura'
+import { FearAmbience, FearAura, HopeAura } from '../components/FearAura'
 import { Campfire, DeathCrack, LongRestSky, StressOverflow, useRise } from '../components/Effects'
 import { CardFlowDock, ModeSheet, ScaleSheet, type CardFlow } from '../components/CardPlay'
 import { cannotUse, cardPatch, diceSpec, sourceValue, unstoppable, UNSTOPPABLE, type CardAction } from '../lib/cardEffects'
@@ -64,6 +66,7 @@ export function CharacterPage({ id }: { id: string }) {
   })
   const c = live.characters.find(x => x.id === id)
   const levelTick = useRise(c?.level)
+  useCampaignTheme(live.campaign?.solo ? '' : live.campaign?.theme)
   // le crepe partono dall'ultimo cuore segnato
   const vitalsRef = useRef<HTMLElement>(null)
   const [crackAt, setCrackAt] = useState({ x: 14, y: 30 })
@@ -303,10 +306,12 @@ export function CharacterPage({ id }: { id: string }) {
       <TopBar title={solo ? 'Scheda personale' : live.campaign.name} back={solo ? '#/dh' : `#/c/${live.campaign.id}`}
         right={canEdit && <button className="btn btn-ghost small" onClick={() => setSheet('edit')}>Modifica</button>} />
 
+      <LevelUpFx level={c.level} name={c.name} />
       <header className="char-hero">
         {portrait && (
           <div className={`portrait-frame ${levelTick ? 'leveled' : ''}`} key={`f${levelTick}`}>
             <img className={`char-portrait ${ownPortrait ? 'own' : ''}`} src={portrait} alt={ownPortrait ? `Ritratto di ${c.name}` : ''} />
+            {ownPortrait && <RankCorners tier={rankOf(c.level)} />}
             {levelTick > 0 && (
               <svg className="lv-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 <rect x="0.6" y="0.6" width="98.8" height="98.8" rx="4" ry="4" pathLength={1} vectorEffect="non-scaling-stroke" />
@@ -318,7 +323,7 @@ export function CharacterPage({ id }: { id: string }) {
         {!ownPortrait && canEdit && <button className="btn btn-ghost small hero-add-portrait" onClick={() => setSheet('edit')}>Aggiungi il ritratto del personaggio</button>}
         <h1 className="char-name">{c.name}</h1>
         <p className="char-line">
-          {className(c.data.class_id)}{sub ? `, ${sub.name}` : ''}, livello {c.level}
+          {className(c.data.class_id)}{sub ? `, ${sub.name}` : ''}, livello {c.level} <RankBadge level={c.level} />
           {c.data.pronouns && <span className="pron"> ({c.data.pronouns})</span>}
         </p>
         <p className="char-line dim">{[anc, getCommunity(c.data.community_id)?.name].filter(Boolean).join(', ')}</p>
@@ -403,6 +408,7 @@ export function CharacterPage({ id }: { id: string }) {
       {cardFlow && !rollOpen && !diceOpen && <CardFlowDock flow={cardFlow} c={c} onDamage={cardDamage} onDice={cardDice} onVault={() => cardToVault(cardFlow.card.id)} onClose={() => setCardFlow(null)} />}
       <ModeSheet ask={modeAsk} c={c} onPick={m => modeAsk && runCard(modeAsk.card, modeAsk.action, modeAsk.n, m)} onClose={() => setModeAsk(null)} />
       <ScaleSheet key={scaleAsk ? scaleAsk.card.id + scaleAsk.action.id : 'none'} ask={scaleAsk} c={c} onPick={n => scaleAsk && runCard(scaleAsk.card, scaleAsk.action, n)} onClose={() => setScaleAsk(null)} />
+      {!solo && <FearAmbience fear={live.campaign.fear} />}
       <FearAura fear={live.campaign.fear} enabled={!solo} />
       <HopeAura hope={c.hope} enabled={c.owner_id === user.id} wait={!!overlay} />
       <TagTeamFlow tag={live.tag} characters={live.characters} rolls={live.rolls} isGm={live.campaign.gm_id === user.id} onRollAdded={live.addRoll} />

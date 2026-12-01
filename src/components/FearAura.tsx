@@ -90,3 +90,18 @@ export function HopeAura({ hope, enabled, wait = false, name }: { hope: number |
     </div>
   )
 }
+
+/**
+ * Tensione al tavolo: più Paura ha il master, più i bordi dello schermo si
+ * scuriscono e "respirano". Sotto le 4 Paure non si vede nulla.
+ */
+export function FearAmbience({ fear }: { fear: number }) {
+  const f = Math.max(0, Math.min(1, (fear - 3) / 9))
+  if (f <= 0) return null
+  return (
+    <div className="fear-ambience" aria-hidden="true"
+      style={{ ['--fa' as any]: f.toFixed(2), ['--fa-dur' as any]: `${(7 - 3.5 * f).toFixed(1)}s` }}>
+      <i />
+    </div>
+  )
+}

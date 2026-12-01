@@ -18,7 +18,7 @@ export function PartyCard({ c, owner, editable, onPatch, isMe, compact }: {
   return (
     <article className={`party-card ${down ? 'down' : ''} ${critical ? 'critical' : ''} ${c.stress_max > 0 && c.stress_marked >= c.stress_max ? 'stress-full' : ''} ${isMe ? 'me' : ''}`} title={critical ? `${c.name} è gravemente ferito` : undefined} style={accentVars(c.data)}>
       <header>
-        <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={46} />
+        <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={46} level={c.level} />
         <div>
           <a href={`#/pg/${c.id}`} className="party-name">{c.name}</a>
           <span className="party-sub">{className(c.data.class_id)}{sub ? `, ${sub.name}` : ''}, liv. {c.level}{owner ? ` (${owner})` : ''}</span>
