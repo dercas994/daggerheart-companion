@@ -383,6 +383,9 @@ export interface Backend {
   rollPool(campaignId: string, characterId: string | null, req: { label: string; dice: number; cut: number; type: string }): Promise<Roll>
   getShip(campaignId: string): Promise<Record<string, unknown> | null>
   saveShip(campaignId: string, data: Record<string, unknown>): Promise<void>
+  /** Strumenti della Lucciola (solo master). */
+  getWsGm(campaignId: string): Promise<Record<string, unknown> | null>
+  saveWsGm(campaignId: string, data: Record<string, unknown>): Promise<void>
   /** Testi dei manuali (privati): per gioco e tipo. */
   listGameContent(game: string, kind?: string): Promise<{ kind: string; id: string; data: any }[]>
   listEncounters(campaignId: string): Promise<Encounter[]>

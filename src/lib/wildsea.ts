@@ -250,8 +250,10 @@ export interface WsShip {
   name?: string
   ratings: Record<string, Box[]>
   design: Record<string, string>
-  modules: { id: string; kind: string; name: string; details: string }[]
-  crew: { id: string; name: string; kind: CrewKind; details: string; track: Box[] }[]
+  /** Scelte del cantiere: design (taglia, profilo, scafo, mordente, motore) con costo e bonus ai tracciati */
+  parts: ShipPick[]
+  modules: { id: string; kind: string; name: string; details: string; cost?: number; bonus?: Record<string, number> }[]
+  crew: { id: string; name: string; kind: CrewKind; details: string; track: Box[]; cost?: number; bonus?: Record<string, number> }[]
   cargo: { id: string; name: string; details: string }[]
   conditions: string
   reputation: { id: string; name: string; value: number }[]
@@ -259,14 +261,28 @@ export interface WsShip {
   notes: string
 }
 
+export interface ShipPick { id: string; cat: string; name: string; details: string; cost: number; bonus: Record<string, number> }
+
+/** Fondi spesi: somma dei costi di design, moduli e ciurma. */
+export const spentFunds = (s: WsShip) => [...s.parts, ...s.modules, ...s.crew].reduce((n, x) => n + (x.cost ?? 0), 0)
+
+/** Applica (+1) o toglie (-1) i bonus ai tracciati base: ogni tracciato ha almeno 1 casella. */
+export function applyBonus(ratings: Record<string, Box[]>, bonus: Record<string, number> | undefined, sign: 1 | -1) {
+  if (!bonus) return ratings
+  const out = { ...ratings }
+  for (const [k, v] of Object.entries(bonus)) if (out[k]) out[k] = sizeTrack(out[k], Math.max(1, Math.min(8, out[k].length + sign * v)))
+  return out
+}
+
 export function shipOf(d: Partial<WsShip> | null | undefined): WsShip {
   const x = d ?? {}
   const ratings: Record<string, Box[]> = {}
-  for (const r of RATINGS) ratings[r.id] = x.ratings?.[r.id] ?? [0, 0, 0]
+  for (const r of RATINGS) ratings[r.id] = x.ratings?.[r.id] ?? [0]
   return {
     ...x,
     ratings,
     design: x.design ?? {},
+    parts: x.parts ?? [],
     modules: x.modules ?? [],
     crew: x.crew ?? [],
     cargo: x.cargo ?? [],

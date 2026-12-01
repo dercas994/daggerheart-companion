@@ -10,6 +10,8 @@ import {
   type AspectKind, type ResKind, type WsSheet,
 } from '../lib/wildsea'
 import { Ranks } from '../components/ws/Track'
+import { bgByName, useWsContent, type Background } from '../lib/wsContent'
+import { AspectCatalog } from '../components/ws/AspectCatalog'
 
 const STEPS = ['Chi sei', 'Specializzazioni', 'Abilità e lingue', 'Aspetti', 'Risorse', 'Motivazioni', 'Ritratto']
 const START = {
@@ -34,10 +36,13 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
   const [d, setD] = useState<WsSheet>(() => ({ ...blankSheet(), start: 'novellino', aspects: [] }))
   const [portrait, setPortrait] = useState<{ blob: Blob; url: string } | null>(null)
   const save = useAsync()
+  const content = useWsContent(be)
   useEffect(() => { be.getCampaign(campaignId).then(setCampaign).catch(() => {}) }, [be, campaignId])
   useEffect(() => { document.querySelector('.steps li.cur')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }, [step])
 
   const set = (p: Partial<WsSheet>) => setD(x => ({ ...x, ...p }))
+  const bgs = [d.stirpe, d.origine, d.ruolo].map(n => bgByName(content, n)).filter(Boolean) as Background[]
+  const from = (has: (b: Background) => boolean) => bgs.filter(has).map(b => b.name)
   const rules = START[d.start ?? 'novellino']
   const spent = [...Object.values(d.skills), ...Object.values(d.langs)].reduce((a, b) => a + b, 0)
   const resCount = Object.values(d.res).reduce((n, l) => n + l.length, 0)
@@ -106,9 +111,10 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
                   </button>
                 ))}
               </div>
-              <PickRow title="Stirpe" options={STIRPI} value={d.stirpe} onChange={v => set({ stirpe: v })} />
-              <PickRow title="Origine" options={ORIGINI} value={d.origine} onChange={v => set({ origine: v })} />
-              <PickRow title="Ruolo" options={RUOLI} value={d.ruolo} onChange={v => set({ ruolo: v })} />
+              <PickRow title="Stirpe" options={STIRPI} value={d.stirpe} onChange={v => set({ stirpe: v })} bg={bgByName(content, d.stirpe)} />
+              <PickRow title="Origine" options={ORIGINI} value={d.origine} onChange={v => set({ origine: v })} bg={bgByName(content, d.origine)} />
+              <PickRow title="Ruolo" options={RUOLI} value={d.ruolo} onChange={v => set({ ruolo: v })} bg={bgByName(content, d.ruolo)} />
+              {bgs.length > 0 && <p className="hint">Nei prossimi passaggi trovi evidenziato quello che il manuale suggerisce per {bgs.map(b => b.name).join(', ')} (creazione rapida: una specializzazione, cinque gradi, due aspetti e due risorse da ognuno).</p>}
             </>
           )}
 
@@ -122,6 +128,7 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
                     <button key={e.id} type="button" className={`ws-edge ${on ? 'on' : ''}`} aria-pressed={on} disabled={!on && d.edges.length >= 3}
                       onClick={() => set({ edges: on ? d.edges.filter(x => x !== e.id) : [...d.edges, e.id] })}>
                       <b>{e.name}</b><small>{e.hint}</small>
+                      <SuggestTag names={from(b => b.quick.edges.includes(e.id))} />
                     </button>
                   )
                 })}
@@ -138,7 +145,7 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
                   const n = d.skills[x.id] ?? 0
                   return (
                     <li key={x.id} className={n ? 'has' : ''}>
-                      <span className="ws-skill"><b>{x.name}</b><small>{x.hint}</small></span>
+                      <span className="ws-skill"><b>{x.name}</b><small>{x.hint}</small><SuggestTag names={from(b => b.quick.skills.includes(x.id))} /></span>
                       <Ranks label={x.name} value={n} max={rules.maxRank} onChange={v => { if (spent - n + v <= rules.ranks) set({ skills: { ...d.skills, [x.id]: v } }) }} />
                     </li>
                   )
@@ -150,7 +157,7 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
                   const n = d.langs[x.id] ?? 0
                   return (
                     <li key={x.id} className={n ? 'has' : ''}>
-                      <span className="ws-skill"><b>{x.name}</b><small>{n ? LANG_LEVEL[n] : x.hint}</small></span>
+                      <span className="ws-skill"><b>{x.name}</b><small>{n ? LANG_LEVEL[n] : x.hint}</small><SuggestTag names={from(b => b.quick.langs.includes(x.id))} /></span>
                       <Ranks label={x.name} value={n} max={rules.maxRank} onChange={v => { if (spent - n + v <= rules.ranks) set({ langs: { ...d.langs, [x.id]: v } }) }} />
                     </li>
                   )
@@ -184,7 +191,11 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
                   </article>
                 ))}
               </div>
-              {d.aspects.length < 7 && <button className="btn btn-ghost" onClick={() => set({ aspects: [...d.aspects, { id: newId(), name: '', kind: 'tratto', track: [0, 0, 0], details: '' }] })}>Aggiungi un aspetto</button>}
+              {d.aspects.length < 7 && <button className="btn btn-ghost" onClick={() => set({ aspects: [...d.aspects, { id: newId(), name: '', kind: 'tratto', track: [0, 0, 0], details: '' }] })}>Scrivi un aspetto tuo</button>}
+              {content && content.bg.length > 0 && (
+                <AspectCatalog content={content} prefer={bgs} taken={d.aspects.map(a => a.name)} full={d.aspects.length >= 7}
+                  onPick={a => set({ aspects: [...d.aspects, { id: newId(), name: a.name, kind: a.kind, track: Array(a.size).fill(0), details: a.text }] })} />
+              )}
             </>
           )}
 
@@ -192,7 +203,7 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
             <>
               <p className="ws-counter"><b>{resCount}</b> di {rules.res}</p>
               <div className="ws-res-grid">
-                {RES_KINDS.map(k => <WizardRes key={k.id} kind={k.id} d={d} set={set} />)}
+                {RES_KINDS.map(k => <WizardRes key={k.id} kind={k.id} d={d} set={set} suggest={[...new Set(bgs.flatMap(b => b.quick.res[k.id] ?? []))]} />)}
               </div>
             </>
           )}
@@ -205,6 +216,8 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
                   <input value={x} maxLength={120} placeholder={['Ritrovare la nave di mia madre', 'Assaggiare la carne di un leviatano', 'Ripagare il debito con i Gau'][i]}
                     onChange={e => set({ drives: d.drives.map((y, j) => (j === i ? e.target.value : y)) })} /></label>
               ))}
+              <Suggestions items={[...new Set(bgs.flatMap(b => b.quick.drives))]} used={d.drives}
+                onPick={x => { const i = d.drives.findIndex(y => !y.trim()); if (i >= 0) set({ drives: d.drives.map((y, j) => (j === i ? x : y)) }) }} />
               <h2>Fardelli</h2>
               {d.mires.map((m, i) => (
                 <label key={i} className="field"><span>Fardello {i + 1}</span>
@@ -212,6 +225,11 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
                     onChange={e => set({ mires: d.mires.map((y, j) => (j === i ? { ...y, text: e.target.value } : y)) })} /></label>
               ))}
             </>
+          )}
+
+          {step === 5 && (
+            <Suggestions items={[...new Set(bgs.flatMap(b => b.quick.mires))]} used={d.mires.map(m => m.text)}
+              onPick={x => { const i = d.mires.findIndex(y => !y.text.trim()); if (i >= 0) set({ mires: d.mires.map((y, j) => (j === i ? { ...y, text: x } : y)) }) }} />
           )}
 
           {step === 6 && (
@@ -237,7 +255,23 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
   )
 }
 
-function PickRow({ title, options, value, onChange }: { title: string; options: string[]; value?: string; onChange: (v: string) => void }) {
+function SuggestTag({ names }: { names: string[] }) {
+  if (!names.length) return null
+  return <span className="ws-sugg-tag">da {names.join(', ')}</span>
+}
+
+function Suggestions({ items, used, onPick }: { items: string[]; used: string[]; onPick: (x: string) => void }) {
+  const left = items.filter(x => !used.includes(x))
+  if (!left.length) return null
+  return (
+    <div className="ws-suggest">
+      <span className="hint">Dal manuale, tocca per usarla:</span>
+      {left.map(x => <button key={x} type="button" className="chip" onClick={() => onPick(x)}>{x}</button>)}
+    </div>
+  )
+}
+
+function PickRow({ title, options, value, onChange, bg }: { title: string; options: string[]; value?: string; onChange: (v: string) => void; bg?: Background }) {
   const custom = !!value && !options.includes(value)
   return (
     <div className="ws-pick">
@@ -245,12 +279,13 @@ function PickRow({ title, options, value, onChange }: { title: string; options: 
       <div className="chip-grid">
         {options.map(o => <button key={o} type="button" className={`chip ${value === o ? 'sel' : ''}`} aria-pressed={value === o} onClick={() => onChange(value === o ? '' : o)}>{o}</button>)}
       </div>
+      {bg && <p className="ws-tagline"><b>{bg.name}</b>: {bg.tagline}</p>}
       <input className="ws-pick-free" value={custom ? value : ''} onChange={e => onChange(e.target.value)} placeholder="Oppure scrivine uno tuo" aria-label={`${title} personalizzata`} />
     </div>
   )
 }
 
-function WizardRes({ kind, d, set }: { kind: ResKind; d: WsSheet; set: (p: Partial<WsSheet>) => void }) {
+function WizardRes({ kind, d, set, suggest }: { kind: ResKind; d: WsSheet; set: (p: Partial<WsSheet>) => void; suggest: string[] }) {
   const meta = RES_KINDS.find(k => k.id === kind)!
   const [v, setV] = useState('')
   const list = d.res[kind]
@@ -258,6 +293,13 @@ function WizardRes({ kind, d, set }: { kind: ResKind; d: WsSheet; set: (p: Parti
     <div className={`ws-res r-${kind}`}>
       <h3>{meta.name}</h3>
       <ul>{list.map(r => <li key={r.id}><span>{r.name}</span><button className="ws-x" aria-label={`Togli ${r.name}`} onClick={() => set({ res: { ...d.res, [kind]: list.filter(x => x.id !== r.id) } })}>×</button></li>)}</ul>
+      {suggest.filter(x => !list.some(r => r.name === x)).length > 0 && (
+        <div className="ws-suggest">
+          {suggest.filter(x => !list.some(r => r.name === x)).map(x => (
+            <button key={x} type="button" className="chip" onClick={() => set({ res: { ...d.res, [kind]: [...list, { id: newId(), name: x }] } })}>+ {x}</button>
+          ))}
+        </div>
+      )}
       <form className="ws-res-add" onSubmit={e => { e.preventDefault(); if (!v.trim()) return; set({ res: { ...d.res, [kind]: [...list, { id: newId(), name: v.trim() }] } }); setV('') }}>
         <input value={v} onChange={e => setV(e.target.value)} placeholder={`Nuovo ${meta.one.toLowerCase()}`} maxLength={60} aria-label={meta.one} />
         <button className="btn btn-ghost small" disabled={!v.trim()}>Aggiungi</button>

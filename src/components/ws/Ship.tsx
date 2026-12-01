@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Backend } from '../../lib/types'
 import {
-  CREW_KIND, DESIGN_PARTS, MODULE_KINDS, newId, RATINGS, ratingDice, shipOf, sizeTrack, type CrewKind, type WsShip,
+  applyBonus, CREW_KIND, DESIGN_PARTS, MODULE_KINDS, newId, RATINGS, ratingDice, shipOf, sizeTrack, spentFunds, type CrewKind, type WsShip,
 } from '../../lib/wildsea'
-import { Spinner, Stepper, useToast } from '../ui'
+import { Sheet, Spinner, Stepper, useToast } from '../ui'
+import { useWsContent, type ShipCat, type ShipPart } from '../../lib/wsContent'
 import { BlurArea, BlurInput } from './bits'
 import { Track } from './Track'
 
@@ -30,8 +31,21 @@ export function ShipTab({ be, campaignId, onRollRating }: { be: Backend; campaig
   const { ship, save } = useShip(be, campaignId)
   const toast = useToast()
   const [edit, setEdit] = useState(false)
+  const [yard, setYard] = useState<ShipCat | null>(null)
+  const content = useWsContent(be)
   if (!ship) return <Spinner />
   const set = (p: Partial<WsShip>) => save(p).catch(e => toast({ text: e.message, tone: 'error' }))
+  function pick(x: ShipPart) {
+    const details = [x.desc, ...x.bullets].filter(Boolean).join(' · ')
+    const ratings = applyBonus(ship!.ratings, x.bonus, 1)
+    if (DESIGN_PARTS.some(p => p.id === x.cat)) set({ parts: [...ship!.parts, { id: newId(), cat: x.cat, name: x.name, details, cost: x.cost, bonus: x.bonus }], ratings })
+    else if (x.cat === 'ufficiale' || x.cat === 'squadra' || x.cat === 'animali') {
+      const n = x.track && /^\d$/.test(x.track) ? +x.track : 3
+      set({ crew: [...ship!.crew, { id: newId(), name: x.name, kind: x.cat as CrewKind, details, track: Array(n).fill(0), cost: x.cost, bonus: x.bonus }], ratings })
+    } else set({ modules: [...ship!.modules, { id: newId(), kind: x.cat, name: x.name, details, cost: x.cost, bonus: x.bonus }], ratings })
+    toast({ text: `${x.name} aggiunto alla nave` })
+    setYard(null)
+  }
 
   return (
     <div className="ws-ship">
@@ -62,14 +76,31 @@ export function ShipTab({ be, campaignId, onRollRating }: { be: Backend; campaig
       </section>
 
       <section>
-        <h2>Design</h2>
-        <div className="two-col">
-          {DESIGN_PARTS.map(p => (
-            <label key={p.id} className="field"><span>{p.name}</span>
-              <BlurInput value={ship.design[p.id] ?? ''} maxLength={80} onCommit={v => set({ design: { ...ship.design, [p.id]: v } })} />
-            </label>
-          ))}
+        <div className="section-head">
+          <h2>Design</h2>
+          <span className={`ws-funds-pill ${spentFunds(ship) > ship.funds.total && ship.funds.total > 0 ? 'over' : ''}`}>Fondi {spentFunds(ship)} di {ship.funds.total || '?'}</span>
         </div>
+        <div className="ws-design">
+          {DESIGN_PARTS.map(p => {
+            const list = ship.parts.filter(x => x.cat === p.id)
+            return (
+              <div key={p.id} className="ws-design-row">
+                <span className="ws-design-k">{p.name}</span>
+                <div className="ws-design-v">
+                  {list.map(x => (
+                    <span key={x.id} className="ws-part" title={x.details}>
+                      <b>{x.name}</b><small>{bonusText(x.bonus)}{x.cost ? ` · ${x.cost} ${x.cost === 1 ? 'fondo' : 'fondi'}` : ''}</small>
+                      <button className="ws-x" aria-label={`Togli ${x.name}`} onClick={() => set({ parts: ship.parts.filter(y => y.id !== x.id), ratings: applyBonus(ship.ratings, x.bonus, -1) })}>×</button>
+                    </span>
+                  ))}
+                  {ship.design[p.id] && !list.length && <span className="ws-part"><b>{ship.design[p.id]}</b></span>}
+                  {(p.id === 'scafo' || !list.length) && <button className="btn-link" onClick={() => setYard(p.id as ShipCat)}>{list.length ? 'Aggiungi' : 'Scegli'}</button>}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <p className="hint">Ogni tracciato base parte da una casella: le scelte del cantiere ne aggiungono. Fondi di partenza: 6 più 3 per ogni giocatore.</p>
       </section>
 
       <section>
@@ -83,10 +114,14 @@ export function ShipTab({ be, campaignId, onRollRating }: { be: Backend; campaig
                 <div key={m.id} className="ws-mod">
                   <BlurInput value={m.name} placeholder="Nome" maxLength={60} aria-label={`${k.name}: nome`} onCommit={v => set({ modules: ship.modules.map(x => (x.id === m.id ? { ...x, name: v } : x)) })} />
                   <BlurInput value={m.details} placeholder="Effetto" maxLength={200} aria-label={`${k.name}: effetto`} onCommit={v => set({ modules: ship.modules.map(x => (x.id === m.id ? { ...x, details: v } : x)) })} />
-                  <button className="ws-x" aria-label={`Togli ${m.name}`} onClick={() => set({ modules: ship.modules.filter(x => x.id !== m.id) })}>×</button>
+                  {m.cost ? <small className="ws-cost">{m.cost}F</small> : null}
+                  <button className="ws-x" aria-label={`Togli ${m.name}`} onClick={() => set({ modules: ship.modules.filter(x => x.id !== m.id), ratings: applyBonus(ship.ratings, m.bonus, -1) })}>×</button>
                 </div>
               ))}
-              <button className="btn-link" onClick={() => set({ modules: [...ship.modules, { id: newId(), kind: k.id, name: '', details: '' }] })}>Aggiungi {k.name.toLowerCase()}</button>
+              <div className="btn-row">
+                {content && <button className="btn-link" onClick={() => setYard(k.id as ShipCat)}>Dal cantiere</button>}
+                <button className="btn-link" onClick={() => set({ modules: [...ship.modules, { id: newId(), kind: k.id, name: '', details: '' }] })}>Scrivi a mano</button>
+              </div>
             </div>
           )
         })}
@@ -109,11 +144,14 @@ export function ShipTab({ be, campaignId, onRollRating }: { be: Backend; campaig
                 {edit && <Stepper value={m.track.length} min={1} max={6} onChange={n => set({ crew: ship.crew.map(x => (x.id === m.id ? { ...x, track: sizeTrack(x.track, n) } : x)) })} />}
               </div>
               <BlurArea rows={2} value={m.details} placeholder="Dettagli" onCommit={v => set({ crew: ship.crew.map(x => (x.id === m.id ? { ...x, details: v } : x)) })} />
-              <button className="btn-link danger" onClick={() => set({ crew: ship.crew.filter(x => x.id !== m.id) })}>Togli dalla ciurma</button>
+              <button className="btn-link danger" onClick={() => set({ crew: ship.crew.filter(x => x.id !== m.id), ratings: applyBonus(ship.ratings, m.bonus, -1) })}>Togli dalla ciurma</button>
             </article>
           ))}
         </div>
-        <button className="btn btn-ghost" onClick={() => set({ crew: [...ship.crew, { id: newId(), name: '', kind: 'ufficiale', details: '', track: [0, 0, 0] }] })}>Aggiungi alla ciurma</button>
+        <div className="btn-row">
+          {content && <button className="btn btn-ghost" onClick={() => setYard('squadra')}>Ingaggia dal manuale</button>}
+          <button className="btn btn-ghost" onClick={() => set({ crew: [...ship.crew, { id: newId(), name: '', kind: 'ufficiale', details: '', track: [0, 0, 0] }] })}>Aggiungi a mano</button>
+        </div>
       </section>
 
       <section>
@@ -132,7 +170,7 @@ export function ShipTab({ be, campaignId, onRollRating }: { be: Backend; campaig
         <div>
           <h2>Fondi</h2>
           <div className="ws-funds">
-            <span>Usati</span><Stepper value={ship.funds.used} min={0} max={99} onChange={n => set({ funds: { ...ship.funds, used: n } })} />
+            <span>Spesi</span><b>{spentFunds(ship)}</b>
             <span>Totali</span><Stepper value={ship.funds.total} min={0} max={99} onChange={n => set({ funds: { ...ship.funds, total: n } })} />
           </div>
         </div>
@@ -149,6 +187,8 @@ export function ShipTab({ be, campaignId, onRollRating }: { be: Backend; campaig
         </div>
       </section>
 
+      {yard && content && <Shipyard parts={content.ship} start={yard} onClose={() => setYard(null)} onPick={pick} />}
+
       <section>
         <h2>Condizioni</h2>
         <BlurArea rows={2} value={ship.conditions} placeholder="Falla a prua, motore che tossisce…" onCommit={v => set({ conditions: v })} />
@@ -156,6 +196,40 @@ export function ShipTab({ be, campaignId, onRollRating }: { be: Backend; campaig
         <BlurArea rows={4} value={ship.notes} placeholder="Rotte, debiti, porti amici" onCommit={v => set({ notes: v })} />
       </section>
     </div>
+  )
+}
+
+const RATING_NAME: Record<string, string> = Object.fromEntries(RATINGS.map(r => [r.id, r.name]))
+export function bonusText(b?: Record<string, number>) {
+  return Object.entries(b ?? {}).map(([k, v]) => `${RATING_NAME[k] ?? k} ${v > 0 ? '+' : ''}${v}`).join(', ')
+}
+
+const YARD: { id: ShipCat; name: string }[] = [
+  { id: 'taglia', name: 'Taglia' }, { id: 'profilo', name: 'Profilo' }, { id: 'scafo', name: 'Scafo' }, { id: 'mordente', name: 'Mordente' }, { id: 'motore', name: 'Motore' },
+  { id: 'funzione', name: 'Funzione' }, { id: 'aggiuntivo', name: 'Aggiuntivi' }, { id: 'cabina', name: 'Cabine' }, { id: 'armamento', name: 'Armamenti' }, { id: 'battistrada', name: 'Battistrada' },
+  { id: 'ufficiale', name: 'Ufficiali' }, { id: 'squadra', name: 'Squadre' }, { id: 'animali', name: 'Animali' },
+]
+
+/** Il cantiere: le parti della nave del manuale, con costo e bonus. */
+function Shipyard({ parts, start, onClose, onPick }: { parts: ShipPart[]; start: ShipCat; onClose: () => void; onPick: (x: ShipPart) => void }) {
+  const [cat, setCat] = useState<ShipCat>(start)
+  const list = parts.filter(p => p.cat === cat)
+  return (
+    <Sheet open onClose={onClose} title="Cantiere" wide>
+      <div className="chip-grid ws-yard-tabs">
+        {YARD.map(y => <button key={y.id} type="button" className={`chip ${cat === y.id ? 'sel' : ''}`} aria-pressed={cat === y.id} onClick={() => setCat(y.id)}>{y.name}</button>)}
+      </div>
+      <div className="ws-cards">
+        {list.map(x => (
+          <article key={x.id} className="ws-card cat">
+            <header className="ws-card-head"><h3>{x.name}</h3><span className="ws-kind">{x.cost} {x.cost === 1 ? 'fondo' : 'fondi'}</span></header>
+            <p className="ws-card-text">{x.desc}</p>
+            {x.bullets.length > 0 && <ul className="ws-bullets">{x.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>}
+            <div className="ws-cat-foot"><small>{bonusText(x.bonus)}</small><button className="btn btn-ghost small" onClick={() => onPick(x)}>Aggiungi</button></div>
+          </article>
+        ))}
+      </div>
+    </Sheet>
   )
 }
 

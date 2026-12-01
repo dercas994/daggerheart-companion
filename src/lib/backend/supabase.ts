@@ -203,6 +203,15 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const { error } = await sb.from('ws_ships').upsert({ campaign_id: campaignId, data: d, updated_at: new Date().toISOString() })
       fail(error)
     },
+    async getWsGm(campaignId) {
+      const { data, error } = await sb.from('ws_gm').select('data').eq('campaign_id', campaignId).maybeSingle()
+      fail(error)
+      return (data?.data as Record<string, unknown>) ?? null
+    },
+    async saveWsGm(campaignId, d) {
+      const { error } = await sb.from('ws_gm').upsert({ campaign_id: campaignId, data: d, updated_at: new Date().toISOString() })
+      fail(error)
+    },
     async listGameContent(game, kind) {
       let q = sb.from('game_content').select('kind, id, data').eq('game', game)
       if (kind) q = q.eq('kind', kind)

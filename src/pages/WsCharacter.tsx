@@ -13,6 +13,8 @@ import { Ranks, Track } from '../components/ws/Track'
 import { BlurArea, BlurInput } from '../components/ws/bits'
 import { PoolRoller, type PoolPreset, type PoolRequest } from '../components/ws/PoolRoller'
 import { D6, WsDiceOverlay, WsRollLog } from '../components/ws/WsDice'
+import { AspectCatalog } from '../components/ws/AspectCatalog'
+import { bgByName, useWsContent, type Background } from '../lib/wsContent'
 
 type Tab = 'scheda' | 'aspetti' | 'bagaglio' | 'tiri'
 const TAB_LABEL: Record<Tab, string> = { scheda: 'Scheda', aspetti: 'Aspetti', bagaglio: 'Bagaglio', tiri: 'Tiri' }
@@ -27,9 +29,11 @@ export function WsCharacterPage({ id }: { id: string }) {
   const [roller, setRoller] = useState<PoolPreset | null | false>(false)
   const [overlay, setOverlay] = useState<Roll | null>(null)
   const [editing, setEditing] = useState(false)
+  const [catalog, setCatalog] = useState(false)
   const rolling = useAsync()
 
   useEffect(() => { be.getCharacter(id).then(c => setCampaignId(c.campaign_id)).catch(e => setLoadErr(e.message)) }, [be, id])
+  const content = useWsContent(be)
   const live = useCampaignLive(be, campaignId, user.id, r => { if (r.kind === 'pool') toast({ text: poolText(r), tone: 'info' }) })
   const c = live.characters.find(x => x.id === id)
 
@@ -147,7 +151,12 @@ export function WsCharacterPage({ id }: { id: string }) {
                     onDelete={() => patchData({ aspects: s.aspects.filter(x => x.id !== a.id) })} />
                 ))}
               </div>
-              {canEdit && <button className="btn btn-ghost" onClick={() => patchData({ aspects: [...s.aspects, { id: newId(), name: '', kind: 'tratto', track: [0, 0, 0], details: '' }] })}>Aggiungi un aspetto</button>}
+              {canEdit && (
+                <div className="btn-row">
+                  {content && content.bg.length > 0 && <button className="btn btn-ghost" onClick={() => setCatalog(true)}>Aggiungi dal manuale</button>}
+                  <button className="btn btn-ghost" onClick={() => patchData({ aspects: [...s.aspects, { id: newId(), name: '', kind: 'tratto', track: [0, 0, 0], details: '' }] })}>Scrivi un aspetto tuo</button>
+                </div>
+              )}
             </section>
             <section>
               <h2>Tracciati temporanei</h2>
@@ -183,6 +192,13 @@ export function WsCharacterPage({ id }: { id: string }) {
 
       <PoolRoller open={roller !== false} onClose={() => setRoller(false)} sheet={s} preset={roller || null} onRoll={roll} busy={rolling.busy} />
       {overlay && <WsDiceOverlay roll={overlay} onClose={() => setOverlay(null)} />}
+      {catalog && content && (
+        <Sheet open onClose={() => setCatalog(false)} title="Aspetti dal manuale" wide>
+          <AspectCatalog content={content} prefer={[s.stirpe, s.origine, s.ruolo].map(n => bgByName(content, n)).filter(Boolean) as Background[]}
+            taken={s.aspects.map(a => a.name)}
+            onPick={a => { patchData({ aspects: [...s.aspects, { id: newId(), name: a.name, kind: a.kind, track: Array(a.size).fill(0), details: a.text }] }); setCatalog(false) }} />
+        </Sheet>
+      )}
       {editing && <WsEditSheet c={c} s={s} onClose={() => setEditing(false)} patch={patch}
         onDelete={async () => { await be.deleteCharacter(c.id); location.hash = back }} />}
     </div>
