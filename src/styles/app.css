@@ -2211,20 +2211,41 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .ho-img img { max-width: 100%; max-height: 220px; border-radius: var(--r-s); }
 .ho-view img { display: block; max-width: 100%; margin: 0 auto 0.8rem; border-radius: var(--r-s); }
 .ho-view p, .ho-arrive p { font-family: var(--f-serif); font-size: 1.08rem; line-height: 1.6; }
-/* l'arrivo a sorpresa: un foglio che si apre al centro dello schermo */
-.ho-arrive-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 1rem; background: radial-gradient(circle at 50% 40%, rgba(233, 185, 73, 0.18), rgba(8, 6, 14, 0.82) 60%); animation: ho-fade 0.35s ease-out both; }
-.ho-arrive { width: min(34rem, 100%); max-height: calc(100dvh - 2rem); overflow: auto; display: grid; gap: 0.5rem; padding: 1.4rem 1.4rem 1.2rem; border-radius: 14px; color: #2A2016;
-  background: linear-gradient(180deg, #F4EAD2, #E8D8B3); box-shadow: 0 20px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(120, 90, 40, .35), inset 0 0 40px rgba(150, 110, 50, .25);
-  transform-origin: 50% 0; animation: ho-unfold 0.6s cubic-bezier(.2, .9, .3, 1.15) both; }
-.ho-arrive h2 { margin: 0; font-family: var(--f-display); color: #2A2016; font-size: 1.6rem; }
-.ho-arrive .ho-kicker { font-size: 0.82rem; color: #8A5A1C; }
-.ho-arrive .ho-aud { color: #7A5A2E; }
-.ho-arrive img { width: 100%; max-height: 50vh; object-fit: contain; border-radius: 8px; background: rgba(0,0,0,.06); cursor: zoom-in; }
-.ho-arrive img.zoom { max-height: none; cursor: zoom-out; }
-.ho-arrive .btn-ghost { color: #4A3620; border-color: rgba(74, 54, 32, .35); }
+/* l'arrivo a sorpresa: una piccola pergamena arrotolata si srotola, si avvicina e
+   l'inchiostro compare riga per riga. Un tocco salta l'animazione. */
+.ho-arrive-backdrop { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 1rem; background: radial-gradient(circle at 50% 45%, rgba(233, 185, 73, 0.16), rgba(8, 6, 14, 0.85) 62%); animation: ho-fade 0.4s ease-out both; }
+.scroll { width: min(32rem, calc(100vw - 3.5rem)); display: grid; grid-template-rows: auto auto auto; transform-origin: 50% 50%; animation: scroll-zoom 2.3s cubic-bezier(.45, 0, .2, 1) both; filter: drop-shadow(0 18px 40px rgba(0,0,0,.55)); }
+.scroll-roll { position: relative; z-index: 1; height: 22px; margin: 0 -10px; border-radius: 11px;
+  background: linear-gradient(180deg, #A9773F 0%, #7A4E24 45%, #5B3818 70%, #8A5A2B 100%); box-shadow: inset 0 2px 2px rgba(255, 220, 160, .35), inset 0 -2px 3px rgba(0,0,0,.35); }
+.scroll-roll::before, .scroll-roll::after { content: ''; position: absolute; top: -4px; width: 16px; height: 30px; border-radius: 8px; background: radial-gradient(circle at 40% 35%, #F1CF7A, #B58A2E 55%, #6E4E14); }
+.scroll-roll::before { left: -12px; } .scroll-roll::after { right: -12px; }
+.scroll-paper { display: grid; grid-template-rows: 0fr; margin: -6px 0; animation: scroll-open 1.05s cubic-bezier(.3, .1, .2, 1) 0.5s both;
+  background: linear-gradient(90deg, rgba(120, 80, 30, .25), transparent 6%, transparent 94%, rgba(120, 80, 30, .25)), linear-gradient(180deg, #F4EAD2, #EAD9B2 50%, #E5D1A5);
+  box-shadow: inset 0 10px 14px -10px rgba(90, 60, 20, .5), inset 0 -10px 14px -10px rgba(90, 60, 20, .5); }
+.scroll-inner { min-height: 0; overflow: hidden; }
+.scroll-paper > .scroll-inner { display: grid; gap: 0.5rem; padding: 1.4rem 1.6rem 1.2rem; max-height: calc(100dvh - 7rem); overflow-y: auto; color: #2A2016; }
+.scroll h2 { margin: 0; font-family: var(--f-display); color: #2A2016; font-size: 1.6rem; }
+.scroll .ho-kicker { font-size: 0.82rem; color: #8A5A1C; }
+.scroll .ho-aud { color: #7A5A2E; }
+.scroll img { width: 100%; max-height: 46vh; object-fit: contain; border-radius: 6px; background: rgba(0,0,0,.06); cursor: zoom-in; }
+.scroll img.zoom { max-height: none; cursor: zoom-out; }
+.scroll-text p { margin: 0 0 0.35rem; font-family: var(--f-serif); font-size: 1.1rem; line-height: 1.6; }
+.scroll .btn-ghost { color: #4A3620; border-color: rgba(74, 54, 32, .35); }
+.scroll .btn-row { margin-top: 0.4rem; }
+/* l'inchiostro: ogni riga affiora dalla carta */
+.scroll .ink { animation: ink-in 0.7s ease-out var(--d, 2.3s) both; }
+@keyframes ink-in { from { opacity: 0; filter: blur(3px); transform: translateY(3px); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes scroll-open { to { grid-template-rows: 1fr; } }
+@keyframes scroll-zoom {
+  0% { opacity: 0; transform: translateY(40px) scale(.22) rotate(-6deg); }
+  16% { opacity: 1; transform: translateY(0) scale(.36) rotate(0); }
+  66% { transform: scale(.36); }
+  100% { transform: scale(1); }
+}
 @keyframes ho-fade { from { opacity: 0; } }
-@keyframes ho-unfold { 0% { opacity: 0; transform: perspective(900px) rotateX(-70deg) translateY(-20px); } 100% { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ho-arrive, .ho-arrive-backdrop { animation: none; } }
+/* tocco per saltare, o movimento ridotto: tutto subito */
+.ho-arrive-backdrop.skip .scroll, .ho-arrive-backdrop.skip .scroll-paper, .ho-arrive-backdrop.skip .ink { animation-duration: 0s !important; animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) { .ho-arrive-backdrop, .scroll, .scroll-paper, .scroll .ink { animation-duration: 0s !important; animation-delay: 0s !important; } }
 
 /* ---------- riflettore ---------- */
 .spotlight { padding: 0.8rem 0.9rem 0.7rem; }

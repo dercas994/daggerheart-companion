@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import type { Handout, Member } from '../lib/types'
 import { useLiveList } from '../lib/liveList'
@@ -168,22 +168,34 @@ export function HandoutInbox({ campaignId, members, onOpenAll }: { campaignId: s
   const [seen, setSeen] = useState(() => loadSeen(user.id))
   const fresh = useMemo(() => list.items.filter(h => h.sent_at && !seen.has(h.id)).sort((a, b) => a.sent_at!.localeCompare(b.sent_at!)), [list.items, seen])
   const [zoom, setZoom] = useState(false)
+  // un tocco salta l'animazione e mostra subito tutto
+  const [skip, setSkip] = useState(false)
   const h = fresh[0]
-  useEffect(() => setZoom(false), [h?.id])
+  useEffect(() => { setZoom(false); setSkip(false) }, [h?.id])
   if (!h) return null
   const done = () => { const s = new Set(seen); s.add(h.id); saveSeen(user.id, s); setSeen(s) }
+  const lines = h.body ? h.body.split('\n') : []
+  // l'inchiostro compare riga per riga, dopo che la pergamena si è aperta e avvicinata
+  const ink = (i: number) => ({ '--d': `${2.35 + Math.min(i, 14) * 0.22}s` }) as CSSProperties
+  const endAt = 2.35 + Math.min(lines.length + 1, 15) * 0.22
   return createPortal(
-    <div className="ho-arrive-backdrop">
-      <div className="ho-arrive" role="dialog" aria-modal="true" aria-label={h.title || 'Materiale dal master'}>
-        <span className="ho-kicker">{h.revealed ? 'Ora lo vede tutto il tavolo' : 'Il master ti ha mandato qualcosa'}{fresh.length > 1 ? ` · 1 di ${fresh.length}` : ''}</span>
-        <h2>{h.title || 'Senza titolo'}</h2>
-        <span className="ho-aud">{audience(h, members, user.id)}</span>
-        {h.image_url && <img className={zoom ? 'zoom' : ''} src={h.image_url} alt="" onClick={() => setZoom(z => !z)} />}
-        {h.body && <p className="pre">{h.body}</p>}
-        <div className="btn-row">
-          <button className="btn btn-primary" onClick={done} autoFocus>{fresh.length > 1 ? 'Avanti' : 'Tienilo'}</button>
-          <button className="btn btn-ghost" onClick={() => { done(); onOpenAll() }}>Vai ai materiali</button>
+    <div className={`ho-arrive-backdrop ${skip ? 'skip' : ''}`} onClick={() => setSkip(true)}>
+      <div className="scroll" role="dialog" aria-modal="true" aria-label={h.title || 'Materiale dal master'}>
+        <div className="scroll-roll top" aria-hidden="true" />
+        <div className="scroll-paper">
+          <div className="scroll-inner">
+            <span className="ho-kicker ink" style={ink(-1)}>{h.revealed ? 'Ora lo vede tutto il tavolo' : 'Il master ti ha mandato qualcosa'}{fresh.length > 1 ? ` · 1 di ${fresh.length}` : ''}</span>
+            <h2 className="ink" style={ink(0)}>{h.title || 'Senza titolo'}</h2>
+            <span className="ho-aud ink" style={ink(0)}>{audience(h, members, user.id)}</span>
+            {h.image_url && <img className={`ink ${zoom ? 'zoom' : ''}`} style={ink(1)} src={h.image_url} alt="" onClick={e => { e.stopPropagation(); setZoom(z => !z) }} />}
+            {lines.length > 0 && <div className="scroll-text">{lines.map((l, i) => <p key={i} className="ink" style={ink(i + 1)}>{l || '\u00a0'}</p>)}</div>}
+            <div className="btn-row ink" style={{ '--d': `${endAt}s` } as CSSProperties} onClick={e => e.stopPropagation()}>
+              <button className="btn btn-primary" onClick={done} autoFocus>{fresh.length > 1 ? 'Avanti' : 'Tienilo'}</button>
+              <button className="btn btn-ghost" onClick={() => { done(); onOpenAll() }}>Vai ai materiali</button>
+            </div>
+          </div>
         </div>
+        <div className="scroll-roll bottom" aria-hidden="true" />
       </div>
     </div>,
     document.body,
