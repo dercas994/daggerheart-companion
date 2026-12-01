@@ -1,13 +1,13 @@
 {
   "appId": "it.itdot.daggerheart",
-  "appName": "Daggerheart Companion",
+  "appName": "GdR Companion",
   "webDir": "dist",
   "server": {
-    "url": "https://dercas994.github.io/daggerheart-companion/",
+    "url": "https://dercas994.github.io/gdr-companion/",
     "androidScheme": "https",
     "cleartext": false
   },
   "android": {
-    "backgroundColor": "#16111F"
+    "backgroundColor": "#14162A"
   }
 }

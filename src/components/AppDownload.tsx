@@ -1,5 +1,5 @@
 // Link all'APK pubblicato dalla GitHub Action "APK Android" (release apk-latest).
-export const APK_URL = 'https://github.com/dercas994/daggerheart-companion/releases/download/apk-latest/daggerheart-companion.apk'
+export const APK_URL = 'https://github.com/dercas994/gdr-companion/releases/download/apk-latest/gdr-companion.apk'
 
 const insideApp = () => typeof window !== 'undefined' && !!(window as any).Capacitor?.isNativePlatform?.()
 

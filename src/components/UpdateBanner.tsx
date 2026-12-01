@@ -6,7 +6,7 @@ import { cleanUrl, newerVersionAvailable, reloadFresh } from '../lib/freshness'
 // Va riscaricato solo quando cambia la parte Android (icona, plugin): in quel caso
 // la GitHub Action pubblica una release "App Android (build N)" con N più alto
 // del versionCode installato e qui mostriamo l'avviso.
-const RELEASE_API = 'https://api.github.com/repos/dercas994/daggerheart-companion/releases/tags/apk-latest'
+const RELEASE_API = 'https://api.github.com/repos/dercas994/gdr-companion/releases/tags/apk-latest'
 const DISMISS_KEY = 'dh.updateDismissed'
 
 function capacitor(): any {

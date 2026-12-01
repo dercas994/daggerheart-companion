@@ -27,14 +27,18 @@ jobs:
       - run: npm run build
       - run: npx cap add android
       - name: Icone dell'app
-        run: npx @capacitor/assets generate --android --iconBackgroundColor '#16111F' --splashBackgroundColor '#16111F'
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#14162A' --splashBackgroundColor '#14162A'
       - name: Numero di versione
         run: |
           sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]+\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
       - run: npx cap sync android
+      - name: Firma sempre uguale (così l'APK nuovo si installa sopra il vecchio)
+        env: { KEYSTORE_B64: '${{ secrets.ANDROID_DEBUG_KEYSTORE }}' }
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then mkdir -p ~/.android && echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore; fi
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk daggerheart-companion.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk gdr-companion.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
@@ -42,5 +46,5 @@ jobs:
           body: |
             Scarica l'APK sul telefono e aprilo per installarlo (consenti l'installazione da origini sconosciute).
             Le novità del sito arrivano nell'app da sole; questa build serve solo per icona e parte Android.
-          files: daggerheart-companion.apk
+          files: gdr-companion.apk
           make_latest: true
