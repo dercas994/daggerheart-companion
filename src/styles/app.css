@@ -2248,14 +2248,16 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 @media (prefers-reduced-motion: reduce) { .ho-arrive-backdrop, .scroll, .scroll-paper, .scroll .ink { animation-duration: 0s !important; animation-delay: 0s !important; } }
 
 /* ---------- riflettore ---------- */
-.spotlight { padding: 0.8rem 0.9rem 0.7rem; }
+.spotlight { padding: 0.8rem 0.9rem 0.7rem; min-width: 0; }
+.gm-grid > * { min-width: 0; }
 .spot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.8rem; margin-bottom: 0.6rem; }
 .spot-head h2 { margin: 0; font-size: 1.15rem; }
 .spot-now { color: var(--muted); font-size: 0.92rem; }
 .spot-now b { color: var(--hope-glow); font-weight: 600; }
 .spot-head .btn-link { margin-left: auto; font-size: 0.85rem; }
-.spot-row { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.2rem 0.1rem 0.3rem; scrollbar-width: thin; }
-.spot-chip { position: relative; flex: none; display: grid; justify-items: center; gap: 0.25rem; width: 4.6rem; padding: 0.55rem 0.3rem 0.45rem; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.02); color: inherit; font: inherit; cursor: pointer; overflow: hidden; transition: border-color .2s, background .2s, transform .2s; }
+/* con tanti giocatori le caselle vanno a capo invece di allargare la pagina */
+.spot-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: 0.5rem; padding: 0.2rem 0.1rem 0.3rem; }
+.spot-chip { position: relative; min-width: 0; display: grid; justify-items: center; gap: 0.25rem; padding: 0.55rem 0.3rem 0.45rem; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.02); color: inherit; font: inherit; cursor: pointer; overflow: hidden; transition: border-color .2s, background .2s, transform .2s; }
 .spot-chip:hover { border-color: color-mix(in srgb, var(--hope) 45%, var(--line)); }
 .spot-chip:focus-visible { outline: 2px solid var(--hope); outline-offset: 2px; }
 .spot-name { font-size: 0.8rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
