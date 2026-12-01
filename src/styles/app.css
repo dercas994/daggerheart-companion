@@ -1997,8 +1997,8 @@ button.dcard:hover { transform: translateY(-2px); }
 .char-page { background: radial-gradient(70% 340px at 15% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%), radial-gradient(60% 300px at 95% 0%, color-mix(in srgb, var(--accent2, var(--accent)) 10%, transparent), transparent 70%) no-repeat; }
 
 /* ---------- cornici del rango ---------- */
-.av-wrap { position: relative; display: inline-grid; flex: none; border-radius: 50%; }
-.av-wrap > .avatar { width: 100% !important; height: 100% !important; }
+.av-wrap { position: relative; display: inline-block; flex: none; border-radius: 50%; }
+.av-wrap > .avatar { position: absolute; inset: 0; width: 100% !important; height: 100% !important; aspect-ratio: 1; }
 .rank-ring { position: absolute; inset: -14%; width: 128%; height: 128%; overflow: visible; pointer-events: none; }
 .rank-ring .rk-line { fill: none; stroke: color-mix(in srgb, var(--accent, var(--hope)) 80%, #fff); stroke-width: 2.2; opacity: 0.9; }
 .rank-ring .rk-dash { fill: none; stroke: var(--accent2, var(--accent, var(--hope))); stroke-width: 1.2; stroke-dasharray: 2 4; opacity: 0.7; }
