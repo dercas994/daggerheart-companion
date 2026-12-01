@@ -91,13 +91,19 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return (data ?? []).filter((r: any) => r.campaigns).map((r: any) => ({ ...(r.campaigns as Campaign), role: r.role })) as CampaignWithRole[]
     },
-    async createCampaign(name, description) {
+    async createCampaign(name, description, game = 'daggerheart') {
       const { data, error } = await sb.rpc('create_campaign', { p_name: name, p_description: description })
       fail(error)
-      return data as Campaign
+      const c = data as Campaign
+      if (game !== 'daggerheart') {
+        const { error: e2 } = await sb.from('campaigns').update({ game }).eq('id', c.id)
+        fail(e2)
+        c.game = game
+      }
+      return c
     },
-    async soloCampaign() {
-      const { data, error } = await sb.rpc('solo_campaign')
+    async soloCampaign(game = 'daggerheart') {
+      const { data, error } = await sb.rpc('solo_campaign', { p_game: game })
       fail(error)
       return data as Campaign
     },
@@ -180,6 +186,29 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       })
       fail(error)
       return data as Roll
+    },
+    async rollPool(campaignId, characterId, req) {
+      const { data, error } = await sb.rpc('roll_pool', {
+        p_campaign: campaignId, p_character: characterId, p_label: req.label, p_dice: req.dice, p_cut: req.cut, p_type: req.type,
+      })
+      fail(error)
+      return data as Roll
+    },
+    async getShip(campaignId) {
+      const { data, error } = await sb.from('ws_ships').select('data').eq('campaign_id', campaignId).maybeSingle()
+      fail(error)
+      return (data?.data as Record<string, unknown>) ?? null
+    },
+    async saveShip(campaignId, d) {
+      const { error } = await sb.from('ws_ships').upsert({ campaign_id: campaignId, data: d, updated_at: new Date().toISOString() })
+      fail(error)
+    },
+    async listGameContent(game, kind) {
+      let q = sb.from('game_content').select('kind, id, data').eq('game', game)
+      if (kind) q = q.eq('kind', kind)
+      const { data, error } = await q
+      fail(error)
+      return (data ?? []) as { kind: string; id: string; data: any }[]
     },
     async listEncounters(campaignId) {
       const { data, error } = await sb.from('encounters').select('*').eq('campaign_id', campaignId).order('updated_at', { ascending: false })
@@ -344,6 +373,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_members', filter: `campaign_id=eq.${campaignId}` }, () => h.onMembers?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'session_recaps', filter: `campaign_id=eq.${campaignId}` }, () => h.onRecaps?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_media', filter: `campaign_id=eq.${campaignId}` }, () => h.onMedia?.())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ws_ships', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onShip?.(p.new.data))
         .subscribe()
       return () => { sb.removeChannel(ch) }
     },

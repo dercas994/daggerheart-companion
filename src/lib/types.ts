@@ -16,6 +16,8 @@ export interface Campaign {
   solo?: boolean
   /** Logo caricato dal master; senza, si usa lo stemma generato dal nome. */
   logo_url?: string | null
+  /** Gioco della campagna (di base Daggerheart). */
+  game?: 'daggerheart' | 'wildsea'
 }
 export interface CampaignWithRole extends Campaign { role: 'gm' | 'player' }
 
@@ -276,7 +278,7 @@ export interface TagTeam {
   updated_at: string
 }
 
-export type RollKind = 'duality' | 'damage' | 'dice'
+export type RollKind = 'duality' | 'damage' | 'dice' | 'pool'
 export interface DiceRequest {
   label: string
   groups: { n: number; sides: number }[]
@@ -338,6 +340,7 @@ export interface RealtimeHandlers {
   onCountdowns?: () => void
   onRecaps?: () => void
   onMedia?: () => void
+  onShip?: (data: Record<string, unknown>) => void
 }
 
 export interface Backend {
@@ -357,10 +360,10 @@ export interface Backend {
   adminResetPassword(userId: string): Promise<string>
 
   listMyCampaigns(): Promise<CampaignWithRole[]>
-  createCampaign(name: string, description: string): Promise<Campaign>
+  createCampaign(name: string, description: string, game?: 'daggerheart' | 'wildsea'): Promise<Campaign>
   joinCampaign(code: string): Promise<Campaign>
   /** Contenitore delle schede personali dell'utente (lo crea al primo uso). */
-  soloCampaign(): Promise<Campaign>
+  soloCampaign(game?: 'daggerheart' | 'wildsea'): Promise<Campaign>
   getCampaign(id: string): Promise<Campaign>
   updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear' | 'logo_url'>>): Promise<void>
   deleteCampaign(id: string): Promise<void>
@@ -376,6 +379,12 @@ export interface Backend {
   deletePortrait(url: string): Promise<void>
   roll(campaignId: string, characterId: string | null, req: RollRequest): Promise<Roll>
   rollDice(campaignId: string, characterId: string | null, req: DiceRequest): Promise<Roll>
+  /** Wildsea: riserva di d6, si tiene il più alto dopo la riduzione. */
+  rollPool(campaignId: string, characterId: string | null, req: { label: string; dice: number; cut: number; type: string }): Promise<Roll>
+  getShip(campaignId: string): Promise<Record<string, unknown> | null>
+  saveShip(campaignId: string, data: Record<string, unknown>): Promise<void>
+  /** Testi dei manuali (privati): per gioco e tipo. */
+  listGameContent(game: string, kind?: string): Promise<{ kind: string; id: string; data: any }[]>
   listEncounters(campaignId: string): Promise<Encounter[]>
   saveEncounter(campaignId: string, e: Partial<Pick<Encounter, 'id' | 'name' | 'units' | 'active' | 'environments' | 'loot' | 'notes'>>): Promise<Encounter>
   deleteEncounter(id: string): Promise<void>

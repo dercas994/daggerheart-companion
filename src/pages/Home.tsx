@@ -9,10 +9,14 @@ import { TopBar } from '../components/TopBar'
 import { AppDownload } from '../components/AppDownload'
 import { AccountSheet } from '../components/Account'
 import { CampaignCrest } from '../components/CampaignCrest'
+import { WsEmblem } from '../components/ws/WsEmblem'
+import { rememberGame } from '../lib/game'
+import type { WsGame } from '../lib/wildsea'
 
 const SOLO_MAX = 5
 
-export function HomePage() {
+export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
+  const isWs = game === 'wildsea'
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
   const [creating, setCreating] = useState(false)
@@ -24,16 +28,23 @@ export function HomePage() {
   const join = useAsync()
   const load = useAsync()
 
-  useEffect(() => { load.run(() => be.listMyCampaigns()).then(x => x && setList(x)) }, [be])
+  useEffect(() => {
+    load.run(() => be.listMyCampaigns()).then(x => {
+      if (!x) return
+      x.forEach(c => rememberGame(c.id, c.game))
+      setList(x.filter(c => (c.game ?? 'daggerheart') === game))
+    })
+  }, [be, game])
 
   async function doCreate(e: FormEvent) {
     e.preventDefault()
-    const c = await create.run(() => be.createCampaign(name.trim(), desc.trim()))
-    if (c) go(`/c/${c.id}`)
+    const c = await create.run(() => be.createCampaign(name.trim(), desc.trim(), game))
+    if (c) { rememberGame(c.id, game); go(`/c/${c.id}`) }
   }
   async function doJoin(e: FormEvent) {
     e.preventDefault()
     const c = await join.run(() => be.joinCampaign(code))
+    if (c) rememberGame(c.id, c.game)
     if (c) go(`/c/${c.id}`)
   }
 
@@ -43,18 +54,19 @@ export function HomePage() {
 
   return (
     <>
-      <TopBar title="Daggerheart" back="#/" logout />
-      <main className="page home">
+      <TopBar title={isWs ? 'The Wildsea' : 'Daggerheart'} back="#/" logout game={game} />
+      <main className={`page home ${isWs ? 'ws-home' : ''}`}>
         <section className="home-hero">
+          {isWs ? <div className="ws-home-mark" aria-hidden="true"><WsEmblem size={150} /></div> : (
           <div className="home-dice" aria-hidden="true">
             <img className="vortex" src="./vortex.svg" alt="" />
             <div className="orbit o-hope"><D12 className="hd12 hope" /></div>
             <div className="orbit o-fear"><D12 className="hd12 fear" /></div>
-          </div>
+          </div>)}
           <h1 className="home-hello">Ciao, {user.display_name}</h1>
-          <p className="home-sub">Il tavolo è pronto. Scegli dove giocare stasera.</p>
+          <p className="home-sub">{isWs ? 'Le chiome frusciano. Scegli con quale ciurma salpare.' : 'Il tavolo è pronto. Scegli dove giocare stasera.'}</p>
           <form onSubmit={doJoin} className="home-join">
-            <label htmlFor="invite" className="home-join-label">Entra in una campagna con il codice del master</label>
+            <label htmlFor="invite" className="home-join-label">{isWs ? 'Sali a bordo con il codice della Lucciola' : 'Entra in una campagna con il codice del master'}</label>
             <div className="home-join-row">
               <input id="invite" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="K7Q-2XM" maxLength={7}
                 autoCapitalize="characters" spellCheck={false} className="code-input" />
@@ -70,9 +82,9 @@ export function HomePage() {
         {list && (
           <>
             <section className="home-sec">
-              <h2>Le tue campagne da master</h2>
+              <h2>{isWs ? 'Le tue campagne da Lucciola' : 'Le tue campagne da master'}</h2>
               <ul className="camp-grid">
-                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} />)}
+                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs} />)}
                 <li style={{ ['--i' as string]: asGm.length }}>
                   <button type="button" className="camp-card add" onClick={() => setCreating(true)}>
                     <svg className="camp-shield add" viewBox="0 0 40 46" aria-hidden="true">
@@ -91,11 +103,11 @@ export function HomePage() {
             <section className="home-sec">
               <h2>Campagne in cui giochi</h2>
               {asPlayer.length === 0
-                ? <p className="empty">Ancora nessuna: chiedi il codice al tuo master e inseriscilo qui sopra.</p>
-                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} />)}</ul>}
+                ? <p className="empty">Ancora nessuna: chiedi il codice {isWs ? 'alla Lucciola' : 'al tuo master'} e inseriscilo qui sopra.</p>
+                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} ws={isWs} />)}</ul>}
             </section>
 
-            <SoloSheets soloId={solo?.id} />
+            <SoloSheets soloId={solo?.id} game={game} />
           </>
         )}
         <footer className="home-foot"><AppDownload compact /><button className="btn btn-ghost" onClick={() => setAccount(true)}>Il tuo account</button></footer>
@@ -105,7 +117,7 @@ export function HomePage() {
       <Sheet open={creating} onClose={() => setCreating(false)} title="Nuova campagna">
         <form onSubmit={doCreate}>
           <label className="field"><span>Nome</span>
-            <input required maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="Le Ceneri di Haven" autoFocus />
+            <input required maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder={isWs ? 'La Rotta dell’Ambra' : 'Le Ceneri di Haven'} autoFocus />
           </label>
           <label className="field"><span>Premessa (facoltativa)</span>
             <textarea rows={3} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Due righe sul tono e sull’ambientazione" />
@@ -127,7 +139,7 @@ function FearPips({ n }: { n: number }) {
   )
 }
 
-function CampaignCard({ c, i }: { c: CampaignWithRole; i: number }) {
+function CampaignCard({ c, i, ws }: { c: CampaignWithRole; i: number; ws?: boolean }) {
   return (
     <li style={{ ['--i' as string]: i }}>
       <a className={`camp-card ${c.role}`} href={`#/c/${c.id}`}>
@@ -135,7 +147,7 @@ function CampaignCard({ c, i }: { c: CampaignWithRole; i: number }) {
         <span className="camp-body">
           <span className="camp-name">{c.name}</span>
           {c.description && <span className="camp-desc">{c.description}</span>}
-          <FearPips n={c.fear} />
+          {!ws && <FearPips n={c.fear} />}
         </span>
       </a>
     </li>
@@ -143,20 +155,20 @@ function CampaignCard({ c, i }: { c: CampaignWithRole; i: number }) {
 }
 
 /** Schede fuori da ogni campagna: per un evento dal vivo o per provare un personaggio. */
-function SoloSheets({ soloId }: { soloId?: string }) {
+function SoloSheets({ soloId, game }: { soloId?: string; game: WsGame }) {
   const { be } = useApp()
   const [chars, setChars] = useState<Character[] | null>(soloId ? null : [])
   const open = useAsync()
   useEffect(() => { if (soloId) be.listCharacters(soloId).then(setChars).catch(() => setChars([])) }, [be, soloId])
   const n = chars?.length ?? 0
   async function create() {
-    const c = await open.run(() => be.soloCampaign())
-    if (c) go(`/c/${c.id}/nuovo`)
+    const c = await open.run(() => be.soloCampaign(game))
+    if (c) { rememberGame(c.id, game); go(`/c/${c.id}/nuovo`) }
   }
   return (
     <section className="home-sec">
       <h2>Schede personali <small>{chars ? `${n} di ${SOLO_MAX}` : ''}</small></h2>
-      <p className="home-note">Per un evento dal vivo o per giocare fuori dalle tue campagne: non toccano la Paura né nessuna campagna.</p>
+      <p className="home-note">{game === 'wildsea' ? 'Per un evento dal vivo o per provare un personaggio fuori dalle tue ciurme.' : 'Per un evento dal vivo o per giocare fuori dalle tue campagne: non toccano la Paura né nessuna campagna.'}</p>
       <ErrorLine error={open.error} />
       <div className="slots">
         {chars?.map((c, i) => (
@@ -164,7 +176,7 @@ function SoloSheets({ soloId }: { soloId?: string }) {
             style={{ ['--i' as string]: i, ...accentVars(c.data), ...(c.data.portrait_url ? { ['--cover' as string]: `url("${c.data.portrait_url}")` } : {}) }}>
             {!c.data.portrait_url && <Avatar name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={52} />}
             <b>{c.name}</b>
-            <small>{className(c.data.class_id)}, liv. {c.level}</small>
+            <small>{game === 'wildsea' ? ((c.data as { ruolo?: string }).ruolo || 'Navigaselva') : `${className(c.data.class_id)}, liv. ${c.level}`}</small>
           </a>
         ))}
         {chars && n < SOLO_MAX && (

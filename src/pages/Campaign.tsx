@@ -152,10 +152,10 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   )
 }
 
-function InviteCode({ code }: { code: string }) {
+export function InviteCode({ code, game }: { code: string; game?: string }) {
   const toast = useToast()
   async function share() {
-    const text = `Entra nella mia campagna di Daggerheart con il codice ${code}`
+    const text = `Entra nella mia campagna di ${game === 'wildsea' ? 'The Wildsea' : 'Daggerheart'} con il codice ${code}`
     try {
       if (navigator.share) await navigator.share({ text })
       else { await navigator.clipboard.writeText(code); toast({ text: 'Codice copiato' }) }
@@ -169,8 +169,8 @@ function InviteCode({ code }: { code: string }) {
   )
 }
 
-function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign }: {
-  open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: string[]
+export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh' }: {
+  home?: string; open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: string[]
   logo?: string | null; patchCampaign: (p: Partial<Campaign>) => Promise<void>
 }) {
   const { be } = useApp()
@@ -192,7 +192,7 @@ function CampaignSettings({ open, onClose, campaignId, name, description, member
       <input value={confirm} onChange={e => setConfirm(e.target.value)} placeholder={name} />
       <ErrorLine error={save.error} />
       <button className="btn btn-danger" disabled={confirm !== name || save.busy}
-        onClick={async () => { await save.run(() => be.deleteCampaign(campaignId)); go('/dh') }}>Elimina definitivamente</button>
+        onClick={async () => { await save.run(() => be.deleteCampaign(campaignId)); go(home) }}>Elimina definitivamente</button>
     </Sheet>
   )
 }

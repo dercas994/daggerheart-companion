@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useState } from 'react'
 import type { Backend, User } from './lib/types'
 import { backend } from './lib/backend'
 import { useRoute } from './lib/router'
@@ -11,6 +11,10 @@ import { CampaignPage } from './pages/Campaign'
 import { WizardPage } from './pages/Wizard'
 import { CharacterPage } from './pages/Character'
 import { SiteFreshness, UpdateBanner } from './components/UpdateBanner'
+import { useGameOf, useGameTheme } from './lib/game'
+import { WsCampaignPage } from './pages/WsCampaign'
+import { WsCharacterPage } from './pages/WsCharacter'
+import { WsWizardPage } from './pages/WsWizard'
 
 interface Ctx { be: Backend; user: User; setUser: (u: User | null) => void }
 const AppCtx = createContext<Ctx | null>(null)
@@ -36,14 +40,31 @@ function Authed({ be }: { be: Backend }) {
   return (
     <AppCtx.Provider value={{ be, user, setUser }}>
       {user.must_change_password ? <ForcePasswordChange /> : <>
-      {route.name === 'hub' && <HubPage />}
-      {route.name === 'home' && <HomePage />}
-      {route.name === 'campaign' && <CampaignPage id={route.id} tab={route.tab} key={route.id} />}
-      {route.name === 'wizard' && <WizardPage campaignId={route.campaignId} />}
-      {route.name === 'character' && <CharacterPage id={route.id} key={route.id} />}
+      {route.name === 'hub' && <Themed game={null}><HubPage /></Themed>}
+      {route.name === 'home' && <Themed game={route.game}><HomePage game={route.game} key={route.game} /></Themed>}
+      {route.name === 'campaign' && <ByGame key={route.id} be={be} campaignId={route.id}
+        dh={() => <CampaignPage id={route.id} tab={route.tab} />} ws={() => <WsCampaignPage id={route.id} tab={route.tab} />} />}
+      {route.name === 'wizard' && <ByGame key={'w' + route.campaignId} be={be} campaignId={route.campaignId}
+        dh={() => <WizardPage campaignId={route.campaignId} />} ws={() => <WsWizardPage campaignId={route.campaignId} />} />}
+      {route.name === 'character' && <ByGame key={route.id} be={be} characterId={route.id}
+        dh={() => <CharacterPage id={route.id} />} ws={() => <WsCharacterPage id={route.id} />} />}
       </>}
     </AppCtx.Provider>
   )
+}
+
+function Themed({ game, children }: { game: 'daggerheart' | 'wildsea' | null; children: React.ReactNode }) {
+  useGameTheme(game)
+  return <>{children}</>
+}
+
+/** Sceglie le pagine del gioco giusto (Daggerheart o The Wildsea) e i suoi colori. */
+function ByGame({ be, campaignId, characterId, dh, ws }: { be: Backend; campaignId?: string; characterId?: string; dh: () => React.ReactNode; ws: () => React.ReactNode }) {
+  const { game, error } = useGameOf(be, { campaignId, characterId })
+  useGameTheme(game)
+  if (error) return <div className="center-screen"><p className="error">{error}</p><a href="#/">Torna all’inizio</a></div>
+  if (!game) return <div className="center-screen"><Spinner /></div>
+  return <>{game === 'wildsea' ? ws() : dh()}</>
 }
 
 function NotConfigured() {

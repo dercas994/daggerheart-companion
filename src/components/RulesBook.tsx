@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { RULES } from '../data/rules'
+import { WS_RULES } from '../data/wsRules'
 import { Sheet } from './ui'
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -20,17 +21,19 @@ function Body({ text }: { text: string }) {
 }
 
 /** Bigino delle regole: capitoli richiudibili e ricerca. */
-export function RulesBook({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function RulesBook({ open, onClose, game }: { open: boolean; onClose: () => void; game?: 'daggerheart' | 'wildsea' }) {
+  const ws = game === 'wildsea'
+  const RULES_ = ws ? WS_RULES : RULES
   const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const hits = useMemo(() => {
     const n = norm(q.trim())
     if (!n) return null
-    return RULES.flatMap(s => s.topics.filter(t => norm(t.h + ' ' + t.body).includes(n)).map(t => ({ s, t })))
-  }, [q])
+    return RULES_.flatMap(s => s.topics.filter(t => norm(t.h + ' ' + t.body).includes(n)).map(t => ({ s, t })))
+  }, [q, RULES_])
   return (
     <Sheet open={open} onClose={onClose} title="Bigino delle regole" wide>
-      <input className="best-search" type="search" placeholder="Cerca: vantaggio, riposo, Vulnerabile…" value={q} onChange={e => setQ(e.target.value)} />
+      <input className="best-search" type="search" placeholder={ws ? 'Cerca: riduzione, svolta, fardello…' : 'Cerca: vantaggio, riposo, Vulnerabile…'} value={q} onChange={e => setQ(e.target.value)} />
       {hits ? (
         <div className="rules-hits">
           {hits.length === 0 && <p className="empty">Nessuna regola con queste parole.</p>}
@@ -43,7 +46,7 @@ export function RulesBook({ open, onClose }: { open: boolean; onClose: () => voi
         </div>
       ) : (
         <div className="rules-chapters">
-          {RULES.map(s => (
+          {RULES_.map(s => (
             <section key={s.id} className={`rules-ch ${openId === s.id ? 'open' : ''}`}>
               <button className="rules-head" aria-expanded={openId === s.id} onClick={() => setOpenId(openId === s.id ? null : s.id)}>
                 <span>{s.title}</span><span className="rules-chev" aria-hidden="true">›</span>
@@ -57,7 +60,7 @@ export function RulesBook({ open, onClose }: { open: boolean; onClose: () => voi
           ))}
         </div>
       )}
-      <p className="hint rules-src">Riassunto delle regole del Daggerheart SRD. Per i casi dubbi fa fede il manuale.</p>
+      <p className="hint rules-src">{ws ? 'Riassunto delle regole di The Wildsea. Per i casi dubbi fa fede il manuale.' : 'Riassunto delle regole del Daggerheart SRD. Per i casi dubbi fa fede il manuale.'}</p>
     </Sheet>
   )
 }
