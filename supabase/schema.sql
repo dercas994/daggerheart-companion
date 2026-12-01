@@ -1802,3 +1802,31 @@ begin
 end $$;
 revoke all on function public.set_demo(boolean, boolean) from public, anon;
 grant execute on function public.set_demo(boolean, boolean) to authenticated;
+
+-- Appunti dei giocatori: ognuno ha i suoi; quelli condivisi li vede tutto il tavolo (master compreso).
+create table if not exists public.player_notes (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  user_id     uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  kind        text not null default 'nota' check (kind in ('nota','persona','luogo','indizio','obiettivo')),
+  title       text not null default '' check (char_length(title) <= 120),
+  body        text not null default '' check (char_length(body) <= 20000),
+  shared      boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists player_notes_campaign_idx on public.player_notes(campaign_id);
+alter table public.player_notes enable row level security;
+drop policy if exists "player_notes read" on public.player_notes;
+create policy "player_notes read" on public.player_notes for select
+  using (user_id = auth.uid() or (shared and is_member(campaign_id)));
+drop policy if exists "player_notes insert" on public.player_notes;
+create policy "player_notes insert" on public.player_notes for insert
+  with check (user_id = auth.uid() and is_member(campaign_id));
+drop policy if exists "player_notes update" on public.player_notes;
+create policy "player_notes update" on public.player_notes for update
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and is_member(campaign_id));
+drop policy if exists "player_notes delete" on public.player_notes;
+create policy "player_notes delete" on public.player_notes for delete using (user_id = auth.uid());
+grant select, insert, update, delete on public.player_notes to authenticated;
+notify pgrst, 'reload schema';

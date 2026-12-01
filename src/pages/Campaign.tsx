@@ -24,12 +24,13 @@ import { CampaignCrest } from '../components/CampaignCrest'
 import { prepareImage } from '../lib/image'
 import type { Campaign } from '../lib/types'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ReadyEncounters } from '../components/EncounterExtras'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
 const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
-const GM_TABS: CampaignTab[] = ['scontro', 'homebrew', 'appunti']
+const GM_TABS: CampaignTab[] = ['scontro', 'homebrew']
 
 export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   const { be, user } = useApp()
@@ -73,7 +74,9 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'scontro' && isGm && <EncounterTab campaignId={id} campaign={campaign} partySize={characters.length} patchCampaign={live.patchCampaign} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'homebrew' && isGm && <CompendiumTab campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
-        {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} />}
+        {tab === 'appunti' && (isGm
+          ? <><GmNotes be={be} campaignId={id} /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>
+          : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
         {tab === 'storia' && <Chronicle campaignId={id} isGm={isGm} members={members} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}

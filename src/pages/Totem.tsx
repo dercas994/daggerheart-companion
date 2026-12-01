@@ -17,6 +17,7 @@ import { SpiritBoard } from '../components/totem/Board'
 import { SpiritTab, useTableState } from '../components/totem/Spirit'
 import { BlurArea, BlurInput } from '../components/ws/bits'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
 
 
@@ -60,7 +61,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
     <>
       <TopBar game="totem" title={campaign.name} back="#/tt" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
       <nav className="tabs campaign-tabs" role="tablist">
-        {(Object.keys(TAB_LABEL) as TtTab[]).filter(t => (t !== 'spirito' && t !== 'appunti') || isGm).map(t => (
+        {(Object.keys(TAB_LABEL) as TtTab[]).filter(t => t !== 'spirito' || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
@@ -68,7 +69,9 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       <main className={`page tab-page tt-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'spirito' && isGm && <SpiritTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} table={table} />}
-        {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} game="totem" />}
+        {tab === 'appunti' && (isGm
+          ? <><GmNotes be={be} campaignId={id} game="totem" /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>
+          : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
         {tab === 'tavolo' && (

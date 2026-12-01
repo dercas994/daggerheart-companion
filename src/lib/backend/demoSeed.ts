@@ -57,5 +57,6 @@ export function demoSeed() {
     { id: uid(), campaign_id: camp.id, kind: 'trama', title: 'Il fuoco sotto le colline', body: 'Un culto vuole risvegliare l’antico drago di brace. Gli incendi servono a coprire gli scavi.', pinned: false, created_at: iso(480), updated_at: iso(480) },
   ]
   const recaps = [{ id: uid(), campaign_id: camp.id, author_id: me, number: 1, title: 'Fumo all’orizzonte', played_on: new Date(now - 7 * 864e5).toISOString().slice(0, 10), body: 'Il gruppo arriva a Haven mentre la città brucia. Lyra convince le guardie a lasciarli entrare, Brok salva una famiglia dalle macerie e Sera trova un simbolo inciso nella cenere.', created_at: iso(8000), updated_at: iso(8000) }]
-  return { me, users, campaigns: [camp], members, characters, rolls, countdowns, encounters, notes, recaps, media: [], tags: [] }
+  const pnotes = [{ id: uid(), campaign_id: camp.id, user_id: giulia, kind: 'indizio', title: 'Il simbolo nella cenere', body: 'Un cerchio spezzato con tre fiamme. Sera dice di averlo già visto in un libro della biblioteca di Haven.\nChiedere a Mastro Orsolo se lo conosce.', shared: true, created_at: iso(400), updated_at: iso(400) }]
+  return { me, pnotes, users, campaigns: [camp], members, characters, rolls, countdowns, encounters, notes, recaps, media: [], tags: [] }
 }

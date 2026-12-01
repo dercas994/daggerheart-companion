@@ -111,6 +111,11 @@ export const demoBackend: Backend = {
     if (x) Object.assign(x, n, { updated_at: now }); else { x = { id: uid(), campaign_id: cid, kind: 'nota', title: '', body: '', pinned: false, created_at: now, updated_at: now, ...n }; db.notes.push(x) }
     save(db); return x },
   async deleteGmNote(id) { const db = load() as any; db.notes = (db.notes ?? []).filter((n: any) => n.id !== id); save(db) },
+  async listPlayerNotes(cid) { const u = me()!.id; return ((load() as any).pnotes ?? []).filter((n: any) => n.campaign_id === cid && (n.user_id === u || n.shared)).sort((a: any, b: any) => b.updated_at.localeCompare(a.updated_at)) },
+  async savePlayerNote(cid, n) { const db = load() as any; db.pnotes ??= []; const now = new Date().toISOString(); let x = n.id && db.pnotes.find((y: any) => y.id === n.id)
+    if (x) Object.assign(x, n, { updated_at: now }); else { x = { id: uid(), campaign_id: cid, user_id: me()!.id, kind: 'nota', title: '', body: '', shared: false, created_at: now, updated_at: now, ...n }; db.pnotes.push(x) }
+    save(db); return x },
+  async deletePlayerNote(id) { const db = load() as any; db.pnotes = (db.pnotes ?? []).filter((n: any) => n.id !== id); save(db) },
   async listEncounters(cid) { return (load().encounters ?? []).filter(e => e.campaign_id === cid).sort((a, b) => b.updated_at.localeCompare(a.updated_at)) },
   async saveEncounter(cid, e) { const db = load(); db.encounters ??= []; let x = e.id && db.encounters.find(y => y.id === e.id); const now = new Date().toISOString()
     if (x) Object.assign(x, e, { updated_at: now }); else { x = { id: uid(), campaign_id: cid, name: '', units: [], active: true, stage: 'pronto', created_at: now, updated_at: now, ...e }; db.encounters.push(x) }

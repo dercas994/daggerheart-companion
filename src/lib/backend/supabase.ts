@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, DemoStatus, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, DemoStatus, PlayerNote, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -339,6 +339,21 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       return data as GmNote
     },
     async deleteGmNote(id) { const { error } = await sb.from('gm_notes').delete().eq('id', id); fail(error) },
+    async listPlayerNotes(campaignId) {
+      const { data, error } = await sb.from('player_notes').select('*').eq('campaign_id', campaignId).order('updated_at', { ascending: false })
+      fail(error)
+      return (data ?? []) as PlayerNote[]
+    },
+    async savePlayerNote(campaignId, n) {
+      const { id, ...row } = n
+      const q = id
+        ? sb.from('player_notes').update({ ...row, updated_at: new Date().toISOString() }).eq('id', id)
+        : sb.from('player_notes').insert({ ...row, campaign_id: campaignId })
+      const { data, error } = await q.select().single()
+      fail(error)
+      return data as PlayerNote
+    },
+    async deletePlayerNote(id) { const { error } = await sb.from('player_notes').delete().eq('id', id); fail(error) },
     async listEncounters(campaignId) {
       const { data, error } = await sb.from('encounters').select('*').eq('campaign_id', campaignId).order('updated_at', { ascending: false })
       fail(error)

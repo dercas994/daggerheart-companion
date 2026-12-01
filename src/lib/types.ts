@@ -369,6 +369,9 @@ export interface RealtimeHandlers {
 }
 
 export type GmNoteKind = 'sessione' | 'png' | 'luogo' | 'trama' | 'nota'
+export type PlayerNoteKind = 'nota' | 'persona' | 'luogo' | 'indizio' | 'obiettivo'
+/** Appunto di un giocatore: privato, oppure condiviso con tutto il tavolo. */
+export interface PlayerNote { id: string; campaign_id: string; user_id: string; kind: PlayerNoteKind; title: string; body: string; shared: boolean; created_at: string; updated_at: string }
 export interface GmNote { id: string; campaign_id: string; kind: GmNoteKind; title: string; body: string; pinned: boolean; created_at: string; updated_at: string }
 
 export interface DemoStatus { open: boolean; epoch: number }
@@ -451,6 +454,10 @@ export interface Backend {
   listGmNotes(campaignId: string): Promise<GmNote[]>
   saveGmNote(campaignId: string, n: Partial<Pick<GmNote, 'id' | 'kind' | 'title' | 'body' | 'pinned'>>): Promise<GmNote>
   deleteGmNote(id: string): Promise<void>
+  /** I miei appunti e quelli che gli altri hanno condiviso con il tavolo. */
+  listPlayerNotes(campaignId: string): Promise<PlayerNote[]>
+  savePlayerNote(campaignId: string, n: Partial<Pick<PlayerNote, 'id' | 'kind' | 'title' | 'body' | 'shared'>>): Promise<PlayerNote>
+  deletePlayerNote(id: string): Promise<void>
   listEncounters(campaignId: string): Promise<Encounter[]>
   saveEncounter(campaignId: string, e: Partial<Pick<Encounter, 'id' | 'name' | 'units' | 'active' | 'environments' | 'loot' | 'notes' | 'stage' | 'start_fear'>>): Promise<Encounter>
   deleteEncounter(id: string): Promise<void>

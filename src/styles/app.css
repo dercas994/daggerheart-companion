@@ -1894,6 +1894,15 @@ button.uf-opt:hover { border-color: var(--line); }
 .gn-state.dirty { color: var(--hope-glow); }
 .gn-title { font-family: var(--f-display); font-size: 1.35rem; background: transparent; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; padding: 0.2rem 0; }
 .gn-body { font-family: var(--f-serif); font-size: 1.08rem; line-height: 1.55; min-height: 180px; resize: vertical; }
+.gn-card.pk-persona, .gn-editor.pk-persona { border-left-color: #E9B949; }
+.gn-card.pk-luogo, .gn-editor.pk-luogo { border-left-color: #6FB58A; }
+.gn-card.pk-indizio, .gn-editor.pk-indizio { border-left-color: #C9A6FF; }
+.gn-card.pk-obiettivo, .gn-editor.pk-obiettivo { border-left-color: #E05A47; }
+.gn-card.shared:not(.other) { box-shadow: inset 0 0 0 1px color-mix(in srgb, #C9A6FF 40%, transparent); }
+.gn-card.other { cursor: default; background: color-mix(in srgb, var(--dusk) 85%, #C9A6FF 6%); }
+.gn-card.other:hover { transform: none; }
+.gn-card.other .btn-link { justify-self: start; padding: 0; }
+.shared-notes { margin-top: 1.6rem; }
 .gn-pinned details { border-top: 1px solid var(--line); padding: 0.45rem 0; }
 .gn-pinned summary { cursor: pointer; font-weight: 600; }
 .gn-pinned summary .gn-kind { margin-right: 0.3rem; }

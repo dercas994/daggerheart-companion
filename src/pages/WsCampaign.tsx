@@ -19,6 +19,7 @@ import { ShipTab } from '../components/ws/Ship'
 import { Track } from '../components/ws/Track'
 import { LucciolaTab } from '../components/ws/Lucciola'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
@@ -61,7 +62,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
     <>
       <TopBar game="wildsea" title={campaign.name} back="#/ws" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
       <nav className="tabs campaign-tabs" role="tablist">
-        {(Object.keys(TAB_LABEL) as WsTab[]).filter(t => (t !== 'lucciola' && t !== 'appunti') || isGm).map(t => (
+        {(Object.keys(TAB_LABEL) as WsTab[]).filter(t => t !== 'lucciola' || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
@@ -70,7 +71,9 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'nave' && <ShipTab be={be} campaignId={id} onRollRating={(label, dice) => roll({ label, dice, cut: 0, type: 'nave' })} />}
         {tab === 'lucciola' && isGm && <LucciolaTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
-        {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} game="wildsea" />}
+        {tab === 'appunti' && (isGm
+          ? <><GmNotes be={be} campaignId={id} game="wildsea" /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>
+          : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
         {tab === 'storia' && <Chronicle campaignId={id} isGm={isGm} members={members} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
