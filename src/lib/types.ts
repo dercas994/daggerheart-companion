@@ -135,6 +135,18 @@ export interface SheetData {
   beastform?: BeastState
 }
 
+export interface Draft {
+  campaign_id: string
+  game: string
+  name: string
+  state: unknown
+  updated_at: string
+  expires_at: string
+  /** nome della campagna e se sono le schede personali */
+  campaign_name?: string
+  solo?: boolean
+}
+
 export interface Character {
   id: string
   campaign_id: string
@@ -377,6 +389,12 @@ export interface Backend {
   leaveCampaign(id: string): Promise<number>
   /** Porta una scheda personale in una campagna di cui si fa parte. */
   moveCharacter(characterId: string, campaignId: string): Promise<Character>
+
+  /** Bozze della creazione del personaggio (si cancellano da sole dopo 7 giorni). */
+  listDrafts(): Promise<Draft[]>
+  getDraft(campaignId: string): Promise<Draft | null>
+  saveDraft(campaignId: string, game: string, name: string, state: unknown): Promise<void>
+  deleteDraft(campaignId: string): Promise<void>
   deleteCampaign(id: string): Promise<void>
   listMembers(campaignId: string): Promise<Member[]>
 

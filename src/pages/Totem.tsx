@@ -4,6 +4,7 @@ import { useCampaignLive } from '../lib/live'
 import { go, type CampaignTab } from '../lib/router'
 import type { Campaign, Character, Roll } from '../lib/types'
 import { ErrorLine, Sheet, Spinner, useAsync, useToast } from '../components/ui'
+import { useDraft } from '../lib/draft'
 import { TopBar } from '../components/TopBar'
 import { AccentPicker, Avatar, PortraitPicker, accentVars } from '../components/Portrait'
 import { useLiveList } from '../lib/liveList'
@@ -362,6 +363,7 @@ export function TtWizardPage({ campaignId }: { campaignId: string }) {
   const [portrait, setPortrait] = useState<{ blob: Blob; url: string } | null>(null)
   const save = useAsync()
   useEffect(() => { be.getCampaign(campaignId).then(setCampaign).catch(() => {}) }, [be, campaignId])
+  const draft = useDraft(be, campaignId, 'totem', { name, d }, name, s => { setD(x => ({ ...x, ...s.d })); setName(s.name ?? '') })
   const set = (p: Partial<TtSheet>) => setD(x => ({ ...x, ...p }))
   async function create() {
     const c = await save.run(() => be.createCharacter({
@@ -369,12 +371,13 @@ export function TtWizardPage({ campaignId }: { campaignId: string }) {
       data: { ...d, oggetti: d.oggetti.map(x => x.trim()).filter(Boolean) } as unknown as Character['data'],
     }))
     if (!c) return
+    draft.finish()
     if (portrait) {
       try { const url = await be.uploadPortrait(campaignId, c.id, portrait.blob); await be.updateCharacter(c.id, { data: { ...(c.data as object), portrait_url: url } as Character['data'] }) } catch { /* si aggiunge dopo */ }
     }
     go(`/pg/${c.id}`)
   }
-  if (!campaign) return <div className="center-screen"><Spinner /></div>
+  if (!campaign || !draft.ready) return <div className="center-screen"><Spinner /></div>
   const ok = !!name.trim() && !!d.archetipo
   return (
     <>

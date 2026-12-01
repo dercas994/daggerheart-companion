@@ -8,7 +8,8 @@ import {
 } from '../data'
 import { ADVANCEMENTS, ancestryMods, armorScore, emptySheet, evasion, fmt, thresholds, tierOf, TRAIT_ARRAY, weaponDamage } from '../lib/rules'
 import { go } from '../lib/router'
-import { ErrorLine, useAsync } from '../components/ui'
+import { ErrorLine, Spinner, useAsync } from '../components/ui'
+import { useDraft } from '../lib/draft'
 import { TopBar } from '../components/TopBar'
 import { DomainCardView, FeatureList } from '../components/CardView'
 import { AccentPicker, PortraitPicker } from '../components/Portrait'
@@ -46,6 +47,9 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
   // risultati dei passaggi di livello già fatti (indice 0 = livello 2)
   const [ups, setUps] = useState<Leveled[]>([])
   const save = useAsync()
+  const draft = useDraft(be, campaignId, 'daggerheart', { step, d, name, startLevel, ups }, name, s => {
+    setD({ ...emptySheet(), ...s.d }); setName(s.name ?? ''); setStartLevel(s.startLevel ?? 1); setUps(s.ups ?? []); setStep(s.step ?? 0)
+  })
   const set = (p: Partial<SheetData>) => setD(x => ({ ...x, ...p }))
   // cambiare una scelta del livello 1 invalida i passaggi di livello già fatti
   const setCore = (p: Partial<SheetData>) => { set(p); setUps([]) }
@@ -88,6 +92,7 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
       hp_max: f.hp_max, hp_marked: 0, stress_max: f.stress_max, stress_marked: 0, hope: 2,
       armor_max: armorScore(data), armor_marked: 0, data,
     }))
+    if (created) draft.finish()
     if (created && portrait) {
       // il ritratto si carica dopo, perché serve l'id del personaggio
       try {
@@ -103,6 +108,7 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
   useEffect(() => { document.querySelector('.steps li.cur')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }, [step])
   const levelIdx = step >= CORE.length && step < DETAILS ? step - CORE.length : -1
 
+  if (!draft.ready) return <div className="center-screen"><Spinner /></div>
   return (
     <>
       <TopBar title={solo ? 'Nuova scheda personale' : 'Nuovo personaggio'} back={solo ? '#/dh' : `#/c/${campaignId}`} />

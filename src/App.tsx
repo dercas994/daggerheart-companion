@@ -9,6 +9,7 @@ import { ForcePasswordChange } from './components/Account'
 import { HomePage } from './pages/Home'
 import { CampaignPage } from './pages/Campaign'
 import { WizardPage } from './pages/Wizard'
+import { DraftPrompt } from './components/DraftPrompt'
 import { CharacterPage } from './pages/Character'
 import { SiteFreshness, UpdateBanner } from './components/UpdateBanner'
 import { useGameOf, useGameTheme } from './lib/game'
@@ -41,6 +42,7 @@ function Authed({ be }: { be: Backend }) {
   return (
     <AppCtx.Provider value={{ be, user, setUser }}>
       {user.must_change_password ? <ForcePasswordChange /> : <>
+      <DraftPrompt />
       {route.name === 'hub' && <Themed game={null}><HubPage /></Themed>}
       {route.name === 'home' && <Themed game={route.game}><HomePage game={route.game} key={route.game} /></Themed>}
       {route.name === 'campaign' && <ByGame key={route.id} be={be} campaignId={route.id}

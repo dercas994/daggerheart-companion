@@ -1611,3 +1611,37 @@ begin
   return n;
 end $$;
 grant execute on function public.leave_campaign(uuid) to authenticated;
+-- ---------------------------------------------------------------------
+--  Bozze di creazione del personaggio: restano 7 giorni, poi si cancellano
+-- ---------------------------------------------------------------------
+create table if not exists public.character_drafts (
+  user_id     uuid not null references public.profiles(id) on delete cascade default auth.uid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  game        text not null default 'daggerheart',
+  name        text not null default '',
+  state       jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now(),
+  expires_at  timestamptz not null default now() + interval '7 days',
+  primary key (user_id, campaign_id)
+);
+alter table public.character_drafts enable row level security;
+drop policy if exists "drafts own" on public.character_drafts;
+create policy "drafts own" on public.character_drafts for all to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid() and is_member(campaign_id));
+grant select, insert, update, delete on public.character_drafts to authenticated;
+
+create or replace function public.character_drafts_touch()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at := now();
+  new.expires_at := now() + interval '7 days';
+  return new;
+end $$;
+drop trigger if exists character_drafts_touch on public.character_drafts;
+create trigger character_drafts_touch before insert or update on public.character_drafts
+  for each row execute function public.character_drafts_touch();
+
+create extension if not exists pg_cron;
+select cron.unschedule('character-drafts-cleanup') where exists (select 1 from cron.job where jobname = 'character-drafts-cleanup');
+select cron.schedule('character-drafts-cleanup', '17 4 * * *', $$delete from public.character_drafts where expires_at < now()$$);

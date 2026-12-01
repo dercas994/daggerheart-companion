@@ -3,6 +3,7 @@ import { useApp } from '../App'
 import { go } from '../lib/router'
 import type { Campaign, Character } from '../lib/types'
 import { ErrorLine, Spinner, Stepper, useAsync } from '../components/ui'
+import { useDraft } from '../lib/draft'
 import { TopBar } from '../components/TopBar'
 import { AccentPicker, PortraitPicker } from '../components/Portrait'
 import {
@@ -37,6 +38,7 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
   const [portrait, setPortrait] = useState<{ blob: Blob; url: string } | null>(null)
   const save = useAsync()
   const content = useWsContent(be)
+  const draft = useDraft(be, campaignId, 'wildsea', { step, name, d }, name, s => { setD(x => ({ ...x, ...s.d })); setName(s.name ?? ''); setStep(s.step ?? 0) })
   useEffect(() => { be.getCampaign(campaignId).then(setCampaign).catch(() => {}) }, [be, campaignId])
   useEffect(() => { document.querySelector('.steps li.cur')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }, [step])
 
@@ -65,6 +67,7 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
       data: data as unknown as Character['data'],
     }))
     if (!c) return
+    draft.finish()
     if (portrait) {
       try {
         const url = await be.uploadPortrait(campaignId, c.id, portrait.blob)
@@ -74,7 +77,7 @@ export function WsWizardPage({ campaignId }: { campaignId: string }) {
     go(`/pg/${c.id}`)
   }
 
-  if (!campaign) return <div className="center-screen"><Spinner /></div>
+  if (!campaign || !draft.ready) return <div className="center-screen"><Spinner /></div>
   const label = STEPS[step]
 
   return (

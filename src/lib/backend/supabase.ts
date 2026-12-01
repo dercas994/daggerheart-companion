@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -125,6 +125,25 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const { data, error } = await sb.rpc('leave_campaign', { p_campaign: id })
       fail(error)
       return (data as number) ?? 0
+    },
+    async listDrafts() {
+      const { data, error } = await sb.from('character_drafts').select('campaign_id, game, name, state, updated_at, expires_at, campaigns(name, solo)').gt('expires_at', new Date().toISOString()).order('updated_at', { ascending: false })
+      fail(error)
+      return (data ?? []).map((d: any) => ({ ...d, campaign_name: d.campaigns?.name, solo: d.campaigns?.solo, campaigns: undefined })) as Draft[]
+    },
+    async getDraft(campaignId) {
+      const { data, error } = await sb.from('character_drafts').select('campaign_id, game, name, state, updated_at, expires_at').eq('campaign_id', campaignId).gt('expires_at', new Date().toISOString()).maybeSingle()
+      fail(error)
+      return (data as Draft) ?? null
+    },
+    async saveDraft(campaignId, game, name, state) {
+      const { data: s } = await sb.auth.getSession()
+      const { error } = await sb.from('character_drafts').upsert({ user_id: s.session?.user.id, campaign_id: campaignId, game, name, state })
+      fail(error)
+    },
+    async deleteDraft(campaignId) {
+      const { error } = await sb.from('character_drafts').delete().eq('campaign_id', campaignId)
+      fail(error)
     },
     async moveCharacter(characterId, campaignId) {
       const { data, error } = await sb.rpc('move_character', { p_char: characterId, p_campaign: campaignId })
