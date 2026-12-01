@@ -48,7 +48,7 @@ body.theme-ws h1, body.theme-ws h2, body.theme-ws h3 { letter-spacing: 0.005em; 
   60% { transform: translate(3px, -3px) scale(1.12); opacity: 1; }
 }
 .ws-vine { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ws-grow 2.4s cubic-bezier(.3, .7, .2, 1) forwards; }
-.ws-vine-g { transform-box: view-box; animation: ws-creep 6s ease-in-out 2.4s infinite alternate; }
+.ws-vine-g { transform-box: view-box; animation: ws-creep 6s ease-in-out 2.4s infinite alternate both; }
 .ws-vine-g.v1 { transform-origin: 30px 84px; }
 .ws-vine-g.v2 { transform-origin: 70px 86px; animation-delay: 2.75s; }
 .ws-vine-g.v3 { transform-origin: 48px 74px; animation-delay: 3.1s; }
