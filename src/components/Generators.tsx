@@ -60,8 +60,9 @@ function NpcGen({ style, onSave }: { style: NameStyle; onSave: Save }) {
       {style === 'fantasy' && <CulturePick value={culture} onChange={c => { setCulture(c); again(c) }} />}
       <article className="gen-card">
         <h3>{p.name}</h3>
-        <p className="gen-sub">{p.job} · {p.origin}</p>
+        <p className="gen-sub">{p.origin}</p>
         <dl className="gen-dl">
+          <dt>Mestiere</dt><dd>{p.job}</dd>
           <dt>Aspetto</dt><dd>{p.look}</dd>
           <dt>Modi</dt><dd>{p.manner}</dd>
           <dt>Vuole</dt><dd>{p.want}</dd>
