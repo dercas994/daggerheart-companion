@@ -2118,3 +2118,18 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .inv-list small { color: var(--muted); }
 .inv-list.used code { color: var(--muted); font-size: 0.95rem; }
 .inv-act { display: flex; gap: 0.3rem; }
+
+/* privacy */
+.privacy-check { display: flex; align-items: flex-start; gap: 0.55rem; margin: 0.3rem 0 0.6rem; font-size: 0.92rem; color: var(--muted); cursor: pointer; }
+.privacy-check input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--hope); flex: none; }
+.auth-foot { text-align: center; margin: 1rem 0 2rem; font-size: 0.85rem; }
+.auth-foot a { color: var(--muted); }
+.privacy-page { max-width: 760px; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+.privacy-page h1 { margin: 0.8rem 0 0.4rem; }
+.privacy-text h3 { margin-top: 1.2rem; }
+.privacy-text ul { padding-left: 1.2rem; margin: 0.3rem 0; }
+.privacy-text li { margin: 0.25rem 0; }
+.my-data { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.my-data .btn-row { flex-wrap: wrap; }
+.link-btn.inline { padding: 0; font: inherit; color: var(--hope); text-decoration: underline; vertical-align: baseline; }
+.my-data { margin-bottom: 0.4rem; }

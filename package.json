@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/fonts.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "android:init": "npx cap add android",
-    "android:sync": "vite build && npx cap sync android",
+    "android:sync": "node scripts/fonts.mjs && vite build && npx cap sync android",
     "android:open": "npx cap open android"
   },
   "dependencies": {

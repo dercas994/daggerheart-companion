@@ -10,6 +10,7 @@ import { HomePage } from './pages/Home'
 import { CampaignPage } from './pages/Campaign'
 import { WizardPage } from './pages/Wizard'
 import { DraftPrompt } from './components/DraftPrompt'
+import { PrivacyNotice, PrivacyPage } from './components/Privacy'
 import { CharacterPage } from './pages/Character'
 import { SiteFreshness, UpdateBanner } from './components/UpdateBanner'
 import { useGameOf, useGameTheme } from './lib/game'
@@ -36,6 +37,7 @@ function Authed({ be }: { be: Backend }) {
     return be.onAuthChange(u => setUser(u))
   }, [be])
 
+  if (route.name === 'privacy') return <Themed game={null}><PrivacyPage /></Themed>
   if (user === undefined) return <div className="center-screen"><Spinner /></div>
   if (!user) return <AuthPage be={be} />
 
@@ -43,6 +45,7 @@ function Authed({ be }: { be: Backend }) {
     <AppCtx.Provider value={{ be, user, setUser }}>
       {user.must_change_password ? <ForcePasswordChange /> : <>
       <DraftPrompt />
+      <PrivacyNotice />
       {route.name === 'hub' && <Themed game={null}><HubPage /></Themed>}
       {route.name === 'home' && <Themed game={route.game}><HomePage game={route.game} key={route.game} /></Themed>}
       {route.name === 'campaign' && <ByGame key={route.id} be={be} campaignId={route.id}

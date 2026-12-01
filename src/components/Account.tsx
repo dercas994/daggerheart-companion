@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useApp } from '../App'
 import type { AppInvite } from '../lib/types'
+import { MyData } from './Privacy'
 import { ErrorLine, Sheet, Spinner, useAsync, useToast } from './ui'
 import { Emblem } from './Emblem'
 
@@ -59,6 +60,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
       <p className="hint">{user.email}</p>
       <NicknameForm />
       {user.admin && <AppInvites />}
+      <MyData />
       <h3>Cambia password</h3>
       {changed ? <p className="notice">Password cambiata.</p> : <NewPasswordForm cta="Cambia password" onDone={() => { setChanged(true); toast({ text: 'Password cambiata' }) }} />}
     </Sheet>

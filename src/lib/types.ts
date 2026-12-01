@@ -1,7 +1,9 @@
 export type TraitKey = 'agility' | 'strength' | 'finesse' | 'instinct' | 'presence' | 'knowledge'
 export const TRAITS: TraitKey[] = ['agility', 'strength', 'finesse', 'instinct', 'presence', 'knowledge']
 
-export interface User { id: string; email: string; display_name: string; must_change_password?: boolean; admin?: boolean }
+export interface User { id: string; email: string; display_name: string; must_change_password?: boolean; admin?: boolean
+  /** versione dell'informativa privacy di cui ha preso visione (vuota per chi si è registrato prima) */
+  privacy_version?: string | null }
 export interface AppInvite { code: string; note: string; created_at: string; used_email: string | null; used_at: string | null }
 export interface AdminUser { id: string; display_name: string; email: string; last_sign_in_at: string | null }
 
@@ -385,6 +387,12 @@ export interface Backend {
   /** Email con il link per scegliere una nuova password (serve un server di posta configurato in Supabase). */
   requestPasswordReset(email: string): Promise<void>
   updateDisplayName(name: string): Promise<void>
+  /** Presa visione dell'informativa privacy (versione corrente). */
+  acceptPrivacy(version: string): Promise<void>
+  /** Tutti i dati dell'utente in un oggetto, da scaricare come JSON. */
+  exportMyData(): Promise<unknown>
+  /** Cancella l'account e i dati; le campagne con altri giocatori passano a un giocatore. */
+  deleteMyAccount(): Promise<void>
   adminListUsers(): Promise<AdminUser[]>
   /** Genera una password temporanea per un altro utente (solo amministratore). */
   adminResetPassword(userId: string): Promise<string>

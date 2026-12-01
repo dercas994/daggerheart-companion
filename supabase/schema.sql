@@ -1715,3 +1715,59 @@ end $$;
 drop trigger if exists require_app_invite on auth.users;
 create trigger require_app_invite before insert on auth.users
   for each row execute function public.require_app_invite();
+-- ---------------------------------------------------------------------
+--  Privacy: presa visione dell'informativa, export e cancellazione dell'account
+-- ---------------------------------------------------------------------
+alter table public.profiles add column if not exists privacy_version text;
+alter table public.profiles add column if not exists privacy_accepted_at timestamptz;
+
+-- alla registrazione la presa visione è registrata insieme al profilo
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into profiles (id, display_name, privacy_version, privacy_accepted_at)
+  values (new.id, coalesce(nullif(new.raw_user_meta_data->>'display_name',''), split_part(new.email,'@',1)),
+          nullif(new.raw_user_meta_data->>'privacy', ''),
+          case when coalesce(new.raw_user_meta_data->>'privacy', '') <> '' then now() end)
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+-- registrazione: servono un invito valido e la presa visione dell'informativa
+create or replace function public.require_app_invite()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare c text := upper(trim(coalesce(new.raw_user_meta_data->>'invite', '')));
+begin
+  if coalesce(new.raw_user_meta_data->>'privacy', '') = '' then raise exception 'PRIVACY_NON_ACCETTATA'; end if;
+  update app_invites set used_by = new.id, used_email = new.email, used_at = now()
+   where code = c and used_at is null;
+  if not found then raise exception 'INVITO_NON_VALIDO'; end if;
+  return new;
+end $$;
+
+-- chi era già registrato prende visione dalla app (non blocca nulla)
+create or replace function public.accept_privacy(p_version text)
+returns void language sql security definer set search_path = public as $$
+  update profiles set privacy_version = left(p_version, 20), privacy_accepted_at = now() where id = auth.uid();
+$$;
+grant execute on function public.accept_privacy(text) to authenticated;
+
+-- cancellazione dell'account: le campagne con altri giocatori passano al giocatore
+-- entrato per primo, così nessuno perde i propri personaggi; il resto si cancella
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); k record; heir uuid;
+begin
+  if me is null then raise exception 'Devi essere autenticato'; end if;
+  for k in select id from campaigns where gm_id = me and not solo loop
+    select user_id into heir from campaign_members
+     where campaign_id = k.id and user_id <> me order by joined_at nulls last limit 1;
+    if heir is not null then
+      update campaign_members set role = 'gm' where campaign_id = k.id and user_id = heir;
+      update campaigns set gm_id = heir where id = k.id;
+    end if;
+  end loop;
+  delete from app_admins where user_id = me;
+  delete from auth.users where id = me;
+end $$;
+grant execute on function public.delete_my_account() to authenticated;

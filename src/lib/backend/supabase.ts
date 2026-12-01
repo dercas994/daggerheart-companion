@@ -1,3 +1,4 @@
+import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { GmNote, AdminUser, AppInvite, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
@@ -25,10 +26,10 @@ export function createSupabaseBackend(url: string, key: string): Backend {
   async function toUser(u: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null | undefined): Promise<User | null> {
     if (!u) return null
     const [{ data }, admin] = await Promise.all([
-      sb.from('profiles').select('display_name, must_change_password').eq('id', u.id).maybeSingle(),
+      sb.from('profiles').select('display_name, must_change_password, privacy_version').eq('id', u.id).maybeSingle(),
       sb.rpc('is_app_admin').then(r => r.data === true, () => false),
     ])
-    return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? ''), must_change_password: !!data?.must_change_password || recovering, admin }
+    return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? ''), must_change_password: !!data?.must_change_password || recovering, admin, privacy_version: data ? (data as { privacy_version?: string | null }).privacy_version ?? null : undefined }
   }
 
   return {
@@ -49,10 +50,43 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const code = invite.trim().toUpperCase()
       const { data: ok } = await sb.rpc('check_app_invite', { p_code: code })
       if (ok !== true) throw new Error('Codice invito non valido o già usato. Chiedilo a chi gestisce l’app.')
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: displayName, invite: code } } })
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: displayName, invite: code, privacy: PRIVACY_VERSION } } })
+      if (error && /PRIVACY/i.test(error.message)) throw new Error('Per registrarti devi prendere visione dell’informativa privacy.')
       if (error && /database error|INVITO/i.test(error.message)) throw new Error('Codice invito non valido o già usato. Chiedilo a chi gestisce l’app.')
       fail(error)
       return { needsConfirm: !data.session }
+    },
+    async acceptPrivacy(version) {
+      const { error } = await sb.rpc('accept_privacy', { p_version: version })
+      fail(error)
+    },
+    async exportMyData() {
+      const { data: s } = await sb.auth.getSession()
+      const uid = s.session!.user.id
+      const q = async (t: string, build: (x: any) => any) => { const { data } = await build(sb.from(t).select('*')); return data ?? [] }
+      const [profile, memberships, characters, rolls, notes, drafts, customAdv] = await Promise.all([
+        q('profiles', x => x.eq('id', uid)),
+        q('campaign_members', x => x.eq('user_id', uid)),
+        q('characters', x => x.eq('owner_id', uid)),
+        q('rolls', x => x.eq('user_id', uid)),
+        q('gm_notes', x => x),
+        q('character_drafts', x => x.eq('user_id', uid)),
+        q('custom_adversaries', x => x.eq('owner_id', uid)),
+      ])
+      const ids = (memberships as { campaign_id: string }[]).map(m => m.campaign_id)
+      const campaigns = ids.length ? (await sb.from('campaigns').select('*').in('id', ids)).data ?? [] : []
+      return { esportato_il: new Date().toISOString(), account: { id: uid, email: s.session!.user.email, creato_il: s.session!.user.created_at }, profilo: profile[0] ?? null, campagne: campaigns, partecipazioni: memberships, personaggi: characters, tiri: rolls, appunti_del_master: notes, bozze: drafts, avversari_personalizzati: customAdv }
+    },
+    async deleteMyAccount() {
+      const { data: s } = await sb.auth.getSession()
+      const uid = s.session!.user.id
+      // prima i ritratti dei miei personaggi (i file non spariscono da soli)
+      const { data: chars } = await sb.from('characters').select('data').eq('owner_id', uid)
+      const paths = (chars ?? []).map((c: any) => String(c.data?.portrait_url ?? '')).filter(u => u.includes('/portraits/')).map(u => decodeURIComponent(u.slice(u.indexOf('/portraits/') + '/portraits/'.length)))
+      if (paths.length) await sb.storage.from('portraits').remove(paths).catch(() => {})
+      const { error } = await sb.rpc('delete_my_account')
+      fail(error)
+      await sb.auth.signOut().catch(() => {})
     },
     async listAppInvites() {
       const { data, error } = await sb.from('app_invites').select('code, note, created_at, used_email, used_at').order('created_at', { ascending: false })

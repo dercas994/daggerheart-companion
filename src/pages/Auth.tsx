@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Backend } from '../lib/types'
-import { ErrorLine, useAsync } from '../components/ui'
+import { ErrorLine, Sheet, useAsync } from '../components/ui'
+import { PrivacyText } from '../components/Privacy'
 import { Emblem } from '../components/Emblem'
 import { AppDownload } from '../components/AppDownload'
 import { useGameTheme } from '../lib/game'
@@ -12,6 +13,8 @@ export function AuthPage({ be }: { be: Backend }) {
   const [name, setName] = useState('')
   const [invite, setInvite] = useState(() => new URLSearchParams(location.search).get('invito') ?? '')
   const [notice, setNotice] = useState<string | null>(null)
+  const [privacy, setPrivacy] = useState(false)
+  const [policy, setPolicy] = useState(false)
   const [forgot, setForgot] = useState(false)
   const { busy, error, run } = useAsync()
   useGameTheme(null)
@@ -56,12 +59,20 @@ export function AuthPage({ be }: { be: Backend }) {
         <label className="field"><span>Password</span>
           <input type="password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
         </label>
+        {mode === 'up' && (
+          <label className="check privacy-check">
+            <input type="checkbox" required checked={privacy} onChange={e => setPrivacy(e.target.checked)} />
+            <span>Ho letto l’<button type="button" className="link-btn inline" onClick={e => { e.preventDefault(); setPolicy(true) }}>informativa privacy</button> e ho almeno 14 anni.</span>
+          </label>
+        )}
         <ErrorLine error={error} />
         {notice && <p className="notice">{notice}</p>}
         <button className="btn btn-primary" disabled={busy}>{mode === 'in' ? 'Accedi' : 'Crea account'}</button>
         {mode === 'in' && <button type="button" className="link-btn forgot" onClick={() => setForgot(f => !f)}>Password dimenticata?</button>}
         {mode === 'in' && forgot && <ForgotPassword be={be} email={email} />}
       </form>
+      <p className="auth-foot"><a href="#/privacy">Informativa privacy</a></p>
+      <Sheet open={policy} onClose={() => setPolicy(false)} title="Informativa privacy" wide><PrivacyText /></Sheet>
     </main>
   )
 }
