@@ -121,6 +121,11 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const { error } = await sb.from('campaigns').update(patch).eq('id', id)
       fail(error)
     },
+    async leaveCampaign(id) {
+      const { data: s } = await sb.auth.getSession()
+      const { error } = await sb.from('campaign_members').delete().eq('campaign_id', id).eq('user_id', s.session!.user.id).eq('role', 'player')
+      fail(error)
+    },
     async deleteCampaign(id) {
       const { error } = await sb.from('campaigns').delete().eq('id', id)
       fail(error)

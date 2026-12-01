@@ -1,16 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { useApp } from '../App'
 import { DhEmblem, Emblem } from './Emblem'
 import { RulesBook, SpellbookIcon } from './RulesBook'
 import { WsEmblem } from './ws/WsEmblem'
 import { TtEmblem } from './totem/TtEmblem'
+import { UserMenu } from './UserMenu'
 
 /**
  * Barra in alto. `rules` mostra il libro delle regole (dentro Daggerheart);
- * `logout` mostra il tasto Esci (di base solo nelle pagine senza «indietro»).
+ * In alto a destra c'è sempre l'iconcina della persona con Account ed Esci.
  */
-export function TopBar({ title, back, right, rules = true, logout, game, brand }: { title: ReactNode; back?: string; right?: ReactNode; rules?: boolean; logout?: boolean; game?: 'daggerheart' | 'wildsea' | 'totem'; brand?: boolean }) {
-  const { be } = useApp()
+export function TopBar({ title, back, right, rules = true, game, brand }: { title: ReactNode; back?: string; right?: ReactNode; rules?: boolean; logout?: boolean; game?: 'daggerheart' | 'wildsea' | 'totem'; brand?: boolean }) {
   const [book, setBook] = useState(false)
   return (
     <>
@@ -20,7 +19,7 @@ export function TopBar({ title, back, right, rules = true, logout, game, brand }
       <div className="topbar-right">
         {right}
         {rules && <button className="icon-btn rules-btn" onClick={() => setBook(true)} aria-label="Bigino delle regole" title="Bigino delle regole"><SpellbookIcon /></button>}
-        {(logout ?? !back) && <button className="btn btn-ghost small" onClick={() => be.signOut()}>Esci</button>}
+        <UserMenu />
       </div>
     </header>
     {rules && <RulesBook open={book} onClose={() => setBook(false)} game={game} />}

@@ -1545,3 +1545,5 @@ alter table public.gm_notes enable row level security;
 drop policy if exists "gm_notes gm" on public.gm_notes;
 create policy "gm_notes gm" on public.gm_notes for all using (is_gm(campaign_id)) with check (is_gm(campaign_id));
 grant select, insert, update, delete on public.gm_notes to authenticated;
+
+alter table public.campaigns add column if not exists archived_at timestamptz;

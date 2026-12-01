@@ -7,7 +7,6 @@ import { go } from '../lib/router'
 import { ErrorLine, Sheet, Spinner, useAsync } from '../components/ui'
 import { TopBar } from '../components/TopBar'
 import { AppDownload } from '../components/AppDownload'
-import { AccountSheet } from '../components/Account'
 import { CampaignCrest } from '../components/CampaignCrest'
 import { WsEmblem } from '../components/ws/WsEmblem'
 import { TtEmblem } from '../components/totem/TtEmblem'
@@ -23,7 +22,6 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
   const [creating, setCreating] = useState(false)
-  const [account, setAccount] = useState(false)
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [code, setCode] = useState('')
@@ -52,8 +50,9 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
   }
 
   const solo = list?.find(c => c.solo)
-  const asGm = list?.filter(c => c.role === 'gm' && !c.solo) ?? []
-  const asPlayer = list?.filter(c => c.role === 'player' && !c.solo) ?? []
+  const asGm = list?.filter(c => c.role === 'gm' && !c.solo && !c.archived_at) ?? []
+  const asPlayer = list?.filter(c => c.role === 'player' && !c.solo && !c.archived_at) ?? []
+  const archived = list?.filter(c => !c.solo && c.archived_at).sort((a, b) => (b.archived_at ?? '').localeCompare(a.archived_at ?? '')) ?? []
 
   return (
     <>
@@ -111,12 +110,18 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
             </section>
 
             {!isTt && <SoloSheets soloId={solo?.id} game={game} />}
+
+            {archived.length > 0 && (
+              <details className="home-sec home-archive">
+                <summary><h2>Archivio <small>{archived.length}</small></h2></summary>
+                <ul className="camp-grid archived">{archived.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt} />)}</ul>
+              </details>
+            )}
           </>
         )}
-        <footer className="home-foot"><AppDownload compact /><button className="btn btn-ghost" onClick={() => setAccount(true)}>Il tuo account</button></footer>
+        <footer className="home-foot"><AppDownload compact /></footer>
       </main>
 
-      <AccountSheet open={account} onClose={() => setAccount(false)} />
       <Sheet open={creating} onClose={() => setCreating(false)} title={isTt ? 'Nuova serata' : 'Nuova campagna'}>
         <form onSubmit={doCreate}>
           <label className="field"><span>Nome</span>

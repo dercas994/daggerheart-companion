@@ -19,6 +19,8 @@ import { ShipTab } from '../components/ws/Ship'
 import { Track } from '../components/ws/Track'
 import { LucciolaTab } from '../components/ws/Lucciola'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
+
 
 type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'appunti' | 'storia' | 'galleria' | 'musica'>
 const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', nave: 'Nave', lucciola: 'Lucciola', appunti: 'Appunti', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
@@ -65,6 +67,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         ))}
       </nav>
       <main className={`page tab-page ws-page ${player.current ? 'with-player' : ''}`}>
+        {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'nave' && <ShipTab be={be} campaignId={id} onRollRating={(label, dice) => roll({ label, dice, cut: 0, type: 'nave' })} />}
         {tab === 'lucciola' && isGm && <LucciolaTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} />}
@@ -111,6 +114,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
               </div>
               <WsRollLog rolls={rolls} limit={20} onUndo={isGm ? setUndoing : undefined} />
             </section>
+            {!isGm && <LeaveCampaign campaignId={id} name={campaign.name} home="/ws" />}
           </div>
         )}
       </main>
@@ -130,7 +134,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       )}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id} home="/ws"
         name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
-        logo={campaign.logo_url} patchCampaign={live.patchCampaign} />}
+        logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
     </>
   )
 }

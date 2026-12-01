@@ -16,6 +16,8 @@ import { SpiritBoard } from '../components/totem/Board'
 import { SpiritTab, useTableState } from '../components/totem/Spirit'
 import { BlurArea, BlurInput } from '../components/ws/bits'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
+
 
 type TtTab = Extract<CampaignTab, 'tavolo' | 'spirito' | 'appunti' | 'galleria' | 'musica'>
 const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', spirito: 'Spirito', appunti: 'Appunti', galleria: 'Galleria', musica: 'Musica' }
@@ -63,6 +65,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         ))}
       </nav>
       <main className={`page tab-page tt-page ${player.current ? 'with-player' : ''}`}>
+        {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'spirito' && isGm && <SpiritTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} table={table} />}
         {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
@@ -118,6 +121,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
               </div>
               <CoinLog rolls={rolls} onUndo={isGm ? setUndoing : undefined} />
             </section>
+            {!isGm && <LeaveCampaign campaignId={id} name={campaign.name} home="/tt" word="serata" />}
           </div>
         )}
       </main>
@@ -135,7 +139,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       )}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id} home="/tt"
         name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
-        logo={campaign.logo_url} patchCampaign={live.patchCampaign} />}
+        logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
     </>
   )
 }

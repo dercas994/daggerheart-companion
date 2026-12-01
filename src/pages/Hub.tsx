@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../App'
 import { TopBar } from '../components/TopBar'
 import { AppDownload } from '../components/AppDownload'
-import { AccountSheet } from '../components/Account'
 import { go } from '../lib/router'
 import type { CampaignWithRole } from '../lib/types'
 import { WsEmblem } from '../components/ws/WsEmblem'
@@ -14,7 +13,6 @@ export function HubPage() {
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
   const [entering, setEntering] = useState<null | 'dh' | 'ws' | 'tt'>(null)
-  const [account, setAccount] = useState(false)
   useEffect(() => { be.listMyCampaigns().then(l => { l.forEach(c => rememberGame(c.id, c.game)); setList(l) }).catch(() => setList([])) }, [be])
 
   const meta = (game: string) => {
@@ -88,13 +86,12 @@ export function HubPage() {
 
         <footer className="home-foot">
           <AppDownload compact />
-          <button className="btn btn-ghost" onClick={() => setAccount(true)}>Il tuo account</button>
+          
         </footer>
       </main>
       {entering === 'dh' && <div className="hub-portal" aria-hidden="true"><img src="./vortex.svg" alt="" /></div>}
       {entering === 'ws' && <div className="hub-portal ws-portal" aria-hidden="true"><div className="portal-mark"><WsEmblem size={260} still /></div></div>}
       {entering === 'tt' && <div className="hub-portal tt-portal" aria-hidden="true"><div className="portal-mark"><TtEmblem size={260} className="still" /></div></div>}
-      <AccountSheet open={account} onClose={() => setAccount(false)} />
     </>
   )
 }

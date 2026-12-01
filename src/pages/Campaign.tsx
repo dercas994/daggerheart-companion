@@ -23,6 +23,8 @@ import { CampaignCrest } from '../components/CampaignCrest'
 import { prepareImage } from '../lib/image'
 import type { Campaign } from '../lib/types'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
+
 
 const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
 const GM_TABS: CampaignTab[] = ['scontro', 'homebrew', 'appunti']
@@ -65,6 +67,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
         ))}
       </nav>
       <main className={`page tab-page ${isGm && tab === 'tavolo' ? 'gm-page' : ''} ${player.current ? 'with-player' : ''}`}>
+        {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'scontro' && isGm && <EncounterTab campaignId={id} campaign={campaign} partySize={characters.length} patchCampaign={live.patchCampaign} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'homebrew' && isGm && <CompendiumTab campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} />}
@@ -129,6 +132,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               <h2>Ultimi tiri</h2>
               <RollLog rolls={rolls} />
             </section>
+            <LeaveCampaign campaignId={id} name={campaign.name} home="/dh" />
           </>
         )}
       </main>
@@ -150,7 +154,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
       }} />}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id}
         name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
-        logo={campaign.logo_url} patchCampaign={live.patchCampaign} />}
+        logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
     </>
   )
 }
@@ -172,8 +176,8 @@ export function InviteCode({ code, game }: { code: string; game?: string }) {
   )
 }
 
-export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh' }: {
-  home?: string; open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: string[]
+export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh', archived }: {
+  archived?: string | null; home?: string; open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: string[]
   logo?: string | null; patchCampaign: (p: Partial<Campaign>) => Promise<void>
 }) {
   const { be } = useApp()
@@ -189,6 +193,10 @@ export function CampaignSettings({ open, onClose, campaignId, name, description,
       <LogoPicker campaignId={campaignId} name={n || name} logo={logo} patchCampaign={patchCampaign} />
       <p className="field-title">Giocatori ({members.length})</p>
       <p>{members.join(', ') || 'Nessuno ancora'}</p>
+      <hr />
+      <p className="field-title">{archived ? 'Campagna archiviata' : 'Archivia'}</p>
+      <p className="hint">{archived ? 'È fuori dalle campagne attive, ma tutti possono ancora consultarla.' : 'Finita la campagna o la one-shot, archiviala: resta consultabile da tutti, ma esce dalle campagne attive.'}</p>
+      <button className="btn btn-ghost" onClick={async () => { await patchCampaign({ archived_at: archived ? null : new Date().toISOString() }); onClose() }}>{archived ? 'Riattiva' : 'Archivia'}</button>
       <hr />
       <p className="field-title">Elimina campagna</p>
       <p className="hint">Elimina anche tutte le schede e i tiri. Scrivi il nome della campagna per confermare.</p>

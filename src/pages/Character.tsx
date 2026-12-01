@@ -324,13 +324,6 @@ export function CharacterPage({ id }: { id: string }) {
         <p className="char-line dim">{[anc, getCommunity(c.data.community_id)?.name].filter(Boolean).join(', ')}</p>
       </header>
 
-      <nav className="tabs" role="tablist">
-        {((solo ? ['scheda', 'carte', 'tiri'] : ['scheda', 'carte', 'gruppo', 'tiri']) as Tab[]).map(t => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''} onClick={() => setTab(t)}>
-            {{ scheda: 'Scheda', carte: 'Carte', gruppo: 'Gruppo', tiri: 'Tiri' }[t]}
-          </button>
-        ))}
-      </nav>
 
       {campaignId && !solo && <Countdowns campaignId={campaignId} isGm={live.campaign.gm_id === user.id} compact />}
 
@@ -375,6 +368,13 @@ export function CharacterPage({ id }: { id: string }) {
         </p>
       )}
 
+      <nav className="tabs char-tabs-below" role="tablist">
+        {((solo ? ['scheda', 'carte', 'tiri'] : ['scheda', 'carte', 'gruppo', 'tiri']) as Tab[]).map(t => (
+          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''} onClick={() => setTab(t)}>
+            {{ scheda: 'Scheda', carte: 'Carte', gruppo: 'Gruppo', tiri: 'Tiri' }[t]}
+          </button>
+        ))}
+      </nav>
 
       <main className="page tab-page">
         {tab === 'scheda' && c.data.beastform && <BeastPanel c={c} canEdit={canEdit} onExit={untransform} onPlay={playCard} onTokens={cardTokens} />}

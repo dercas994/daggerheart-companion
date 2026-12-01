@@ -1885,3 +1885,28 @@ button.dcard:hover { transform: translateY(-2px); }
 .gn-pinned h2 { margin-top: 0.2rem; }
 @media (min-width: 900px) { .gm-grid .gn-pin-area { grid-column: 1 / -1; } }
 .gn-pin-area:empty { display: none; }
+
+/* ---------- tab della scheda sotto le risorse ---------- */
+.char-tabs-below { margin-top: 0.9rem; }
+
+/* ---------- menu account ---------- */
+.user-menu { position: relative; }
+.user-btn { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--dusk-2); color: var(--parchment); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.user-btn:hover, .user-btn[aria-expanded="true"] { border-color: var(--hope); }
+.user-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.user-initial { position: absolute; right: -3px; bottom: -3px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--hope); color: var(--night); font-size: 0.65rem; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+.user-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 190px; padding: 0.4rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); animation: ws-rise 0.16s ease-out both; }
+.user-name { margin: 0.2rem 0.6rem 0.4rem; font-size: 0.85rem; color: var(--muted); }
+.user-pop button { display: block; width: 100%; text-align: left; padding: 0.6rem 0.7rem; border: 0; border-radius: var(--r-s); background: none; color: var(--parchment); font: inherit; cursor: pointer; }
+.user-pop button:hover, .user-pop button:focus-visible { background: var(--dusk-3); }
+.user-pop button.danger { color: var(--danger); }
+
+/* ---------- archivio e uscita ---------- */
+.home-archive summary { cursor: pointer; list-style: none; }
+.home-archive summary::-webkit-details-marker { display: none; }
+.home-archive summary h2::before { content: '▸ '; color: var(--muted); }
+.home-archive[open] summary h2::before { content: '▾ '; }
+.home-archive h2 small { color: var(--muted); font-size: 0.9rem; }
+.camp-grid.archived { opacity: 0.7; filter: saturate(0.6); }
+.archived-banner { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; border-color: var(--muted); color: var(--muted); }
+.leave-link { margin-top: 1.4rem; display: inline-block; }

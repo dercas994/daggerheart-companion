@@ -16,6 +16,8 @@ export interface Campaign {
   solo?: boolean
   /** Logo caricato dal master; senza, si usa lo stemma generato dal nome. */
   logo_url?: string | null
+  /** Archiviata dal master: resta visibile ma fuori dalle campagne attive. */
+  archived_at?: string | null
   /** Gioco della campagna (di base Daggerheart). */
   game?: 'daggerheart' | 'wildsea' | 'totem'
 }
@@ -369,7 +371,9 @@ export interface Backend {
   /** Contenitore delle schede personali dell'utente (lo crea al primo uso). */
   soloCampaign(game?: 'daggerheart' | 'wildsea' | 'totem'): Promise<Campaign>
   getCampaign(id: string): Promise<Campaign>
-  updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear' | 'logo_url'>>): Promise<void>
+  updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear' | 'logo_url' | 'archived_at'>>): Promise<void>
+  /** Il giocatore lascia la campagna (i suoi personaggi restano al master). */
+  leaveCampaign(id: string): Promise<void>
   deleteCampaign(id: string): Promise<void>
   listMembers(campaignId: string): Promise<Member[]>
 
