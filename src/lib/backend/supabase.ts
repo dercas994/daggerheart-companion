@@ -194,6 +194,20 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return data as Roll
     },
+    async rollCoin(campaignId, characterId, req) {
+      const { data, error } = await sb.rpc('roll_coin', { p_campaign: campaignId, p_character: characterId, p_label: req.label, p_fatal: req.fatal })
+      fail(error)
+      return data as Roll
+    },
+    async getTableState(campaignId) {
+      const { data, error } = await sb.from('table_state').select('data').eq('campaign_id', campaignId).maybeSingle()
+      fail(error)
+      return (data?.data as Record<string, unknown>) ?? null
+    },
+    async saveTableState(campaignId, d) {
+      const { error } = await sb.from('table_state').upsert({ campaign_id: campaignId, data: d, updated_at: new Date().toISOString() })
+      fail(error)
+    },
     async getShip(campaignId) {
       const { data, error } = await sb.from('ws_ships').select('data').eq('campaign_id', campaignId).maybeSingle()
       fail(error)
@@ -382,6 +396,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_members', filter: `campaign_id=eq.${campaignId}` }, () => h.onMembers?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'session_recaps', filter: `campaign_id=eq.${campaignId}` }, () => h.onRecaps?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_media', filter: `campaign_id=eq.${campaignId}` }, () => h.onMedia?.())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'table_state', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onTableState?.(p.new.data))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ws_ships', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onShip?.(p.new.data))
         .subscribe()
       return () => { sb.removeChannel(ch) }

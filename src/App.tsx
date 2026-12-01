@@ -15,6 +15,7 @@ import { useGameOf, useGameTheme } from './lib/game'
 import { WsCampaignPage } from './pages/WsCampaign'
 import { WsCharacterPage } from './pages/WsCharacter'
 import { WsWizardPage } from './pages/WsWizard'
+import { TtCampaignPage, TtCharacterPage, TtWizardPage } from './pages/Totem'
 
 interface Ctx { be: Backend; user: User; setUser: (u: User | null) => void }
 const AppCtx = createContext<Ctx | null>(null)
@@ -43,28 +44,28 @@ function Authed({ be }: { be: Backend }) {
       {route.name === 'hub' && <Themed game={null}><HubPage /></Themed>}
       {route.name === 'home' && <Themed game={route.game}><HomePage game={route.game} key={route.game} /></Themed>}
       {route.name === 'campaign' && <ByGame key={route.id} be={be} campaignId={route.id}
-        dh={() => <CampaignPage id={route.id} tab={route.tab} />} ws={() => <WsCampaignPage id={route.id} tab={route.tab} />} />}
+        dh={() => <CampaignPage id={route.id} tab={route.tab} />} ws={() => <WsCampaignPage id={route.id} tab={route.tab} />} tt={() => <TtCampaignPage id={route.id} tab={route.tab} />} />}
       {route.name === 'wizard' && <ByGame key={'w' + route.campaignId} be={be} campaignId={route.campaignId}
-        dh={() => <WizardPage campaignId={route.campaignId} />} ws={() => <WsWizardPage campaignId={route.campaignId} />} />}
+        dh={() => <WizardPage campaignId={route.campaignId} />} ws={() => <WsWizardPage campaignId={route.campaignId} />} tt={() => <TtWizardPage campaignId={route.campaignId} />} />}
       {route.name === 'character' && <ByGame key={route.id} be={be} characterId={route.id}
-        dh={() => <CharacterPage id={route.id} />} ws={() => <WsCharacterPage id={route.id} />} />}
+        dh={() => <CharacterPage id={route.id} />} ws={() => <WsCharacterPage id={route.id} />} tt={() => <TtCharacterPage id={route.id} />} />}
       </>}
     </AppCtx.Provider>
   )
 }
 
-function Themed({ game, children }: { game: 'daggerheart' | 'wildsea' | null; children: React.ReactNode }) {
+function Themed({ game, children }: { game: 'daggerheart' | 'wildsea' | 'totem' | null; children: React.ReactNode }) {
   useGameTheme(game)
   return <>{children}</>
 }
 
 /** Sceglie le pagine del gioco giusto (Daggerheart o The Wildsea) e i suoi colori. */
-function ByGame({ be, campaignId, characterId, dh, ws }: { be: Backend; campaignId?: string; characterId?: string; dh: () => React.ReactNode; ws: () => React.ReactNode }) {
+function ByGame({ be, campaignId, characterId, dh, ws, tt }: { be: Backend; campaignId?: string; characterId?: string; dh: () => React.ReactNode; ws: () => React.ReactNode; tt: () => React.ReactNode }) {
   const { game, error } = useGameOf(be, { campaignId, characterId })
   useGameTheme(game)
   if (error) return <div className="center-screen"><p className="error">{error}</p><a href="#/">Torna all’inizio</a></div>
   if (!game) return <div className="center-screen"><Spinner /></div>
-  return <>{game === 'wildsea' ? ws() : dh()}</>
+  return <>{game === 'wildsea' ? ws() : game === 'totem' ? tt() : dh()}</>
 }
 
 function NotConfigured() {

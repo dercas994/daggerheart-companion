@@ -6,13 +6,14 @@ import { AccountSheet } from '../components/Account'
 import { go } from '../lib/router'
 import type { CampaignWithRole } from '../lib/types'
 import { WsEmblem } from '../components/ws/WsEmblem'
+import { TtEmblem } from '../components/totem/TtEmblem'
 import { rememberGame } from '../lib/game'
 
 /** Primo schermo: si sceglie il gioco. */
 export function HubPage() {
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
-  const [entering, setEntering] = useState<null | 'dh' | 'ws'>(null)
+  const [entering, setEntering] = useState<null | 'dh' | 'ws' | 'tt'>(null)
   const [account, setAccount] = useState(false)
   useEffect(() => { be.listMyCampaigns().then(l => { l.forEach(c => rememberGame(c.id, c.game)); setList(l) }).catch(() => setList([])) }, [be])
 
@@ -22,12 +23,12 @@ export function HubPage() {
     return n === 0 ? 'Nessuna campagna ancora' : `${n} ${n === 1 ? 'campagna' : 'campagne'}`
   }
 
-  function enter(to: 'dh' | 'ws') {
+  function enter(to: 'dh' | 'ws' | 'tt') {
     if (entering) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduce) { go('/' + to); return }
     setEntering(to)
-    setTimeout(() => go('/' + to), to === 'ws' ? 850 : 700)
+    setTimeout(() => go('/' + to), to === 'dh' ? 700 : 850)
   }
 
   return (
@@ -64,6 +65,17 @@ export function HubPage() {
             </button>
           </li>
           <li>
+            <button className="game-card tt" onClick={() => enter('tt')} aria-label="Entra in Totem">
+              <TtEmblem size={96} className="game-tt-mark" />
+              <span className="game-text">
+                <span className="game-name">Totem</span>
+                <span className="game-tag">Case infestate, una moneta e tre Nodi da sciogliere</span>
+                {(() => { const n = list?.filter(c => !c.solo && c.game === 'totem').length ?? 0; return list && <span className="game-meta">{n === 0 ? 'Nessuna serata ancora' : `${n} ${n === 1 ? 'serata' : 'serate'}`}</span> })()}
+              </span>
+              <span className="game-go">Entra</span>
+            </button>
+          </li>
+          <li>
             <div className="game-card soon" aria-disabled="true">
               <span className="game-soon-mark" aria-hidden="true">+</span>
               <span className="game-text">
@@ -81,6 +93,7 @@ export function HubPage() {
       </main>
       {entering === 'dh' && <div className="hub-portal" aria-hidden="true"><img src="./vortex.svg" alt="" /></div>}
       {entering === 'ws' && <div className="hub-portal ws-portal" aria-hidden="true"><WsEmblem size={260} /></div>}
+      {entering === 'tt' && <div className="hub-portal tt-portal" aria-hidden="true"><TtEmblem size={260} /></div>}
       <AccountSheet open={account} onClose={() => setAccount(false)} />
     </>
   )

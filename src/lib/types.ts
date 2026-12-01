@@ -17,7 +17,7 @@ export interface Campaign {
   /** Logo caricato dal master; senza, si usa lo stemma generato dal nome. */
   logo_url?: string | null
   /** Gioco della campagna (di base Daggerheart). */
-  game?: 'daggerheart' | 'wildsea'
+  game?: 'daggerheart' | 'wildsea' | 'totem'
 }
 export interface CampaignWithRole extends Campaign { role: 'gm' | 'player' }
 
@@ -278,7 +278,7 @@ export interface TagTeam {
   updated_at: string
 }
 
-export type RollKind = 'duality' | 'damage' | 'dice' | 'pool'
+export type RollKind = 'duality' | 'damage' | 'dice' | 'pool' | 'coin'
 export interface DiceRequest {
   label: string
   groups: { n: number; sides: number }[]
@@ -341,6 +341,7 @@ export interface RealtimeHandlers {
   onRecaps?: () => void
   onMedia?: () => void
   onShip?: (data: Record<string, unknown>) => void
+  onTableState?: (data: Record<string, unknown>) => void
 }
 
 export interface Backend {
@@ -360,10 +361,10 @@ export interface Backend {
   adminResetPassword(userId: string): Promise<string>
 
   listMyCampaigns(): Promise<CampaignWithRole[]>
-  createCampaign(name: string, description: string, game?: 'daggerheart' | 'wildsea'): Promise<Campaign>
+  createCampaign(name: string, description: string, game?: 'daggerheart' | 'wildsea' | 'totem'): Promise<Campaign>
   joinCampaign(code: string): Promise<Campaign>
   /** Contenitore delle schede personali dell'utente (lo crea al primo uso). */
-  soloCampaign(game?: 'daggerheart' | 'wildsea'): Promise<Campaign>
+  soloCampaign(game?: 'daggerheart' | 'wildsea' | 'totem'): Promise<Campaign>
   getCampaign(id: string): Promise<Campaign>
   updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear' | 'logo_url'>>): Promise<void>
   deleteCampaign(id: string): Promise<void>
@@ -381,6 +382,11 @@ export interface Backend {
   rollDice(campaignId: string, characterId: string | null, req: DiceRequest): Promise<Roll>
   /** Wildsea: riserva di d6, si tiene il più alto dopo la riduzione. */
   rollPool(campaignId: string, characterId: string | null, req: { label: string; dice: number; cut: number; type: string }): Promise<Roll>
+  /** Totem: Moneta del Destino, lato fatale scelto prima del lancio. */
+  rollCoin(campaignId: string, characterId: string | null, req: { label: string; fatal: 'testa' | 'croce' }): Promise<Roll>
+  /** Stato condiviso del tavolo (Tavoletta degli Spiriti): lo leggono tutti, lo scrive il master. */
+  getTableState(campaignId: string): Promise<Record<string, unknown> | null>
+  saveTableState(campaignId: string, data: Record<string, unknown>): Promise<void>
   getShip(campaignId: string): Promise<Record<string, unknown> | null>
   saveShip(campaignId: string, data: Record<string, unknown>): Promise<void>
   /** Strumenti della Lucciola (solo master). */

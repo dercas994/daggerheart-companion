@@ -5,7 +5,7 @@
  */
 import type { Character, Roll } from './types'
 
-export type WsGame = 'daggerheart' | 'wildsea'
+export type WsGame = 'daggerheart' | 'wildsea' | 'totem'
 
 export const EDGES = [
   { id: 'acume', name: 'Acume', hint: 'logica, arguzia, pianificazione' },

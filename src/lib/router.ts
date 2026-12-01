@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react'
 // Routing su hash: funziona sia su hosting statico sia dentro l'APK Capacitor.
 export type Route =
   | { name: 'hub' }
-  | { name: 'home'; game: 'daggerheart' | 'wildsea' }
+  | { name: 'home'; game: 'daggerheart' | 'wildsea' | 'totem' }
   | { name: 'campaign'; id: string; tab: CampaignTab }
   | { name: 'wizard'; campaignId: string }
   | { name: 'character'; id: string }
 
-export type CampaignTab = 'tavolo' | 'scontro' | 'homebrew' | 'storia' | 'galleria' | 'musica' | 'nave' | 'lucciola'
-const TABS: CampaignTab[] = ['tavolo', 'scontro', 'homebrew', 'storia', 'galleria', 'musica', 'nave', 'lucciola']
+export type CampaignTab = 'tavolo' | 'scontro' | 'homebrew' | 'storia' | 'galleria' | 'musica' | 'nave' | 'lucciola' | 'spirito'
+const TABS: CampaignTab[] = ['tavolo', 'scontro', 'homebrew', 'storia', 'galleria', 'musica', 'nave', 'lucciola', 'spirito']
 
 export function parse(hash: string): Route {
   const p = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
@@ -18,6 +18,7 @@ export function parse(hash: string): Route {
   if (p[0] === 'pg' && p[1]) return { name: 'character', id: p[1] }
   if (p[0] === 'dh') return { name: 'home', game: 'daggerheart' }
   if (p[0] === 'ws') return { name: 'home', game: 'wildsea' }
+  if (p[0] === 'tt') return { name: 'home', game: 'totem' }
   return { name: 'hub' }
 }
 

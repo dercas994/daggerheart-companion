@@ -10,6 +10,7 @@ import { AppDownload } from '../components/AppDownload'
 import { AccountSheet } from '../components/Account'
 import { CampaignCrest } from '../components/CampaignCrest'
 import { WsEmblem } from '../components/ws/WsEmblem'
+import { TtEmblem } from '../components/totem/TtEmblem'
 import { rememberGame } from '../lib/game'
 import type { WsGame } from '../lib/wildsea'
 
@@ -17,6 +18,8 @@ const SOLO_MAX = 5
 
 export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
   const isWs = game === 'wildsea'
+  const isTt = game === 'totem'
+  const TITLE = { daggerheart: 'Daggerheart', wildsea: 'The Wildsea', totem: 'Totem' }[game]
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
   const [creating, setCreating] = useState(false)
@@ -54,19 +57,19 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
 
   return (
     <>
-      <TopBar title={isWs ? 'The Wildsea' : 'Daggerheart'} back="#/" logout game={game} />
-      <main className={`page home ${isWs ? 'ws-home' : ''}`}>
+      <TopBar title={TITLE} back="#/" logout game={game} />
+      <main className={`page home ${isWs ? 'ws-home' : ''} ${isTt ? 'tt-home' : ''}`}>
         <section className="home-hero">
-          {isWs ? <div className="ws-home-mark" aria-hidden="true"><WsEmblem size={150} /></div> : (
+          {isTt ? <div className="ws-home-mark tt-home-mark" aria-hidden="true"><TtEmblem size={150} /></div> : isWs ? <div className="ws-home-mark" aria-hidden="true"><WsEmblem size={150} /></div> : (
           <div className="home-dice" aria-hidden="true">
             <img className="vortex" src="./vortex.svg" alt="" />
             <div className="orbit o-hope"><D12 className="hd12 hope" /></div>
             <div className="orbit o-fear"><D12 className="hd12 fear" /></div>
           </div>)}
           <h1 className="home-hello">Ciao, {user.display_name}</h1>
-          <p className="home-sub">{isWs ? 'Le chiome frusciano. Scegli con quale ciurma salpare.' : 'Il tavolo è pronto. Scegli dove giocare stasera.'}</p>
+          <p className="home-sub">{isTt ? 'Qualcosa vi aspetta oltre la soglia. Stasera chi entra?' : isWs ? 'Le chiome frusciano. Scegli con quale ciurma salpare.' : 'Il tavolo è pronto. Scegli dove giocare stasera.'}</p>
           <form onSubmit={doJoin} className="home-join">
-            <label htmlFor="invite" className="home-join-label">{isWs ? 'Sali a bordo con il codice della Lucciola' : 'Entra in una campagna con il codice del master'}</label>
+            <label htmlFor="invite" className="home-join-label">{isTt ? 'Entra nella serata con il codice dello Spirito' : isWs ? 'Sali a bordo con il codice della Lucciola' : 'Entra in una campagna con il codice del master'}</label>
             <div className="home-join-row">
               <input id="invite" value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="K7Q-2XM" maxLength={7}
                 autoCapitalize="characters" spellCheck={false} className="code-input" />
@@ -82,9 +85,9 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
         {list && (
           <>
             <section className="home-sec">
-              <h2>{isWs ? 'Le tue campagne da Lucciola' : 'Le tue campagne da master'}</h2>
+              <h2>{isTt ? 'Le serate in cui sei lo Spirito' : isWs ? 'Le tue campagne da Lucciola' : 'Le tue campagne da master'}</h2>
               <ul className="camp-grid">
-                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs} />)}
+                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt} />)}
                 <li style={{ ['--i' as string]: asGm.length }}>
                   <button type="button" className="camp-card add" onClick={() => setCreating(true)}>
                     <svg className="camp-shield add" viewBox="0 0 40 46" aria-hidden="true">
@@ -92,7 +95,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
                       <text x="20" y="22" dominantBaseline="central" textAnchor="middle">+</text>
                     </svg>
                     <span className="camp-body">
-                      <span className="camp-name">Nuova campagna</span>
+                      <span className="camp-name">{isTt ? 'Nuova serata' : 'Nuova campagna'}</span>
                       <span className="camp-desc">Poi condividi il codice invito con i giocatori.</span>
                     </span>
                   </button>
@@ -101,29 +104,29 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
             </section>
 
             <section className="home-sec">
-              <h2>Campagne in cui giochi</h2>
+              <h2>{isTt ? 'Serate in cui sei un Cercatore' : 'Campagne in cui giochi'}</h2>
               {asPlayer.length === 0
-                ? <p className="empty">Ancora nessuna: chiedi il codice {isWs ? 'alla Lucciola' : 'al tuo master'} e inseriscilo qui sopra.</p>
-                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} ws={isWs} />)}</ul>}
+                ? <p className="empty">Ancora nessuna: chiedi il codice {isTt ? 'allo Spirito' : isWs ? 'alla Lucciola' : 'al tuo master'} e inseriscilo qui sopra.</p>
+                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} ws={isWs || isTt} />)}</ul>}
             </section>
 
-            <SoloSheets soloId={solo?.id} game={game} />
+            {!isTt && <SoloSheets soloId={solo?.id} game={game} />}
           </>
         )}
         <footer className="home-foot"><AppDownload compact /><button className="btn btn-ghost" onClick={() => setAccount(true)}>Il tuo account</button></footer>
       </main>
 
       <AccountSheet open={account} onClose={() => setAccount(false)} />
-      <Sheet open={creating} onClose={() => setCreating(false)} title="Nuova campagna">
+      <Sheet open={creating} onClose={() => setCreating(false)} title={isTt ? 'Nuova serata' : 'Nuova campagna'}>
         <form onSubmit={doCreate}>
           <label className="field"><span>Nome</span>
-            <input required maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder={isWs ? 'La Rotta dell’Ambra' : 'Le Ceneri di Haven'} autoFocus />
+            <input required maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder={isTt ? 'Il motel sulle Rocciose' : isWs ? 'La Rotta dell’Ambra' : 'Le Ceneri di Haven'} autoFocus />
           </label>
           <label className="field"><span>Premessa (facoltativa)</span>
             <textarea rows={3} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Due righe sul tono e sull’ambientazione" />
           </label>
           <ErrorLine error={create.error} />
-          <button className="btn btn-primary" disabled={create.busy || !name.trim()}>Crea campagna</button>
+          <button className="btn btn-primary" disabled={create.busy || !name.trim()}>{isTt ? 'Crea la serata' : 'Crea campagna'}</button>
         </form>
       </Sheet>
     </>

@@ -1472,3 +1472,59 @@ alter table public.ws_gm enable row level security;
 drop policy if exists "ws_gm all" on public.ws_gm;
 create policy "ws_gm all" on public.ws_gm for all using (is_gm(campaign_id)) with check (is_gm(campaign_id));
 grant select, insert, update on public.ws_gm to authenticated;
+
+-- ---------------------------------------------------------------------
+--  Totem: terzo gioco, Moneta del Destino, stato condiviso del tavolo
+-- ---------------------------------------------------------------------
+alter table public.campaigns drop constraint if exists campaigns_game_check;
+alter table public.campaigns add constraint campaigns_game_check check (game in ('daggerheart','wildsea','totem'));
+alter table public.rolls drop constraint if exists rolls_kind_check;
+alter table public.rolls add constraint rolls_kind_check check (kind in ('duality','damage','dice','pool','coin'));
+
+create or replace function public.roll_coin(p_campaign uuid, p_character uuid, p_label text, p_fatal text)
+returns public.rolls language plpgsql security definer set search_path = public as $$
+declare
+  ch characters;
+  r rolls;
+  who text;
+  side text;
+begin
+  if not is_member(p_campaign) then raise exception 'Non fai parte di questa campagna'; end if;
+  if p_fatal not in ('testa','croce') then raise exception 'Lato fatale non valido'; end if;
+  if p_character is not null then
+    select * into ch from characters where id = p_character and campaign_id = p_campaign;
+    if not found then raise exception 'Personaggio non trovato'; end if;
+    if ch.owner_id <> auth.uid() and not is_gm(p_campaign) then raise exception 'Non puoi tirare per questo personaggio'; end if;
+    who := ch.name;
+  else
+    select display_name into who from profiles where id = auth.uid();
+  end if;
+  side := case when random() < 0.5 then 'testa' else 'croce' end;
+  insert into rolls (campaign_id, character_id, user_id, roller_name, label,
+                     hope_die, fear_die, adv_die, modifier, total, outcome, manual, kind, dice)
+  values (p_campaign, p_character, auth.uid(), coalesce(who,''), coalesce(p_label,''),
+          0, 0, 0, 0, case when side = p_fatal then 0 else 1 end, null, false, 'coin',
+          jsonb_build_object('side', side, 'fatal', p_fatal, 'success', side <> p_fatal))
+  returning * into r;
+  return r;
+end $$;
+grant execute on function public.roll_coin(uuid, uuid, text, text) to authenticated;
+revoke execute on function public.roll_coin(uuid, uuid, text, text) from anon;
+
+create table if not exists public.table_state (
+  campaign_id uuid primary key references public.campaigns(id) on delete cascade,
+  data        jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table public.table_state enable row level security;
+drop policy if exists "table_state read" on public.table_state;
+create policy "table_state read" on public.table_state for select using (is_member(campaign_id));
+drop policy if exists "table_state write" on public.table_state;
+create policy "table_state write" on public.table_state for insert with check (is_gm(campaign_id));
+drop policy if exists "table_state update" on public.table_state;
+create policy "table_state update" on public.table_state for update using (is_gm(campaign_id)) with check (is_gm(campaign_id));
+grant select, insert, update on public.table_state to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.table_state;
+exception when duplicate_object then null; end $$;
+notify pgrst, 'reload schema';
