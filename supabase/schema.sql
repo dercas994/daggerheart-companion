@@ -2044,3 +2044,90 @@ do $$ begin
   perform cron.schedule('notifications-cleanup', '17 4 * * *', $c$delete from public.notifications where created_at < now() - interval '60 days'$c$);
 exception when others then null; end $$;
 notify pgrst, 'reload schema';
+
+-- Calendario personale da collegare a Google / Apple / Outlook: un link segreto per
+-- utente, letto dalla funzione "calendario" con le sessioni confermate delle sue campagne.
+create table if not exists public.calendar_tokens (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  token      text not null unique,
+  created_at timestamptz not null default now()
+);
+alter table public.calendar_tokens enable row level security;
+revoke all on public.calendar_tokens from anon, authenticated;
+
+create or replace function public.my_calendar_token(p_regenerate boolean default false) returns text
+language plpgsql security definer set search_path = public as $$
+declare t text;
+begin
+  if auth.uid() is null then raise exception 'Devi essere entrato.'; end if;
+  if not p_regenerate then select token into t from calendar_tokens where user_id = auth.uid(); end if;
+  if t is null then
+    t := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
+    insert into calendar_tokens(user_id, token) values (auth.uid(), t)
+      on conflict (user_id) do update set token = excluded.token, created_at = now();
+  end if;
+  return t;
+end $$;
+revoke all on function public.my_calendar_token(boolean) from public, anon;
+grant execute on function public.my_calendar_token(boolean) to authenticated;
+
+-- solo per la funzione del calendario (chiave di servizio)
+create or replace function public.calendar_feed(p_token text)
+returns table(id uuid, starts_at timestamptz, campaign_id uuid, campaign_name text, game text, is_gm boolean)
+language sql stable security definer set search_path = public as $$
+  select s.id, s.starts_at, s.campaign_id, c.name, coalesce(c.game, 'daggerheart'), m.role = 'gm'
+    from calendar_tokens t
+    join campaign_members m on m.user_id = t.user_id
+    join campaigns c on c.id = m.campaign_id and c.archived_at is null
+    join sessions s on s.campaign_id = c.id and s.confirmed and s.starts_at > now() - interval '60 days'
+   where t.token = p_token
+   order by s.starts_at
+$$;
+revoke all on function public.calendar_feed(text) from public, anon, authenticated;
+grant execute on function public.calendar_feed(text) to service_role;
+
+-- gli avvisi sulle date portano alla scheda Calendario
+update public.notifications set link = link || '/calendario' where kind in ('data','sessione','annullata','voto') and link !~ '/calendario$';
+create or replace function public.trg_notify_session() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' and not new.confirmed then
+    perform notify_members(new.campaign_id, 'player', null, 'data', 'Nuova data proposta: ci sei?', it_when(new.starts_at), '#/c/' || new.campaign_id || '/calendario', new.id::text);
+  elsif tg_op = 'UPDATE' and new.confirmed and not old.confirmed then
+    delete from notifications n where n.campaign_id = new.campaign_id and n.kind = 'data' and n.read_at is null;
+    perform notify_members(new.campaign_id, 'player', null, 'sessione', 'Si gioca ' || it_when(new.starts_at), '', '#/c/' || new.campaign_id || '/calendario', new.id::text);
+  elsif tg_op = 'DELETE' and old.confirmed and old.starts_at > now() then
+    perform notify_members(old.campaign_id, 'player', null, 'annullata', 'Sessione annullata', 'Era ' || it_when(old.starts_at), '#/c/' || old.campaign_id || '/calendario', old.id::text);
+  elsif tg_op = 'DELETE' then
+    delete from notifications n where n.ref = old.id::text and n.kind = 'data';
+  end if;
+  return coalesce(new, old);
+end $$;
+create or replace function public.trg_notify_vote() returns trigger language plpgsql security definer set search_path = public as $$
+declare s record; who text; what text;
+begin
+  select * into s from sessions where id = new.session_id;
+  select display_name into who from profiles where id = new.user_id;
+  what := case new.vote when 'si' then 'ci sarà' when 'forse' then 'forse ci sarà' else 'non ci sarà' end;
+  delete from notifications where ref = new.session_id::text || ':' || new.user_id::text and read_at is null;
+  insert into notifications(user_id, campaign_id, kind, title, body, link, ref)
+  select c.gm_id, s.campaign_id, 'voto', coalesce(who, 'Un giocatore') || ' ' || what, it_when(s.starts_at), '#/c/' || s.campaign_id || '/calendario', new.session_id::text || ':' || new.user_id::text
+    from campaigns c where c.id = s.campaign_id and c.gm_id <> new.user_id;
+  return new;
+end $$;
+notify pgrst, 'reload schema';
+
+-- nel calendario esterno: solo le date confermate dal master, e non quelle a cui ho risposto "non ci sono"
+create or replace function public.calendar_feed(p_token text)
+returns table(id uuid, starts_at timestamptz, campaign_id uuid, campaign_name text, game text, is_gm boolean)
+language sql stable security definer set search_path = public as $$
+  select s.id, s.starts_at, s.campaign_id, c.name, coalesce(c.game, 'daggerheart'), m.role = 'gm'
+    from calendar_tokens t
+    join campaign_members m on m.user_id = t.user_id
+    join campaigns c on c.id = m.campaign_id and c.archived_at is null
+    join sessions s on s.campaign_id = c.id and s.confirmed and s.starts_at > now() - interval '60 days'
+    left join session_votes v on v.session_id = s.id and v.user_id = t.user_id
+   where t.token = p_token and v.vote is distinct from 'no'
+   order by s.starts_at
+$$;
+revoke all on function public.calendar_feed(text) from public, anon, authenticated;
+grant execute on function public.calendar_feed(text) to service_role;

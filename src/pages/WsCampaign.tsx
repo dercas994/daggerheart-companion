@@ -25,8 +25,8 @@ import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
-type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'appunti' | 'materiali' | 'storia' | 'galleria' | 'musica'>
-const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', nave: 'Nave', lucciola: 'Lucciola', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
+type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'appunti' | 'materiali' | 'storia' | 'galleria' | 'musica' | 'calendario'>
+const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', nave: 'Nave', lucciola: 'Lucciola', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
 
 export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignTab }) {
   const { be, user } = useApp()
@@ -71,7 +71,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       </nav>
       <main className={`page tab-page ws-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
-        {tab === 'tavolo' && !campaign.archived_at && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}
+        {tab === 'calendario' && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}
         {tab === 'nave' && <ShipTab be={be} campaignId={id} onRollRating={(label, dice) => roll({ label, dice, cut: 0, type: 'nave' })} />}
         {tab === 'lucciola' && isGm && <LucciolaTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'appunti' && (isGm

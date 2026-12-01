@@ -123,6 +123,7 @@ export const demoBackend: Backend = {
   async listUpcomingSessions() { const db = load() as any; const u = me()!.id; const mine = new Set(db.members.filter((m: any) => m.user_id === u).map((m: any) => m.campaign_id))
     return (db.sessions ?? []).filter((x: any) => x.confirmed && mine.has(x.campaign_id) && Date.parse(x.starts_at) >= Date.now()).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))
       .map((x: any) => { const c = db.campaigns.find((k: any) => k.id === x.campaign_id); return { id: x.id, campaign_id: x.campaign_id, starts_at: x.starts_at, campaign_name: c?.name ?? '', game: c?.game ?? 'daggerheart' } }) },
+  async calendarUrl() { return null },
   async listNotifications() { const db = load() as any; const u = me()!.id; return (db.notifs ?? []).filter((n: any) => n.user_id === u).sort((a: any, b: any) => b.created_at.localeCompare(a.created_at)) },
   async readNotifications(ids) { const db = load() as any; const u = me()!.id; const now = new Date().toISOString(); for (const n of db.notifs ?? []) if (n.user_id === u && !n.read_at && (!ids || ids.includes(n.id))) n.read_at = now; save(db); emit({ t: 'notifs' }) },
   async clearNotifications() { const db = load() as any; const u = me()!.id; db.notifs = (db.notifs ?? []).filter((n: any) => n.user_id !== u); save(db); emit({ t: 'notifs' }) },

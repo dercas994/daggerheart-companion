@@ -32,7 +32,7 @@ import { ReadyEncounters } from '../components/EncounterExtras'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
-const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
+const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
 const GM_TABS: CampaignTab[] = ['scontro', 'homebrew']
 
 export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
@@ -76,7 +76,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
       </nav>
       <main className={`page tab-page ${isGm && tab === 'tavolo' ? 'gm-page' : ''} ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
-        {tab === 'tavolo' && !campaign.archived_at && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}
+        {tab === 'calendario' && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}
         {tab === 'scontro' && isGm && <EncounterTab campaignId={id} campaign={campaign} partySize={characters.length} patchCampaign={live.patchCampaign} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'homebrew' && isGm && <CompendiumTab campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'appunti' && (isGm

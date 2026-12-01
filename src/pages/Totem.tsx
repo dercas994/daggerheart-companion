@@ -23,8 +23,8 @@ import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
 
 
-type TtTab = Extract<CampaignTab, 'tavolo' | 'spirito' | 'appunti' | 'materiali' | 'galleria' | 'musica'>
-const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', spirito: 'Spirito', appunti: 'Appunti', materiali: 'Materiali', galleria: 'Galleria', musica: 'Musica' }
+type TtTab = Extract<CampaignTab, 'tavolo' | 'spirito' | 'appunti' | 'materiali' | 'galleria' | 'musica' | 'calendario'>
+const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', spirito: 'Spirito', appunti: 'Appunti', materiali: 'Materiali', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
 
 /* =================================================================== serata */
 
@@ -70,7 +70,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       </nav>
       <main className={`page tab-page tt-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
-        {tab === 'tavolo' && !campaign.archived_at && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}
+        {tab === 'calendario' && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}
         {tab === 'spirito' && isGm && <SpiritTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} table={table} />}
         {tab === 'appunti' && (isGm
           ? <><GmNotes be={be} campaignId={id} game="totem" /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>

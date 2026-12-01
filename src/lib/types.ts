@@ -477,6 +477,8 @@ export interface Backend {
   deleteSession(id: string): Promise<void>
   voteSession(id: string, vote: SessionVote | null): Promise<void>
   listUpcomingSessions(): Promise<UpcomingSession[]>
+  /** Indirizzo del mio calendario da collegare (null se non disponibile, per esempio nella demo). */
+  calendarUrl(regenerate?: boolean): Promise<string | null>
   listNotifications(): Promise<AppNotification[]>
   /** Segna come lette (tutte, se non passo gli id). */
   readNotifications(ids?: string[]): Promise<void>

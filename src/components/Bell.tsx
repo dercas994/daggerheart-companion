@@ -98,7 +98,7 @@ export function Bell() {
           <ul className="bell-list">
             {soon.map(s => (
               <li key={'s' + s.id}>
-                <button className="bell-item soon" onClick={() => { setOpen(false); location.hash = `/c/${s.campaign_id}` }}>
+                <button className="bell-item soon" onClick={() => { setOpen(false); location.hash = `/c/${s.campaign_id}/calendario` }}>
                   <span className="bell-ic" aria-hidden="true">{ICON.promemoria}</span>
                   <span className="bell-txt"><b>Si gioca {whenShort(s.starts_at)}</b><span>{s.campaign_name}</span></span>
                 </button>

@@ -4,6 +4,7 @@ import { useLiveList } from '../lib/liveList'
 import { useApp } from '../App'
 import { whenShort } from './Bell'
 import { useToast } from './ui'
+import { CalendarLink } from './CalendarLink'
 
 const DOW = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 const VOTE: Record<SessionVote, string> = { si: 'Ci sono', forse: 'Forse', no: 'Non ci sono' }
@@ -110,9 +111,9 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
   const showCal = isGm ? plan || (!confirmed && !proposals.length) : !confirmed && proposals.length > 0
 
   if (list.loading) return null
-  if (!isGm && !confirmed && !proposals.length) return null
 
   return (
+    <>
     <section className={`next-session panel ${confirmed ? 'set' : ''}`} aria-label="Prossima sessione">
       <div className="ns-head">
         <h2>Prossima sessione</h2>
@@ -192,6 +193,9 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
           {isGm && plan && <button className="btn-link" onClick={() => { setPlan(false); setPicked(null) }}>Chiudi il calendario</button>}
         </div>
       )}
+      {!isGm && !confirmed && !proposals.length && <p className="empty">Il master non ha ancora proposto date. Quando lo fa, ti arriva un avviso nella campanella e qui rispondi se ci sei.</p>}
     </section>
+    <CalendarLink />
+    </>
   )
 }

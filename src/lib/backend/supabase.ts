@@ -369,6 +369,11 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return (data ?? []).map((x: any) => ({ id: x.id, campaign_id: x.campaign_id, starts_at: x.starts_at, campaign_name: x.campaigns?.name ?? '', game: x.campaigns?.game ?? 'daggerheart' }))
     },
+    async calendarUrl(regenerate = false) {
+      const { data, error } = await sb.rpc('my_calendar_token', { p_regenerate: regenerate })
+      fail(error)
+      return `${url}/functions/v1/calendario?t=${data}`
+    },
     async listNotifications() {
       const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(60)
       fail(error)
