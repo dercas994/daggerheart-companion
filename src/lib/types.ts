@@ -344,6 +344,9 @@ export interface RealtimeHandlers {
   onTableState?: (data: Record<string, unknown>) => void
 }
 
+export type GmNoteKind = 'sessione' | 'png' | 'luogo' | 'trama' | 'nota'
+export interface GmNote { id: string; campaign_id: string; kind: GmNoteKind; title: string; body: string; pinned: boolean; created_at: string; updated_at: string }
+
 export interface Backend {
   mode: 'supabase' | 'demo'
   getUser(): Promise<User | null>
@@ -394,6 +397,10 @@ export interface Backend {
   saveWsGm(campaignId: string, data: Record<string, unknown>): Promise<void>
   /** Testi dei manuali (privati): per gioco e tipo. */
   listGameContent(game: string, kind?: string): Promise<{ kind: string; id: string; data: any }[]>
+  /** Appunti del master (solo master). */
+  listGmNotes(campaignId: string): Promise<GmNote[]>
+  saveGmNote(campaignId: string, n: Partial<Pick<GmNote, 'id' | 'kind' | 'title' | 'body' | 'pinned'>>): Promise<GmNote>
+  deleteGmNote(id: string): Promise<void>
   listEncounters(campaignId: string): Promise<Encounter[]>
   saveEncounter(campaignId: string, e: Partial<Pick<Encounter, 'id' | 'name' | 'units' | 'active' | 'environments' | 'loot' | 'notes'>>): Promise<Encounter>
   deleteEncounter(id: string): Promise<void>

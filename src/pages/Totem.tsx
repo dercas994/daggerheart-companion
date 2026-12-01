@@ -15,9 +15,10 @@ import { CoinLog, CoinOverlay, CoinSheet, Coin } from '../components/totem/Coin'
 import { SpiritBoard } from '../components/totem/Board'
 import { SpiritTab, useTableState } from '../components/totem/Spirit'
 import { BlurArea, BlurInput } from '../components/ws/bits'
+import { GmNotes, PinnedNotes } from '../components/GmNotes'
 
-type TtTab = Extract<CampaignTab, 'tavolo' | 'spirito' | 'galleria' | 'musica'>
-const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', spirito: 'Spirito', galleria: 'Galleria', musica: 'Musica' }
+type TtTab = Extract<CampaignTab, 'tavolo' | 'spirito' | 'appunti' | 'galleria' | 'musica'>
+const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', spirito: 'Spirito', appunti: 'Appunti', galleria: 'Galleria', musica: 'Musica' }
 
 /* =================================================================== serata */
 
@@ -56,13 +57,14 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
     <>
       <TopBar game="totem" title={campaign.name} back="#/tt" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
       <nav className="tabs campaign-tabs" role="tablist">
-        {(Object.keys(TAB_LABEL) as TtTab[]).filter(t => t !== 'spirito' || isGm).map(t => (
+        {(Object.keys(TAB_LABEL) as TtTab[]).filter(t => (t !== 'spirito' && t !== 'appunti') || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
       </nav>
       <main className={`page tab-page tt-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'spirito' && isGm && <SpiritTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} table={table} />}
+        {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
         {tab === 'tavolo' && (
@@ -84,6 +86,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
                 <InviteCode code={campaign.invite_code} game="totem" />
               </section>
             )}
+            {isGm && <PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} />}
             {!isGm && (
               <section>
                 <h2>Il tuo Cercatore</h2>

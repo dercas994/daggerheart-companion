@@ -8,8 +8,8 @@ export type Route =
   | { name: 'wizard'; campaignId: string }
   | { name: 'character'; id: string }
 
-export type CampaignTab = 'tavolo' | 'scontro' | 'homebrew' | 'storia' | 'galleria' | 'musica' | 'nave' | 'lucciola' | 'spirito'
-const TABS: CampaignTab[] = ['tavolo', 'scontro', 'homebrew', 'storia', 'galleria', 'musica', 'nave', 'lucciola', 'spirito']
+export type CampaignTab = 'tavolo' | 'scontro' | 'homebrew' | 'storia' | 'galleria' | 'musica' | 'nave' | 'lucciola' | 'spirito' | 'appunti'
+const TABS: CampaignTab[] = ['tavolo', 'scontro', 'homebrew', 'storia', 'galleria', 'musica', 'nave', 'lucciola', 'spirito', 'appunti']
 
 export function parse(hash: string): Route {
   const p = hash.replace(/^#\/?/, '').split('/').filter(Boolean)

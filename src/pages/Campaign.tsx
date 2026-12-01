@@ -22,9 +22,10 @@ import { CompendiumTab } from '../components/Compendium'
 import { CampaignCrest } from '../components/CampaignCrest'
 import { prepareImage } from '../lib/image'
 import type { Campaign } from '../lib/types'
+import { GmNotes, PinnedNotes } from '../components/GmNotes'
 
-const TAB_LABEL: Record<CampaignTab, string> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
-const GM_TABS: CampaignTab[] = ['scontro', 'homebrew']
+const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
+const GM_TABS: CampaignTab[] = ['scontro', 'homebrew', 'appunti']
 
 export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   const { be, user } = useApp()
@@ -66,6 +67,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
       <main className={`page tab-page ${isGm && tab === 'tavolo' ? 'gm-page' : ''} ${player.current ? 'with-player' : ''}`}>
         {tab === 'scontro' && isGm && <EncounterTab campaignId={id} campaign={campaign} partySize={characters.length} patchCampaign={live.patchCampaign} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'homebrew' && isGm && <CompendiumTab campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
+        {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} />}
         {tab === 'storia' && <Chronicle campaignId={id} isGm={isGm} members={members} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
@@ -79,6 +81,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               <p>Codice invito per i giocatori</p>
               <InviteCode code={campaign.invite_code} />
             </section>
+            <div className="gn-pin-area"><PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} /></div>
             <section className="gm-party">
               <h2>Il gruppo</h2>
               {characters.length === 0 && <p className="empty">Nessun personaggio ancora. Quando i giocatori entrano con il codice e creano la scheda, compaiono qui.</p>}

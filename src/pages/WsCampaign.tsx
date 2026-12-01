@@ -18,9 +18,10 @@ import { PoolRoller, type PoolRequest } from '../components/ws/PoolRoller'
 import { ShipTab } from '../components/ws/Ship'
 import { Track } from '../components/ws/Track'
 import { LucciolaTab } from '../components/ws/Lucciola'
+import { GmNotes, PinnedNotes } from '../components/GmNotes'
 
-type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'storia' | 'galleria' | 'musica'>
-const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', nave: 'Nave', lucciola: 'Lucciola', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
+type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'appunti' | 'storia' | 'galleria' | 'musica'>
+const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', nave: 'Nave', lucciola: 'Lucciola', appunti: 'Appunti', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
 
 export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignTab }) {
   const { be, user } = useApp()
@@ -58,7 +59,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
     <>
       <TopBar game="wildsea" title={campaign.name} back="#/ws" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
       <nav className="tabs campaign-tabs" role="tablist">
-        {(Object.keys(TAB_LABEL) as WsTab[]).filter(t => t !== 'lucciola' || isGm).map(t => (
+        {(Object.keys(TAB_LABEL) as WsTab[]).filter(t => (t !== 'lucciola' && t !== 'appunti') || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
@@ -66,6 +67,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       <main className={`page tab-page ws-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'nave' && <ShipTab be={be} campaignId={id} onRollRating={(label, dice) => roll({ label, dice, cut: 0, type: 'nave' })} />}
         {tab === 'lucciola' && isGm && <LucciolaTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
+        {tab === 'appunti' && isGm && <GmNotes be={be} campaignId={id} />}
         {tab === 'storia' && <Chronicle campaignId={id} isGm={isGm} members={members} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
@@ -78,6 +80,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
                 <InviteCode code={campaign.invite_code} game="wildsea" />
               </section>
             )}
+            {isGm && <PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} />}
             {!isGm && (
               <section>
                 <h2>I tuoi personaggi</h2>

@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { AdminUser, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -233,6 +233,21 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return (data ?? []) as { kind: string; id: string; data: any }[]
     },
+    async listGmNotes(campaignId) {
+      const { data, error } = await sb.from('gm_notes').select('*').eq('campaign_id', campaignId).order('updated_at', { ascending: false })
+      fail(error)
+      return (data ?? []) as GmNote[]
+    },
+    async saveGmNote(campaignId, n) {
+      const { id, ...row } = n
+      const q = id
+        ? sb.from('gm_notes').update({ ...row, updated_at: new Date().toISOString() }).eq('id', id)
+        : sb.from('gm_notes').insert({ ...row, campaign_id: campaignId })
+      const { data, error } = await q.select().single()
+      fail(error)
+      return data as GmNote
+    },
+    async deleteGmNote(id) { const { error } = await sb.from('gm_notes').delete().eq('id', id); fail(error) },
     async listEncounters(campaignId) {
       const { data, error } = await sb.from('encounters').select('*').eq('campaign_id', campaignId).order('updated_at', { ascending: false })
       fail(error)

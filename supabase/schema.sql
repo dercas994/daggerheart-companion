@@ -1528,3 +1528,20 @@ do $$ begin
   alter publication supabase_realtime add table public.table_state;
 exception when duplicate_object then null; end $$;
 notify pgrst, 'reload schema';
+
+-- Appunti del master: PNG, luoghi, trame, sessioni. Solo il master li vede.
+create table if not exists public.gm_notes (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  kind        text not null default 'nota' check (kind in ('sessione','png','luogo','trama','nota')),
+  title       text not null default '' check (char_length(title) <= 120),
+  body        text not null default '' check (char_length(body) <= 20000),
+  pinned      boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists gm_notes_campaign_idx on public.gm_notes(campaign_id);
+alter table public.gm_notes enable row level security;
+drop policy if exists "gm_notes gm" on public.gm_notes;
+create policy "gm_notes gm" on public.gm_notes for all using (is_gm(campaign_id)) with check (is_gm(campaign_id));
+grant select, insert, update, delete on public.gm_notes to authenticated;
