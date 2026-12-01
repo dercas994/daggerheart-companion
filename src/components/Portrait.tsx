@@ -39,7 +39,7 @@ export function Avatar({ url, name, accent, accent2, size = 44, level }: { url?:
     : <span className="avatar avatar-empty" style={{ width: size, height: size, ...accentVars({ accent, accent2 }), fontSize: size * 0.45 }}>{name.trim().charAt(0).toUpperCase() || '?'}</span>
   if (!level || rankOf(level) <= 1) return inner
   const t = rankOf(level)
-  return <span className={`av-wrap rank-${t}`} style={{ width: size, height: size, ...acc }}>{inner}<RankRing tier={t} /></span>
+  return <span className={`av-wrap rank-${t}`} style={{ width: size, height: size, ...acc }}>{inner}<RankRing tier={t} size={size} /></span>
 }
 
 /**

@@ -10,12 +10,20 @@ const RUNES = [
   'M0 0 L3 6 M3 0 L0 6', 'M0 0 L0 6 M0 3 L3 0 M0 3 L3 6', 'M0 6 L0 0 L3 3 L3 6', 'M1.5 0 L0 3 L1.5 6 L3 3 Z',
 ]
 
+function ringBox(size?: number) {
+  if (!size) return { viewBox: '-14 -14 128 128' }
+  const pad = Math.round(size * 0.14)
+  const vb = (pad * 100) / size
+  return { viewBox: `${-vb} ${-vb} ${100 + 2 * vb} ${100 + 2 * vb}`, style: { inset: 'auto', left: -pad, top: -pad, width: size + 2 * pad, height: size + 2 * pad } }
+}
+
 /** Anello decorato attorno al ritratto: più ricco a ogni rango. */
-export function RankRing({ tier }: { tier: number }) {
+export function RankRing({ tier, size }: { tier: number; size?: number }) {
   if (tier <= 1) return null
   const studs = tier === 2 ? [0, 90, 180, 270] : tier === 3 ? [45, 135, 225, 315] : [0, 45, 90, 135, 180, 225, 270, 315]
   return (
-    <svg className={`rank-ring t${tier}`} viewBox="-14 -14 128 128" aria-hidden="true">
+    // con la misura nota, l'anello si allinea ai pixel interi (niente sfasamenti a zoom 100%)
+    <svg className={`rank-ring t${tier}`} aria-hidden="true" {...ringBox(size)}>
       {tier === 4 && (
         <defs>
           <linearGradient id="rk-gold" x1="0" y1="0" x2="1" y2="1">
