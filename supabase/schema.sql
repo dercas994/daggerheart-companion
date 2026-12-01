@@ -1425,3 +1425,39 @@ revoke all on public.game_content from anon;
 grant select on public.game_content to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- Import dei contenuti dei manuali da pacchetto cifrato (supabase/contenuti/*.pgp.b64).
+-- La chiave sta in private.app_secrets (name = 'content_key') e NON è in questo file:
+-- va inserita a mano nel database.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.app_secrets (name text primary key, value text not null);
+create or replace function public.import_game_content(p_game text, p_blob text)
+returns int language plpgsql security definer set search_path = public, extensions as $$
+declare
+  k text;
+  j jsonb;
+  e jsonb;
+  n int := 0;
+begin
+  select value into k from private.app_secrets where name = 'content_key';
+  if k is null then raise exception 'Import disattivato'; end if;
+  begin
+    j := convert_from(pgp_sym_decrypt_bytea(decode(p_blob, 'base64'), k), 'UTF8')::jsonb;
+  exception when others then raise exception 'Pacchetto non valido';
+  end;
+  if p_game not in ('wildsea') then raise exception 'Gioco non valido'; end if;
+  if coalesce((j->>'replace')::boolean, false) then
+    delete from game_content where game = p_game;
+  end if;
+  for e in select * from jsonb_array_elements(j->'items') loop
+    insert into game_content(game, kind, id, data) values (p_game, e->>'kind', e->>'id', e->'data')
+      on conflict (game, kind, id) do update set data = excluded.data;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.import_game_content(text, text) from public;
+grant execute on function public.import_game_content(text, text) to anon, authenticated;
+
+notify pgrst, 'reload schema';

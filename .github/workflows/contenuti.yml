@@ -1,0 +1,23 @@
+# Carica nel database i contenuti dei manuali (testi protetti) dal pacchetto cifrato.
+# La chiave per aprirlo esiste solo dentro il database: qui viaggia solo il pacchetto chiuso.
+name: Contenuti dei manuali
+on:
+  push:
+    branches: [main]
+    paths: [supabase/contenuti/**]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Importa The Wildsea
+        run: |
+          set -a; . ./.env.production; set +a
+          jq -Rn --rawfile b supabase/contenuti/wildsea.pgp.b64 '{p_game: "wildsea", p_blob: ($b | gsub("\\s"; ""))}' > body.json
+          code=$(curl -s -o out.txt -w '%{http_code}' -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/import_game_content" \
+            -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+            -H 'Content-Type: application/json' --data @body.json)
+          cat out.txt; echo
+          test "$code" = 200
