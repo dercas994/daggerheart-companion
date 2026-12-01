@@ -62,7 +62,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
       {IS_DEMO ? <p className="hint">Sei nella demo: niente account, quello che fai resta solo in questo browser. Con “Ricomincia” in basso a sinistra torni all’inizio.</p> : <p className="hint">{user.email}</p>}
       <NicknameForm />
       {!IS_DEMO && <>
-      <CalendarLink compact />
+      <CalendarLink />
       {user.admin && <AppInvites />}
       {user.admin && <DemoAdmin />}
       <MyData />

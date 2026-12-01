@@ -479,6 +479,12 @@ export interface Backend {
   listUpcomingSessions(): Promise<UpcomingSession[]>
   /** Indirizzo del mio calendario da collegare (null se non disponibile, per esempio nella demo). */
   calendarUrl(regenerate?: boolean): Promise<string | null>
+  /** Collegamento a Google Calendar (un calendario "GdR Companion" nel proprio account). */
+  googleStatus(): Promise<{ configured: boolean; linked: boolean; email: string | null }>
+  googleConnectUrl(): Promise<string>
+  googleUnlink(): Promise<void>
+  /** Riallinea i calendari Google dei membri di una campagna (o il mio, senza campagna). */
+  googleSync(campaignId?: string): Promise<void>
   listNotifications(): Promise<AppNotification[]>
   /** Segna come lette (tutte, se non passo gli id). */
   readNotifications(ids?: string[]): Promise<void>

@@ -2390,3 +2390,10 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .cal-link .btn-row { margin: 0; }
 .cal-link .btn-link { font-size: inherit; padding: 0; }
 .cal-guide { margin: 0; padding: 0.7rem 0.9rem 0.7rem 2rem; border-radius: var(--r-s); background: var(--night); border: 1px solid color-mix(in srgb, var(--hope) 40%, var(--line)); display: grid; gap: 0.35rem; font-size: 0.9rem; line-height: 1.45; }
+.cal-google { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+.cal-google.on { padding: 0.6rem 0.75rem; border-radius: var(--r-s); background: color-mix(in srgb, var(--hope) 10%, var(--night)); border: 1px solid color-mix(in srgb, var(--hope) 40%, var(--line)); }
+.cal-google .hint { margin: 0; flex: 1 1 14rem; font-size: 0.82rem; }
+.cal-other summary { cursor: pointer; color: var(--hope-glow); font-size: 0.9rem; }
+.cal-other .btn-row { margin: 0.5rem 0 0.3rem; }
+.ns-cal-hint { margin: 0.2rem 0 0; }
+.google-msg { position: fixed; left: 50%; top: calc(4rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 90; width: min(30rem, calc(100vw - 1.6rem)); display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid var(--hope); box-shadow: 0 12px 30px rgba(0,0,0,.45); }

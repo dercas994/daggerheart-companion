@@ -4,7 +4,6 @@ import { useLiveList } from '../lib/liveList'
 import { useApp } from '../App'
 import { whenShort } from './Bell'
 import { useToast } from './ui'
-import { CalendarLink } from './CalendarLink'
 
 const DOW = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
 const VOTE: Record<SessionVote, string> = { si: 'Ci sono', forse: 'Forse', no: 'Non ci sono' }
@@ -180,7 +179,7 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
       )}
       {!isGm && !confirmed && !proposals.length && <p className="empty">Il master non ha ancora proposto date. Quando lo fa, ti arriva un avviso nella campanella e qui rispondi se ci sei.</p>}
     </section>
-    <CalendarLink />
+    <p className="hint ns-cal-hint">Vuoi le sessioni confermate nel calendario del telefono? Collegalo una volta dal tuo Account (l’icona in alto a destra): vale per tutte le campagne.</p>
     </>
   )
 }

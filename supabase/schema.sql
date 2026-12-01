@@ -2131,3 +2131,48 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.calendar_feed(text) from public, anon, authenticated;
 grant execute on function public.calendar_feed(text) to service_role;
+
+-- Collegamento vero a Google Calendar: l'app crea un calendario "GdR Companion" nell'account
+-- Google dell'utente e ci mette, sposta e toglie le sessioni confermate. I token stanno solo
+-- qui e li legge solo la funzione google-calendar (chiave di servizio).
+create table if not exists public.google_links (
+  user_id       uuid primary key references auth.users(id) on delete cascade,
+  refresh_token text not null,
+  calendar_id   text not null,
+  google_email  text,
+  created_at    timestamptz not null default now()
+);
+create table if not exists public.google_events (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  session_id uuid not null,
+  event_id   text not null,
+  primary key (user_id, session_id)
+);
+create table if not exists public.google_oauth_states (
+  state      text primary key,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.google_links enable row level security;
+alter table public.google_events enable row level security;
+alter table public.google_oauth_states enable row level security;
+revoke all on public.google_links, public.google_events, public.google_oauth_states from anon, authenticated;
+
+-- le sessioni che devono stare nel calendario Google di un utente
+create or replace function public.google_desired(p_user uuid)
+returns table(session_id uuid, starts_at timestamptz, campaign_id uuid, campaign_name text, game text, is_gm boolean)
+language sql stable security definer set search_path = public as $$
+  select s.id, s.starts_at, s.campaign_id, c.name, coalesce(c.game, 'daggerheart'), m.role = 'gm'
+    from campaign_members m
+    join campaigns c on c.id = m.campaign_id and c.archived_at is null
+    join sessions s on s.campaign_id = c.id and s.confirmed and s.starts_at > now() - interval '1 day'
+    left join session_votes v on v.session_id = s.id and v.user_id = m.user_id
+   where m.user_id = p_user and v.vote is distinct from 'no'
+$$;
+revoke all on function public.google_desired(uuid) from public, anon, authenticated;
+grant execute on function public.google_desired(uuid) to service_role;
+grant select, insert, update, delete on public.google_links, public.google_events, public.google_oauth_states to service_role;
+
+do $$ begin
+  perform cron.schedule('google-oauth-states-cleanup', '23 * * * *', $c$delete from public.google_oauth_states where created_at < now() - interval '1 hour'$c$);
+exception when others then null; end $$;

@@ -36,6 +36,14 @@ export function Authed({ be }: { be: Backend }) {
     be.getUser().then(setUser).catch(() => setUser(null))
     return be.onAuthChange(u => setUser(u))
   }, [be])
+  // ritorno da Google Calendar (…#/?google=ok): avviso e pulisco l'indirizzo
+  const [googleMsg, setGoogleMsg] = useState<string | null>(null)
+  useEffect(() => {
+    const m = location.hash.match(/[?&]google=(\w+)/)
+    if (!m) return
+    setGoogleMsg({ ok: 'Google Calendar collegato: le sessioni confermate compaiono nel calendario “GdR Companion”. Se eri nell’app, puoi tornarci.', annullato: 'Collegamento a Google annullato.', scaduto: 'Il collegamento a Google è scaduto: riprova dal tuo Account.' }[m[1]] ?? 'Non sono riuscito a collegare Google Calendar: riprova dal tuo Account.')
+    history.replaceState(null, '', location.pathname + '#/')
+  }, [])
 
   if (route.name === 'privacy') return <Themed game={null}><PrivacyPage /></Themed>
   if (user === undefined) return <div className="center-screen"><Spinner /></div>
@@ -46,6 +54,7 @@ export function Authed({ be }: { be: Backend }) {
       {user.must_change_password ? <ForcePasswordChange /> : <>
       <DraftPrompt />
       <PrivacyNotice />
+      {googleMsg && <div className="google-msg" role="status"><span>{googleMsg}</span><button className="btn btn-ghost small" onClick={() => setGoogleMsg(null)}>Ok</button></div>}
       {route.name === 'hub' && <Themed game={null}><HubPage /></Themed>}
       {route.name === 'home' && <Themed game={route.game}><HomePage game={route.game} key={route.game} /></Themed>}
       {route.name === 'campaign' && <ByGame key={route.id} be={be} campaignId={route.id}

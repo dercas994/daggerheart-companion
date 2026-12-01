@@ -32,6 +32,10 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? ''), must_change_password: !!data?.must_change_password || recovering, admin, privacy_version: data ? (data as { privacy_version?: string | null }).privacy_version ?? null : undefined }
   }
 
+  /** Riallinea i calendari Google collegati: non blocca mai l'app se Google non risponde. */
+  const gsync = async (campaignId?: string) => {
+    await sb.functions.invoke('google-calendar/sync', { method: 'POST', body: campaignId ? { campaign_id: campaignId } : {} }).catch(() => {})
+  }
   return {
     mode: 'supabase',
 
@@ -355,14 +359,21 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       const { error: e2 } = await sb.from('sessions').delete().eq('campaign_id', s.campaign_id).neq('id', s.id).gte('starts_at', from)
       fail(e2)
+      // i calendari Google collegati si aggiornano da soli
+      void gsync(s.campaign_id)
     },
-    async deleteSession(id) { const { error } = await sb.from('sessions').delete().eq('id', id); fail(error) },
+    async deleteSession(id) {
+      const { data, error } = await sb.from('sessions').delete().eq('id', id).select('campaign_id').maybeSingle()
+      fail(error)
+      if (data?.campaign_id) void gsync(data.campaign_id)
+    },
     async voteSession(id, vote) {
       const uid = (await sb.auth.getUser()).data.user?.id
       const { error } = vote
         ? await sb.from('session_votes').upsert({ session_id: id, user_id: uid, vote, updated_at: new Date().toISOString() })
         : await sb.from('session_votes').delete().eq('session_id', id).eq('user_id', uid!)
       fail(error)
+      void gsync()
     },
     async listUpcomingSessions() {
       const { data, error } = await sb.from('sessions').select('id, campaign_id, starts_at, campaigns(name, game)').eq('confirmed', true).gte('starts_at', new Date().toISOString()).order('starts_at')
@@ -374,6 +385,21 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return `${url}/functions/v1/calendario/${data}.ics`
     },
+    async googleStatus() {
+      const { data, error } = await sb.functions.invoke('google-calendar/status', { method: 'POST' })
+      if (error) return { configured: false, linked: false, email: null }
+      return data
+    },
+    async googleConnectUrl() {
+      const { data, error } = await sb.functions.invoke('google-calendar/start', { method: 'POST' })
+      if (error || !data?.url) throw new Error(data?.error ?? 'Non riesco a contattare Google.')
+      return data.url
+    },
+    async googleUnlink() {
+      const { error } = await sb.functions.invoke('google-calendar/unlink', { method: 'POST' })
+      if (error) throw new Error('Non riesco a scollegare Google.')
+    },
+    googleSync: gsync,
     async listNotifications() {
       const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(60)
       fail(error)
