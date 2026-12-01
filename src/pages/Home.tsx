@@ -9,6 +9,7 @@ import { TopBar } from '../components/TopBar'
 import { AppDownload } from '../components/AppDownload'
 import { CampaignCrest } from '../components/CampaignCrest'
 import { WsEmblem } from '../components/ws/WsEmblem'
+import { DhEmblem } from '../components/DhEmblem'
 import { TtEmblem } from '../components/totem/TtEmblem'
 import { rememberGame } from '../lib/game'
 import type { WsGame } from '../lib/wildsea'
@@ -61,7 +62,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
         <section className="home-hero">
           {isTt ? <div className="ws-home-mark tt-home-mark" aria-hidden="true"><TtEmblem size={150} /></div> : isWs ? <div className="ws-home-mark" aria-hidden="true"><WsEmblem size={150} /></div> : (
           <div className="home-dice" aria-hidden="true">
-            <img className="vortex" src="./vortex.svg" alt="" />
+            <div className="vortex"><DhEmblem size={150} /></div>
             <div className="orbit o-hope"><D12 className="hd12 hope" /></div>
             <div className="orbit o-fear"><D12 className="hd12 fear" /></div>
           </div>)}

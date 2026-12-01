@@ -41,8 +41,8 @@ export function WsEmblem({ size = 72, still = false, className = '' }: { size?: 
         </g>
         <path className="ws-wave w3" d={canopy(58, 7, 20)} fill="#2F4A26" />
         <path className="ws-wave w2" d={canopy(68, 8, 25)} fill="#4D7A35" />
-        {/* la nave: scafo di legno, fasce d'ottone, ruota a ingranaggio e un fumaiolo che sbuffa */}
-        <g transform="translate(31 66)">
+        {/* la nave attraversa le chiome da sinistra a destra e sparisce oltre il bordo: scafo di legno, fasce d'ottone, ruota a ingranaggio e un fumaiolo che sbuffa */}
+        <g className="ws-voyage">
           <g className="ws-boat">
             <g className="ws-smoke" fill="#D9D2BF">
               <circle className="s1" cx="4" cy="-12.5" r="1.6" />

@@ -63,6 +63,10 @@ body.theme-ws h1, body.theme-ws h2, body.theme-ws h3 { letter-spacing: 0.005em; 
 .ws-leaf.l3 { animation-delay: 2.2s, 2.8s; }
 .ws-leaf.l4 { animation-delay: 2.5s, 3.1s; }
 @keyframes ws-leaf { to { transform: scale(1); } }
+/* la nave attraversa il logo da sinistra a destra e sparisce oltre il bordo */
+.ws-voyage { transform-box: view-box; transform: translate(31px, 66px); animation: ws-voyage 24s linear infinite; }
+@keyframes ws-voyage { from { transform: translate(-22px, 66px); } to { transform: translate(122px, 66px); } }
+.ws-emblem.still .ws-voyage { transform: translate(31px, 66px); }
 /* la nave beccheggia sulle chiome e il fumaiolo sbuffa */
 .ws-boat { transform-box: view-box; transform-origin: 0 4px; animation: ws-sail 4.2s ease-in-out infinite; }
 @keyframes ws-sail {
@@ -334,7 +338,7 @@ button.ws-skill:hover b { color: var(--hope-glow); }
 .ws-counter b { font-family: var(--f-display); font-size: 1.6rem; color: var(--hope-glow); font-weight: 400; margin-right: 0.2rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ws-wave, .ws-fly, .ws-vine, .ws-vine-g, .ws-leaf, .ws-boat, .ws-smoke circle, .ws-gear, .game-card.ws::after, .ws-ship-mark, .tumble .ws-ov-die { animation: none !important; }
+  .ws-wave, .ws-fly, .ws-vine, .ws-vine-g, .ws-leaf, .ws-boat, .ws-smoke circle, .ws-gear, .ws-voyage, .game-card.ws::after, .ws-ship-mark, .tumble .ws-ov-die { animation: none !important; }
   .ws-vine { stroke-dashoffset: 0; }
   .ws-leaf { transform: scale(1); }
   .ws-smoke circle { opacity: 0; }

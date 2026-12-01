@@ -5,6 +5,7 @@ import { AppDownload } from '../components/AppDownload'
 import { go } from '../lib/router'
 import type { CampaignWithRole } from '../lib/types'
 import { WsEmblem } from '../components/ws/WsEmblem'
+import { DhEmblem } from '../components/DhEmblem'
 import { TtEmblem } from '../components/totem/TtEmblem'
 import { rememberGame } from '../lib/game'
 
@@ -42,7 +43,7 @@ export function HubPage() {
         <ul className="hub-games">
           <li>
             <button className="game-card dh" onClick={() => enter('dh')} aria-label="Entra in Daggerheart">
-              <img className="game-vortex" src="./vortex.svg" alt="" aria-hidden="true" />
+              <DhEmblem size={96} className="game-vortex" />
               <span className="game-text">
                 <span className="game-name">Daggerheart</span>
                 <span className="game-tag">Speranza e Paura, i Dadi della Dualità</span>
@@ -89,7 +90,7 @@ export function HubPage() {
           
         </footer>
       </main>
-      {entering === 'dh' && <div className="hub-portal" aria-hidden="true"><img src="./vortex.svg" alt="" /></div>}
+      {entering === 'dh' && <div className="hub-portal dh-portal" aria-hidden="true"><div className="portal-mark"><DhEmblem size={260} still /></div></div>}
       {entering === 'ws' && <div className="hub-portal ws-portal" aria-hidden="true"><div className="portal-mark"><WsEmblem size={260} still /></div></div>}
       {entering === 'tt' && <div className="hub-portal tt-portal" aria-hidden="true"><div className="portal-mark"><TtEmblem size={260} className="still" /></div></div>}
     </>
