@@ -2389,3 +2389,4 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .cal-link .hint.small { font-size: 0.8rem; }
 .cal-link .btn-row { margin: 0; }
 .cal-link .btn-link { font-size: inherit; padding: 0; }
+.cal-guide { margin: 0; padding: 0.7rem 0.9rem 0.7rem 2rem; border-radius: var(--r-s); background: var(--night); border: 1px solid color-mix(in srgb, var(--hope) 40%, var(--line)); display: grid; gap: 0.35rem; font-size: 0.9rem; line-height: 1.45; }

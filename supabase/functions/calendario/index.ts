@@ -1,5 +1,6 @@
 // Calendario personale (iCalendar) da collegare a Google Calendar, Apple Calendario,
-// Outlook: GET ?t=<link segreto> → le sessioni confermate delle campagne dell'utente.
+// Outlook: GET /calendario/<link segreto>.ics (o ?t=<link>) → le sessioni confermate
+// delle campagne dell'utente.
 // Pubblico (senza JWT): il link segreto fa da chiave; si rigenera dall'Account.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -23,7 +24,9 @@ function fold(line: string) {
 }
 
 Deno.serve(async req => {
-  const t = new URL(req.url).searchParams.get('t') ?? ''
+  // il link segreto può stare nel percorso (…/calendario/<token>.ics, più compatibile) o in ?t=
+  const u = new URL(req.url)
+  const t = u.pathname.match(/([a-f0-9]{64})(?:\.ics)?\/?$/)?.[1] ?? u.searchParams.get('t') ?? ''
   if (!/^[a-f0-9]{64}$/.test(t)) return new Response('Link del calendario non valido.', { status: 404 })
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
   const { data, error } = await sb.rpc('calendar_feed', { p_token: t })

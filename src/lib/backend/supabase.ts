@@ -372,7 +372,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     async calendarUrl(regenerate = false) {
       const { data, error } = await sb.rpc('my_calendar_token', { p_regenerate: regenerate })
       fail(error)
-      return `${url}/functions/v1/calendario?t=${data}`
+      return `${url}/functions/v1/calendario/${data}.ics`
     },
     async listNotifications() {
       const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(60)
