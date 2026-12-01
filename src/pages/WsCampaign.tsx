@@ -19,7 +19,7 @@ import { ShipTab } from '../components/ws/Ship'
 import { Track } from '../components/ws/Track'
 import { LucciolaTab } from '../components/ws/Lucciola'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
-import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
+import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
 type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'appunti' | 'storia' | 'galleria' | 'musica'>
@@ -97,7 +97,12 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
                     </a>
                   ))}
                 </div>
-                <button className="btn btn-primary" onClick={() => go(`/c/${id}/nuovo`)}>Crea un personaggio</button>
+                {mine.length === 0 && !campaign.archived_at && (
+                  <div className="btn-row">
+                    <button className="btn btn-primary" onClick={() => go(`/c/${id}/nuovo`)}>Crea un personaggio</button>
+                    <BringCharacter campaignId={id} game="wildsea" accent={c => ws(c)} />
+                  </div>
+                )}
               </section>
             )}
             <section className="gm-party">

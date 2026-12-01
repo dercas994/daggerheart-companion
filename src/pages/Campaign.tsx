@@ -23,7 +23,7 @@ import { CampaignCrest } from '../components/CampaignCrest'
 import { prepareImage } from '../lib/image'
 import type { Campaign } from '../lib/types'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
-import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
+import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
 const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
@@ -119,7 +119,12 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
                   </a>
                 ))}
               </div>
-              <button className="btn btn-primary" onClick={() => go(`/c/${id}/nuovo`)}>Crea un personaggio</button>
+              {mine.length === 0 && !campaign.archived_at && (
+                <div className="btn-row">
+                  <button className="btn btn-primary" onClick={() => go(`/c/${id}/nuovo`)}>Crea un personaggio</button>
+                  <BringCharacter campaignId={id} game="daggerheart" accent={c => c.data} />
+                </div>
+              )}
             </section>
             <section className="panel"><FearTrack value={campaign.fear} /></section>
             <Countdowns campaignId={id} isGm={false} />

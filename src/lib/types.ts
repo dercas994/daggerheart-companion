@@ -373,7 +373,10 @@ export interface Backend {
   getCampaign(id: string): Promise<Campaign>
   updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear' | 'logo_url' | 'archived_at'>>): Promise<void>
   /** Il giocatore lascia la campagna (i suoi personaggi restano al master). */
-  leaveCampaign(id: string): Promise<void>
+  /** Lascia la campagna: i PG tornano tra le schede personali (ne restituisce quanti), al master resta una copia come PNG. */
+  leaveCampaign(id: string): Promise<number>
+  /** Porta una scheda personale in una campagna di cui si fa parte. */
+  moveCharacter(characterId: string, campaignId: string): Promise<Character>
   deleteCampaign(id: string): Promise<void>
   listMembers(campaignId: string): Promise<Member[]>
 

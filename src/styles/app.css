@@ -1895,7 +1895,7 @@ button.dcard:hover { transform: translateY(-2px); }
 .user-btn:hover, .user-btn[aria-expanded="true"] { border-color: var(--hope); }
 .user-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .user-initial { position: absolute; right: -3px; bottom: -3px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--hope); color: var(--night); font-size: 0.65rem; font-weight: 700; display: grid; place-items: center; line-height: 1; }
-.user-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 190px; padding: 0.4rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); animation: ws-rise 0.16s ease-out both; }
+.user-pop { position: fixed; right: max(0.8rem, env(safe-area-inset-right, 0px)); top: calc(3.4rem + env(safe-area-inset-top, 0px)); z-index: 70; min-width: 190px; padding: 0.4rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); animation: ws-rise 0.16s ease-out both; }
 .user-name { margin: 0.2rem 0.6rem 0.4rem; font-size: 0.85rem; color: var(--muted); }
 .user-pop button { display: block; width: 100%; text-align: left; padding: 0.6rem 0.7rem; border: 0; border-radius: var(--r-s); background: none; color: var(--parchment); font: inherit; cursor: pointer; }
 .user-pop button:hover, .user-pop button:focus-visible { background: var(--dusk-3); }
@@ -1910,3 +1910,6 @@ button.dcard:hover { transform: translateY(-2px); }
 .camp-grid.archived { opacity: 0.7; filter: saturate(0.6); }
 .archived-banner { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; border-color: var(--muted); color: var(--muted); }
 .leave-link { margin-top: 1.4rem; display: inline-block; }
+
+.mine-list button.mine-item { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.mine-list button.mine-item:disabled { opacity: 0.6; }

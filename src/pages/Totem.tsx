@@ -121,7 +121,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
               </div>
               <CoinLog rolls={rolls} onUndo={isGm ? setUndoing : undefined} />
             </section>
-            {!isGm && <LeaveCampaign campaignId={id} name={campaign.name} home="/tt" word="serata" />}
+            {!isGm && <LeaveCampaign campaignId={id} name={campaign.name} home="/tt" word="serata" personal={false} />}
           </div>
         )}
       </main>

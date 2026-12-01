@@ -122,9 +122,14 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
     },
     async leaveCampaign(id) {
-      const { data: s } = await sb.auth.getSession()
-      const { error } = await sb.from('campaign_members').delete().eq('campaign_id', id).eq('user_id', s.session!.user.id).eq('role', 'player')
+      const { data, error } = await sb.rpc('leave_campaign', { p_campaign: id })
       fail(error)
+      return (data as number) ?? 0
+    },
+    async moveCharacter(characterId, campaignId) {
+      const { data, error } = await sb.rpc('move_character', { p_char: characterId, p_campaign: campaignId })
+      fail(error)
+      return data as Character
     },
     async deleteCampaign(id) {
       const { error } = await sb.from('campaigns').delete().eq('id', id)

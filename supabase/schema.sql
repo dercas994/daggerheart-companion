@@ -1547,3 +1547,67 @@ create policy "gm_notes gm" on public.gm_notes for all using (is_gm(campaign_id)
 grant select, insert, update, delete on public.gm_notes to authenticated;
 
 alter table public.campaigns add column if not exists archived_at timestamptz;
+-- ---------------------------------------------------------------------
+--  Un PG per giocatore per campagna; schede personali <-> campagne
+-- ---------------------------------------------------------------------
+create or replace function public.characters_one_pc()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare k campaigns;
+begin
+  if tg_op = 'UPDATE' and new.campaign_id = old.campaign_id and new.owner_id = old.owner_id then return new; end if;
+  select * into k from campaigns where id = new.campaign_id;
+  if k.solo or new.owner_id = k.gm_id then return new; end if;
+  if exists (select 1 from characters where campaign_id = new.campaign_id and owner_id = new.owner_id and id <> new.id) then
+    raise exception 'Hai già un personaggio in questa campagna: puoi averne uno solo.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists characters_one_pc on public.characters;
+create trigger characters_one_pc before insert or update on public.characters
+  for each row execute function public.characters_one_pc();
+
+-- Porta una scheda personale in una campagna di cui fai parte
+create or replace function public.move_character(p_char uuid, p_campaign uuid)
+returns public.characters language plpgsql security definer set search_path = public as $$
+declare ch characters; src campaigns; dst campaigns;
+begin
+  select * into ch from characters where id = p_char;
+  if not found or ch.owner_id <> auth.uid() then raise exception 'Personaggio non trovato'; end if;
+  select * into src from campaigns where id = ch.campaign_id;
+  if not src.solo then raise exception 'Si possono spostare solo le schede personali'; end if;
+  select * into dst from campaigns where id = p_campaign;
+  if not found or dst.solo or not is_member(dst.id) then raise exception 'Campagna non trovata'; end if;
+  if dst.game <> src.game then raise exception 'La scheda è di un altro gioco'; end if;
+  if dst.archived_at is not null then raise exception 'La campagna è archiviata'; end if;
+  update characters set campaign_id = dst.id where id = ch.id returning * into ch;
+  return ch;
+end $$;
+grant execute on function public.move_character(uuid, uuid) to authenticated;
+
+-- Lascia la campagna: i tuoi PG tornano tra le schede personali,
+-- mentre al master ne resta una copia come PNG.
+create or replace function public.leave_campaign(p_campaign uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare k campaigns; s campaigns; ch characters; n int := 0;
+begin
+  if auth.uid() is null then raise exception 'Devi essere autenticato'; end if;
+  select * into k from campaigns where id = p_campaign;
+  if not found or not exists (select 1 from campaign_members where campaign_id = p_campaign and user_id = auth.uid() and role = 'player') then
+    raise exception 'Non fai parte di questa campagna come giocatore';
+  end if;
+  for ch in select * from characters where campaign_id = p_campaign and owner_id = auth.uid() loop
+    if k.game in ('daggerheart','wildsea') then
+      s := solo_campaign(k.game);
+      if (select count(*) from characters where campaign_id = s.id) >= 5 then
+        raise exception 'Le tue schede personali sono piene (massimo 5): liberane una prima di lasciare la campagna.';
+      end if;
+      insert into characters (campaign_id, owner_id, name, level, hp_max, hp_marked, stress_max, stress_marked, hope, armor_max, armor_marked, data)
+      values (s.id, auth.uid(), ch.name, ch.level, ch.hp_max, ch.hp_marked, ch.stress_max, ch.stress_marked, ch.hope, ch.armor_max, ch.armor_marked, ch.data);
+      n := n + 1;
+    end if;
+    update characters set owner_id = k.gm_id where id = ch.id;
+  end loop;
+  delete from campaign_members where campaign_id = p_campaign and user_id = auth.uid() and role = 'player';
+  return n;
+end $$;
+grant execute on function public.leave_campaign(uuid) to authenticated;

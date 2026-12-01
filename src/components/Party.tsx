@@ -95,7 +95,7 @@ export function RollLog({ rolls, limit = 12, onUndo }: { rolls: Roll[]; limit?: 
   )
 }
 
-export const ownerName = (members: Member[], id: string) => members.find(m => m.user_id === id)?.display_name
+export const ownerName = (members: Member[], id: string) => { const m = members.find(m => m.user_id === id); return m?.role === 'gm' ? 'PNG' : m?.display_name }
 
 /** Master: annulla un tiro, togliendo Speranza o Paura che il tiro aveva dato. */
 export function UndoRollSheet({ roll, onClose, onConfirm }: { roll: Roll | null; onClose: () => void; onConfirm: (revert: boolean) => Promise<void> }) {

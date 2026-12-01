@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useApp } from '../App'
 import { AccountSheet } from './Account'
 
@@ -8,9 +9,10 @@ export function UserMenu() {
   const [open, setOpen] = useState(false)
   const [account, setAccount] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  const pop = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const close = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const close = (e: Event) => { const t = e.target as Node; if (!box.current?.contains(t) && !pop.current?.contains(t)) setOpen(false) }
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('pointerdown', close)
     document.addEventListener('keydown', esc)
@@ -23,12 +25,13 @@ export function UserMenu() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" /><path d="M4 20.5c1.4-4 4.4-6 8-6s6.6 2 8 6" /></svg>
         <span className="user-initial" aria-hidden="true">{initial}</span>
       </button>
-      {open && (
-        <div className="user-pop" role="menu">
+      {open && createPortal(
+        <div className="user-pop" role="menu" ref={pop}>
           <p className="user-name">{user.display_name}</p>
           <button role="menuitem" onClick={() => { setOpen(false); setAccount(true) }}>Account</button>
           <button role="menuitem" className="danger" onClick={() => be.signOut()}>Esci</button>
-        </div>
+        </div>,
+        document.body,
       )}
       <AccountSheet open={account} onClose={() => setAccount(false)} />
     </div>

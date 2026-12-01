@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 const PIP_ICON: Record<string, { d: string; crack?: string }> = {
   hp: { d: 'M12 20.5s-7.6-4.5-9.4-9.4C1.3 7.6 3.4 4 6.9 4c2.2 0 3.9 1.3 5.1 3 1.2-1.7 2.9-3 5.1-3 3.5 0 5.6 3.6 4.3 7.1-1.8 4.9-9.4 9.4-9.4 9.4z', crack: 'M12.6 7.2l-1.9 3.6 2.6 1.6-1.9 4' },
@@ -70,7 +71,8 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     return () => { removeEventListener('keydown', k); document.body.classList.remove('noscroll') }
   }, [open, onClose])
   if (!open) return null
-  return (
+  // nel body: un antenato con backdrop-filter (la barra in alto) taglierebbe il pannello
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
         <header className="sheet-head">
@@ -79,7 +81,8 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
         </header>
         <div className="sheet-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
