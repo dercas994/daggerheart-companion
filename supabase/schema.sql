@@ -1293,4 +1293,135 @@ grant execute on function public.password_changed() to authenticated;
 -- Logo personale della campagna (al posto dello stemma generato)
 alter table public.campaigns add column if not exists logo_url text check (logo_url is null or char_length(logo_url) <= 500);
 
+-- ---------------------------------------------------------------------
+--  Wildsea: campagne per gioco, schede personali per gioco, tiro a riserva di d6,
+--  nave condivisa e contenuti del manuale (privati, solo per chi ha un account)
+-- ---------------------------------------------------------------------
+alter table public.campaigns add column if not exists game text not null default 'daggerheart';
+alter table public.campaigns drop constraint if exists campaigns_game_check;
+alter table public.campaigns add constraint campaigns_game_check check (game in ('daggerheart','wildsea'));
+drop index if exists campaigns_one_solo;
+create unique index if not exists campaigns_one_solo_game on public.campaigns(gm_id, game) where solo;
+
+drop function if exists public.solo_campaign();
+create or replace function public.solo_campaign(p_game text default 'daggerheart')
+returns public.campaigns language plpgsql security definer set search_path = public as $$
+declare
+  c campaigns;
+  code text;
+  alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  i int;
+begin
+  if auth.uid() is null then raise exception 'Devi essere autenticato'; end if;
+  if p_game not in ('daggerheart','wildsea') then raise exception 'Gioco non valido'; end if;
+  select * into c from campaigns where gm_id = auth.uid() and solo and game = p_game;
+  if found then return c; end if;
+  loop
+    code := '';
+    for i in 1..6 loop
+      code := code || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+    end loop;
+    code := substr(code,1,3) || '-' || substr(code,4,3);
+    exit when not exists (select 1 from campaigns where invite_code = code);
+  end loop;
+  insert into campaigns (name, description, gm_id, invite_code, solo, game)
+  values ('Schede personali', '', auth.uid(), code, true, p_game)
+  returning * into c;
+  insert into campaign_members (campaign_id, user_id, role) values (c.id, auth.uid(), 'gm');
+  return c;
+end $$;
+grant execute on function public.solo_campaign(text) to authenticated;
+
+-- tiro con la riserva di d6: si tiene il dado più alto dopo la riduzione
+alter table public.rolls drop constraint if exists rolls_kind_check;
+alter table public.rolls add constraint rolls_kind_check check (kind in ('duality','damage','dice','pool'));
+
+create or replace function public.roll_pool(
+  p_campaign  uuid,
+  p_character uuid,
+  p_label     text,
+  p_dice      int,
+  p_cut       int default 0,
+  p_type      text default 'azione'
+) returns public.rolls language plpgsql security definer set search_path = public as $$
+declare
+  ch characters;
+  r rolls;
+  who text;
+  arr int[] := '{}';
+  kept int[];
+  i int; v int;
+  top int := 0;
+  twist boolean := false;
+  res text;
+begin
+  if not is_member(p_campaign) then raise exception 'Non fai parte di questa campagna'; end if;
+  if p_dice is null or p_dice < 1 or p_dice > 8 then raise exception 'La riserva va da 1 a 8 dadi'; end if;
+  if p_cut is null or p_cut < 0 or p_cut > 8 then raise exception 'Riduzione non valida'; end if;
+  if p_character is not null then
+    select * into ch from characters where id = p_character and campaign_id = p_campaign;
+    if not found then raise exception 'Personaggio non trovato'; end if;
+    if ch.owner_id <> auth.uid() and not is_gm(p_campaign) then raise exception 'Non puoi tirare per questo personaggio'; end if;
+    who := ch.name;
+  else
+    select display_name into who from profiles where id = auth.uid();
+  end if;
+  for i in 1..p_dice loop
+    v := 1 + floor(random() * 6)::int;
+    arr := arr || v;
+  end loop;
+  -- la riduzione toglie i dadi più alti
+  select coalesce(array_agg(x order by x desc), '{}') into kept from (
+    select x from unnest(arr) x order by x desc offset p_cut
+  ) s;
+  if array_length(kept, 1) is null then
+    top := 1; res := 'disastro';
+  else
+    top := kept[1];
+    res := case when top = 6 then 'trionfo' when top >= 4 then 'conflitto' else 'disastro' end;
+    select exists (select 1 from unnest(kept) x group by x having count(*) > 1) into twist;
+  end if;
+  insert into rolls (campaign_id, character_id, user_id, roller_name, label,
+                     hope_die, fear_die, adv_die, modifier, total, outcome, manual, kind, dice)
+  values (p_campaign, p_character, auth.uid(), coalesce(who,''), coalesce(p_label,''),
+          0, 0, 0, 0, top, null, false, 'pool',
+          jsonb_build_object('pool', to_jsonb(arr), 'cut', p_cut, 'kept', to_jsonb(kept), 'result', res, 'twist', twist, 'type', coalesce(p_type,'azione')))
+  returning * into r;
+  return r;
+end $$;
+grant execute on function public.roll_pool(uuid, uuid, text, int, int, text) to authenticated;
+revoke execute on function public.roll_pool(uuid, uuid, text, int, int, text) from anon;
+
+-- nave della ciurma, una per campagna, modificabile da tutti i membri
+create table if not exists public.ws_ships (
+  campaign_id uuid primary key references public.campaigns(id) on delete cascade,
+  data        jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table public.ws_ships enable row level security;
+drop policy if exists "ws_ships read" on public.ws_ships;
+create policy "ws_ships read" on public.ws_ships for select using (is_member(campaign_id));
+drop policy if exists "ws_ships write" on public.ws_ships;
+create policy "ws_ships write" on public.ws_ships for insert with check (is_member(campaign_id));
+drop policy if exists "ws_ships update" on public.ws_ships;
+create policy "ws_ships update" on public.ws_ships for update using (is_member(campaign_id)) with check (is_member(campaign_id));
+grant select, insert, update on public.ws_ships to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.ws_ships;
+exception when duplicate_object then null; end $$;
+
+-- contenuti dei manuali (testi protetti): leggibili solo da chi ha un account
+create table if not exists public.game_content (
+  game  text not null,
+  kind  text not null,
+  id    text not null,
+  data  jsonb not null,
+  primary key (game, kind, id)
+);
+alter table public.game_content enable row level security;
+drop policy if exists "game_content read" on public.game_content;
+create policy "game_content read" on public.game_content for select using (auth.uid() is not null);
+revoke all on public.game_content from anon;
+grant select on public.game_content to authenticated;
+
 notify pgrst, 'reload schema';
