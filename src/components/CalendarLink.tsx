@@ -10,13 +10,13 @@ export function CalendarLink({ compact }: { compact?: boolean }) {
   const { be } = useApp()
   const toast = useToast()
   const [url, setUrl] = useState<string | null | undefined>(undefined)
+  const [guide, setGuide] = useState(false)
   useEffect(() => { be.calendarUrl().then(setUrl).catch(() => setUrl(null)) }, [be])
   if (url === undefined) return null
   if (url === null) return compact ? null : <p className="hint">Il calendario da collegare non è disponibile qui.</p>
   const webcal = url.replace(/^https?:/, 'webcal:')
   // Google non accetta bene l'iscrizione da link: si incolla l'indirizzo nella sua pagina "Da URL"
   const google = 'https://calendar.google.com/calendar/u/0/r/settings/addbyurl'
-  const [guide, setGuide] = useState(false)
   async function copy() {
     try { await navigator.clipboard.writeText(url!); toast({ text: 'Link copiato' }) } catch { prompt('Copia questo link', url!) }
   }
