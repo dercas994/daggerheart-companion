@@ -369,10 +369,18 @@ export interface RealtimeHandlers {
   onShip?: (data: Record<string, unknown>) => void
   onTableState?: (data: Record<string, unknown>) => void
   onHandouts?: () => void
+  onSessions?: () => void
 }
 
 /** Materiale mandato dal master: recipients vuoto = tutto il tavolo; sent_at null = bozza. */
 export interface Handout { id: string; campaign_id: string; title: string; body: string; image_url: string | null; recipients: string[]; revealed: boolean; sent_at: string | null; created_at: string; updated_at: string }
+/** Notifica della campanella (le scrive il database quando succede qualcosa). */
+export interface AppNotification { id: string; campaign_id: string | null; kind: string; title: string; body: string; link: string; created_at: string; read_at: string | null }
+export type SessionVote = 'si' | 'forse' | 'no'
+/** Una data proposta (o confermata) per la prossima sessione, con chi ci sarà. */
+export interface GameSession { id: string; campaign_id: string; starts_at: string; confirmed: boolean; note: string; votes: { user_id: string; vote: SessionVote }[] }
+/** Sessione confermata in arrivo, per la home e per i promemoria sul telefono. */
+export interface UpcomingSession { id: string; campaign_id: string; starts_at: string; campaign_name: string; game: string }
 /** Riflettore di Daggerheart: id = id del PG, 'gm' = il master, null = nessuno. */
 export interface Spotlight { id: string | null; at?: string; by?: string; counts?: Record<string, number> }
 export type GmNoteKind = 'sessione' | 'png' | 'luogo' | 'trama' | 'nota'
@@ -461,6 +469,20 @@ export interface Backend {
   listGmNotes(campaignId: string): Promise<GmNote[]>
   saveGmNote(campaignId: string, n: Partial<Pick<GmNote, 'id' | 'kind' | 'title' | 'body' | 'pinned'>>): Promise<GmNote>
   deleteGmNote(id: string): Promise<void>
+  /** Date proposte e confermate da poco a venire (le passate da più di 6 ore restano fuori). */
+  listSessions(campaignId: string): Promise<GameSession[]>
+  proposeSession(campaignId: string, startsAt: string): Promise<void>
+  /** Conferma una data: le altre proposte della campagna spariscono. */
+  confirmSession(s: GameSession): Promise<void>
+  deleteSession(id: string): Promise<void>
+  voteSession(id: string, vote: SessionVote | null): Promise<void>
+  listUpcomingSessions(): Promise<UpcomingSession[]>
+  listNotifications(): Promise<AppNotification[]>
+  /** Segna come lette (tutte, se non passo gli id). */
+  readNotifications(ids?: string[]): Promise<void>
+  clearNotifications(): Promise<void>
+  /** Avvisa quando arriva o cambia una mia notifica. */
+  onNotifications(cb: () => void): () => void
   listHandouts(campaignId: string): Promise<Handout[]>
   saveHandout(campaignId: string, h: Partial<Pick<Handout, 'id' | 'title' | 'body' | 'image_url' | 'recipients' | 'revealed' | 'sent_at'>>): Promise<Handout>
   deleteHandout(h: Handout): Promise<void>

@@ -10,6 +10,7 @@ import { AppDownload } from '../components/AppDownload'
 import { CampaignCrest } from '../components/CampaignCrest'
 import { WsEmblem } from '../components/ws/WsEmblem'
 import { DhEmblem } from '../components/DhEmblem'
+import { whenShort } from '../components/Bell'
 import { TtEmblem } from '../components/totem/TtEmblem'
 import { rememberGame } from '../lib/game'
 import type { WsGame } from '../lib/wildsea'
@@ -29,6 +30,9 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
   const create = useAsync()
   const join = useAsync()
   const load = useAsync()
+  // prossime sessioni confermate, da mostrare sulle schede delle campagne
+  const [next, setNext] = useState<Record<string, string>>({})
+  useEffect(() => { be.listUpcomingSessions().then(xs => { const m: Record<string, string> = {}; for (const x of xs) m[x.campaign_id] ??= x.starts_at; setNext(m) }).catch(() => {}) }, [be])
 
   useEffect(() => {
     load.run(() => be.listMyCampaigns()).then(x => {
@@ -87,7 +91,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
             <section className="home-sec">
               <h2>{isTt ? 'Le serate in cui sei lo Spirito' : isWs ? 'Le tue campagne da Lucciola' : 'Le tue campagne da master'}</h2>
               <ul className="camp-grid">
-                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt} />)}
+                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt} next={next[c.id]} />)}
                 <li style={{ ['--i' as string]: asGm.length }}>
                   <button type="button" className="camp-card add" onClick={() => setCreating(true)}>
                     <svg className="camp-shield add" viewBox="0 0 40 46" aria-hidden="true">
@@ -107,7 +111,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
               <h2>{isTt ? 'Serate in cui sei un Cercatore' : 'Campagne in cui giochi'}</h2>
               {asPlayer.length === 0
                 ? <p className="empty">Ancora nessuna: chiedi il codice {isTt ? 'allo Spirito' : isWs ? 'alla Lucciola' : 'al tuo master'} e inseriscilo qui sopra.</p>
-                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} ws={isWs || isTt} />)}</ul>}
+                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} ws={isWs || isTt} next={next[c.id]} />)}</ul>}
             </section>
 
             {!isTt && <SoloSheets soloId={solo?.id} game={game} />}
@@ -148,7 +152,7 @@ function FearPips({ n }: { n: number }) {
   )
 }
 
-function CampaignCard({ c, i, ws }: { c: CampaignWithRole; i: number; ws?: boolean }) {
+function CampaignCard({ c, i, ws, next }: { c: CampaignWithRole; i: number; ws?: boolean; next?: string }) {
   return (
     <li style={{ ['--i' as string]: i }}>
       <a className={`camp-card ${c.role}`} href={`#/c/${c.id}`}>
@@ -157,6 +161,7 @@ function CampaignCard({ c, i, ws }: { c: CampaignWithRole; i: number; ws?: boole
           <span className="camp-name">{c.name}</span>
           {c.description && <span className="camp-desc">{c.description}</span>}
           {!ws && <FearPips n={c.fear} />}
+          {next && <span className="camp-next">Si gioca {whenShort(next)}</span>}
         </span>
       </a>
     </li>

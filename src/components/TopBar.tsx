@@ -4,6 +4,7 @@ import { RulesBook, SpellbookIcon } from './RulesBook'
 import { WsEmblem } from './ws/WsEmblem'
 import { TtEmblem } from './totem/TtEmblem'
 import { UserMenu } from './UserMenu'
+import { Bell } from './Bell'
 
 /**
  * Barra in alto. `rules` mostra il libro delle regole (dentro Daggerheart);
@@ -19,6 +20,7 @@ export function TopBar({ title, back, right, rules = true, game, brand }: { titl
       <div className="topbar-right">
         {right}
         {rules && <button className="icon-btn rules-btn" onClick={() => setBook(true)} aria-label="Bigino delle regole" title="Bigino delle regole"><SpellbookIcon /></button>}
+        <Bell />
         <UserMenu />
       </div>
     </header>

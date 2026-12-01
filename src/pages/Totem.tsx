@@ -18,6 +18,7 @@ import { SpiritTab, useTableState } from '../components/totem/Spirit'
 import { BlurArea, BlurInput } from '../components/ws/bits'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
 import { HandoutInbox, HandoutsTab } from '../components/Handouts'
+import { NextSession } from '../components/NextSession'
 import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
 
@@ -69,6 +70,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       </nav>
       <main className={`page tab-page tt-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
+        {tab === 'tavolo' && !campaign.archived_at && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}
         {tab === 'spirito' && isGm && <SpiritTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} table={table} />}
         {tab === 'appunti' && (isGm
           ? <><GmNotes be={be} campaignId={id} game="totem" /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>

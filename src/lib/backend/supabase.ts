@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, DemoStatus, Handout, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -339,6 +339,62 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       return data as GmNote
     },
     async deleteGmNote(id) { const { error } = await sb.from('gm_notes').delete().eq('id', id); fail(error) },
+    async listSessions(campaignId) {
+      const from = new Date(Date.now() - 6 * 3600e3).toISOString()
+      const { data, error } = await sb.from('sessions').select('*, votes:session_votes(user_id, vote)').eq('campaign_id', campaignId).gte('starts_at', from).order('starts_at')
+      fail(error)
+      return (data ?? []) as GameSession[]
+    },
+    async proposeSession(campaignId, startsAt) {
+      const { error } = await sb.from('sessions').insert({ campaign_id: campaignId, starts_at: startsAt })
+      fail(error)
+    },
+    async confirmSession(s) {
+      const from = new Date(Date.now() - 6 * 3600e3).toISOString()
+      const { error } = await sb.from('sessions').update({ confirmed: true }).eq('id', s.id)
+      fail(error)
+      const { error: e2 } = await sb.from('sessions').delete().eq('campaign_id', s.campaign_id).neq('id', s.id).gte('starts_at', from)
+      fail(e2)
+    },
+    async deleteSession(id) { const { error } = await sb.from('sessions').delete().eq('id', id); fail(error) },
+    async voteSession(id, vote) {
+      const uid = (await sb.auth.getUser()).data.user?.id
+      const { error } = vote
+        ? await sb.from('session_votes').upsert({ session_id: id, user_id: uid, vote, updated_at: new Date().toISOString() })
+        : await sb.from('session_votes').delete().eq('session_id', id).eq('user_id', uid!)
+      fail(error)
+    },
+    async listUpcomingSessions() {
+      const { data, error } = await sb.from('sessions').select('id, campaign_id, starts_at, campaigns(name, game)').eq('confirmed', true).gte('starts_at', new Date().toISOString()).order('starts_at')
+      fail(error)
+      return (data ?? []).map((x: any) => ({ id: x.id, campaign_id: x.campaign_id, starts_at: x.starts_at, campaign_name: x.campaigns?.name ?? '', game: x.campaigns?.game ?? 'daggerheart' }))
+    },
+    async listNotifications() {
+      const { data, error } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(60)
+      fail(error)
+      return (data ?? []) as AppNotification[]
+    },
+    async readNotifications(ids) {
+      let q = sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null)
+      if (ids) q = q.in('id', ids)
+      const { error } = await q
+      fail(error)
+    },
+    async clearNotifications() {
+      const uid = (await sb.auth.getUser()).data.user?.id
+      const { error } = await sb.from('notifications').delete().eq('user_id', uid!)
+      fail(error)
+    },
+    onNotifications(cb) {
+      let ch: ReturnType<typeof sb.channel> | null = null, gone = false
+      sb.auth.getUser().then(({ data }) => {
+        if (gone || !data.user) return
+        ch = sb.channel(`notifs:${data.user.id}:${Math.random().toString(36).slice(2)}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${data.user.id}` }, () => cb())
+          .subscribe()
+      })
+      return () => { gone = true; if (ch) sb.removeChannel(ch) }
+    },
     async listHandouts(campaignId) {
       const { data, error } = await sb.from('handouts').select('*').eq('campaign_id', campaignId).order('created_at', { ascending: false })
       fail(error)
@@ -543,6 +599,8 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'session_recaps', filter: `campaign_id=eq.${campaignId}` }, () => h.onRecaps?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_media', filter: `campaign_id=eq.${campaignId}` }, () => h.onMedia?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'table_state', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onTableState?.(p.new.data))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions', filter: `campaign_id=eq.${campaignId}` }, () => h.onSessions?.())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'session_votes' }, () => h.onSessions?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'handouts', filter: `campaign_id=eq.${campaignId}` }, () => h.onHandouts?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ws_ships', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onShip?.(p.new.data))
         .subscribe()

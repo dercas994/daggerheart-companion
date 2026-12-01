@@ -58,5 +58,21 @@ export function demoSeed() {
   ]
   const recaps = [{ id: uid(), campaign_id: camp.id, author_id: me, number: 1, title: 'Fumo all’orizzonte', played_on: new Date(now - 7 * 864e5).toISOString().slice(0, 10), body: 'Il gruppo arriva a Haven mentre la città brucia. Lyra convince le guardie a lasciarli entrare, Brok salva una famiglia dalle macerie e Sera trova un simbolo inciso nella cenere.', created_at: iso(8000), updated_at: iso(8000) }]
   const pnotes = [{ id: uid(), campaign_id: camp.id, user_id: giulia, kind: 'indizio', title: 'Il simbolo nella cenere', body: 'Un cerchio spezzato con tre fiamme. Sera dice di averlo già visto in un libro della biblioteca di Haven.\nChiedere a Mastro Orsolo se lo conosce.', shared: true, created_at: iso(400), updated_at: iso(400) }]
-  return { me, pnotes, users, campaigns: [camp], members, characters, rolls, countdowns, encounters, notes, recaps, media: [], tags: [] }
+  const nextSat = new Date(now); nextSat.setDate(nextSat.getDate() + ((6 - nextSat.getDay() + 7) % 7 || 7)); nextSat.setHours(21, 0, 0, 0)
+  const nextFri = new Date(nextSat); nextFri.setDate(nextSat.getDate() - 1)
+  const s1 = uid(), s2 = uid()
+  const sessions = [
+    { id: s1, campaign_id: camp.id, starts_at: nextFri.toISOString(), confirmed: false, note: '', created_at: iso(100) },
+    { id: s2, campaign_id: camp.id, starts_at: nextSat.toISOString(), confirmed: false, note: '', created_at: iso(100) },
+  ]
+  const svotes = [
+    { session_id: s1, user_id: giulia, vote: 'si' }, { session_id: s1, user_id: marco, vote: 'no' },
+    { session_id: s2, user_id: giulia, vote: 'si' }, { session_id: s2, user_id: marco, vote: 'si' }, { session_id: s2, user_id: sara, vote: 'forse' },
+  ]
+  const notifs = [
+    { id: uid(), user_id: me, campaign_id: camp.id, kind: 'voto', title: 'Sara forse ci sarà', body: 'sabato, alle 21:00', link: '#/c/' + camp.id, created_at: iso(40), read_at: null },
+    { id: uid(), user_id: me, campaign_id: camp.id, kind: 'appunto', title: 'Giulia ha condiviso un appunto', body: 'Il simbolo nella cenere', link: '#/c/' + camp.id + '/appunti', created_at: iso(400), read_at: null },
+    { id: uid(), user_id: me, campaign_id: camp.id, kind: 'voto', title: 'Marco non ci sarà', body: 'venerdì, alle 21:00', link: '#/c/' + camp.id, created_at: iso(900), read_at: iso(800) },
+  ]
+  return { me, pnotes, sessions, svotes, notifs, users, campaigns: [camp], members, characters, rolls, countdowns, encounters, notes, recaps, media: [], tags: [] }
 }

@@ -1883,3 +1883,164 @@ end $$;
 revoke all on function public.set_spotlight(uuid, text, boolean) from public, anon;
 grant execute on function public.set_spotlight(uuid, text, boolean) to authenticated;
 notify pgrst, 'reload schema';
+
+-- Prossima sessione: il master propone una o più date, i giocatori dicono se ci sono,
+-- il master ne conferma una.
+create table if not exists public.sessions (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  starts_at   timestamptz not null,
+  confirmed   boolean not null default false,
+  note        text not null default '' check (char_length(note) <= 300),
+  created_at  timestamptz not null default now()
+);
+create index if not exists sessions_campaign_idx on public.sessions(campaign_id, starts_at);
+alter table public.sessions enable row level security;
+drop policy if exists "sessions read" on public.sessions;
+create policy "sessions read" on public.sessions for select using (is_member(campaign_id));
+drop policy if exists "sessions gm" on public.sessions;
+create policy "sessions gm" on public.sessions for all using (is_gm(campaign_id)) with check (is_gm(campaign_id));
+grant select, insert, update, delete on public.sessions to authenticated;
+
+create table if not exists public.session_votes (
+  session_id uuid not null references public.sessions(id) on delete cascade,
+  user_id    uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  vote       text not null check (vote in ('si','forse','no')),
+  updated_at timestamptz not null default now(),
+  primary key (session_id, user_id)
+);
+alter table public.session_votes enable row level security;
+drop policy if exists "session_votes read" on public.session_votes;
+create policy "session_votes read" on public.session_votes for select
+  using (exists (select 1 from sessions s where s.id = session_id and is_member(s.campaign_id)));
+drop policy if exists "session_votes own" on public.session_votes;
+create policy "session_votes own" on public.session_votes for all
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid() and exists (select 1 from sessions s where s.id = session_id and is_member(s.campaign_id)));
+grant select, insert, update, delete on public.session_votes to authenticated;
+do $$ begin alter publication supabase_realtime add table public.sessions; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.session_votes; exception when duplicate_object then null; end $$;
+notify pgrst, 'reload schema';
+
+-- Notifiche interne (la campanella): le scrivono i trigger, così arrivano anche a chi
+-- in quel momento non ha l'app aperta. Ognuno legge e cancella solo le sue.
+create table if not exists public.notifications (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  campaign_id uuid references public.campaigns(id) on delete cascade,
+  kind        text not null,
+  title       text not null,
+  body        text not null default '',
+  link        text not null default '',
+  ref         text,
+  created_at  timestamptz not null default now(),
+  read_at     timestamptz
+);
+create index if not exists notifications_user_idx on public.notifications(user_id, created_at desc);
+alter table public.notifications enable row level security;
+drop policy if exists "notifications own read" on public.notifications;
+create policy "notifications own read" on public.notifications for select using (user_id = auth.uid());
+drop policy if exists "notifications own update" on public.notifications;
+create policy "notifications own update" on public.notifications for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "notifications own delete" on public.notifications;
+create policy "notifications own delete" on public.notifications for delete using (user_id = auth.uid());
+grant select, update, delete on public.notifications to authenticated;
+do $$ begin alter publication supabase_realtime add table public.notifications; exception when duplicate_object then null; end $$;
+
+-- "sabato 6 dicembre, 21:00" (ora italiana)
+create or replace function public.it_when(ts timestamptz) returns text language sql immutable as $$
+  select (array['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'])[extract(dow from ts at time zone 'Europe/Rome')::int + 1]
+    || ' ' || extract(day from ts at time zone 'Europe/Rome')::int || ' '
+    || (array['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'])[extract(month from ts at time zone 'Europe/Rome')::int]
+    || ', ' || to_char(ts at time zone 'Europe/Rome', 'HH24:MI')
+$$;
+
+-- avvisa i membri della campagna (escludendo chi ha fatto l'azione); p_role: 'player', 'gm' o null per tutti
+create or replace function public.notify_members(p_campaign uuid, p_role text, p_except uuid, p_kind text, p_title text, p_body text, p_link text, p_ref text default null)
+returns void language sql security definer set search_path = public as $$
+  insert into notifications(user_id, campaign_id, kind, title, body, link, ref)
+  select m.user_id, p_campaign, p_kind, p_title, coalesce(p_body, ''), p_link, p_ref
+    from campaign_members m
+   where m.campaign_id = p_campaign and (p_role is null or m.role = p_role) and m.user_id is distinct from p_except
+$$;
+revoke all on function public.notify_members(uuid, text, uuid, text, text, text, text, text) from public, anon, authenticated;
+
+create or replace function public.trg_notify_handout() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.sent_at is not null and (tg_op = 'INSERT' or old.sent_at is null) then
+    if cardinality(new.recipients) = 0 then
+      perform notify_members(new.campaign_id, 'player', null, 'materiale', 'Il master ti ha mandato qualcosa', new.title, '#/c/' || new.campaign_id || '/materiali', new.id::text);
+    else
+      insert into notifications(user_id, campaign_id, kind, title, body, link, ref)
+      select m.user_id, new.campaign_id, 'materiale', 'Il master ti ha mandato qualcosa', new.title, '#/c/' || new.campaign_id || '/materiali', new.id::text
+        from campaign_members m where m.campaign_id = new.campaign_id and m.user_id = any(new.recipients);
+    end if;
+  elsif tg_op = 'UPDATE' and new.sent_at is not null and new.revealed and not old.revealed and cardinality(new.recipients) > 0 then
+    insert into notifications(user_id, campaign_id, kind, title, body, link, ref)
+    select m.user_id, new.campaign_id, 'materiale', 'Nuovo materiale per tutto il tavolo', new.title, '#/c/' || new.campaign_id || '/materiali', new.id::text
+      from campaign_members m where m.campaign_id = new.campaign_id and m.role = 'player' and not (m.user_id = any(new.recipients));
+  end if;
+  return new;
+end $$;
+drop trigger if exists handouts_notify on public.handouts;
+create trigger handouts_notify after insert or update on public.handouts for each row execute function public.trg_notify_handout();
+
+create or replace function public.trg_notify_session() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' and not new.confirmed then
+    perform notify_members(new.campaign_id, 'player', null, 'data', 'Nuova data proposta: ci sei?', it_when(new.starts_at), '#/c/' || new.campaign_id, new.id::text);
+  elsif tg_op = 'UPDATE' and new.confirmed and not old.confirmed then
+    -- le notifiche "ci sei?" per le altre date non servono più
+    delete from notifications n where n.campaign_id = new.campaign_id and n.kind = 'data' and n.read_at is null;
+    perform notify_members(new.campaign_id, 'player', null, 'sessione', 'Si gioca ' || it_when(new.starts_at), '', '#/c/' || new.campaign_id, new.id::text);
+  elsif tg_op = 'DELETE' and old.confirmed and old.starts_at > now() then
+    perform notify_members(old.campaign_id, 'player', null, 'annullata', 'Sessione annullata', 'Era ' || it_when(old.starts_at), '#/c/' || old.campaign_id, old.id::text);
+  elsif tg_op = 'DELETE' then
+    delete from notifications n where n.ref = old.id::text and n.kind = 'data';
+  end if;
+  return coalesce(new, old);
+end $$;
+drop trigger if exists sessions_notify on public.sessions;
+create trigger sessions_notify after insert or update or delete on public.sessions for each row execute function public.trg_notify_session();
+
+create or replace function public.trg_notify_vote() returns trigger language plpgsql security definer set search_path = public as $$
+declare s record; who text; what text;
+begin
+  select * into s from sessions where id = new.session_id;
+  select display_name into who from profiles where id = new.user_id;
+  what := case new.vote when 'si' then 'ci sarà' when 'forse' then 'forse ci sarà' else 'non ci sarà' end;
+  -- una sola notifica per giocatore e data: l'ultima risposta sostituisce la precedente non letta
+  delete from notifications where ref = new.session_id::text || ':' || new.user_id::text and read_at is null;
+  insert into notifications(user_id, campaign_id, kind, title, body, link, ref)
+  select c.gm_id, s.campaign_id, 'voto', coalesce(who, 'Un giocatore') || ' ' || what, it_when(s.starts_at), '#/c/' || s.campaign_id, new.session_id::text || ':' || new.user_id::text
+    from campaigns c where c.id = s.campaign_id and c.gm_id <> new.user_id;
+  return new;
+end $$;
+drop trigger if exists session_votes_notify on public.session_votes;
+create trigger session_votes_notify after insert or update on public.session_votes for each row execute function public.trg_notify_vote();
+
+create or replace function public.trg_notify_recap() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  perform notify_members(new.campaign_id, null, new.author_id, 'resoconto', 'Nuovo resoconto', coalesce(nullif(new.title, ''), 'Sessione ' || coalesce(new.number::text, '')), '#/c/' || new.campaign_id || '/storia', new.id::text);
+  return new;
+end $$;
+drop trigger if exists recaps_notify on public.session_recaps;
+create trigger recaps_notify after insert on public.session_recaps for each row execute function public.trg_notify_recap();
+
+create or replace function public.trg_notify_pnote() returns trigger language plpgsql security definer set search_path = public as $$
+declare who text;
+begin
+  if new.shared and (tg_op = 'INSERT' or not old.shared) then
+    select display_name into who from profiles where id = new.user_id;
+    perform notify_members(new.campaign_id, null, new.user_id, 'appunto', coalesce(who, 'Un giocatore') || ' ha condiviso un appunto', coalesce(nullif(new.title, ''), 'Senza titolo'), '#/c/' || new.campaign_id || '/appunti', new.id::text);
+  end if;
+  return new;
+end $$;
+drop trigger if exists pnotes_notify on public.player_notes;
+create trigger pnotes_notify after insert or update on public.player_notes for each row execute function public.trg_notify_pnote();
+
+-- pulizia: le notifiche più vecchie di 60 giorni spariscono
+do $$ begin
+  perform cron.schedule('notifications-cleanup', '17 4 * * *', $c$delete from public.notifications where created_at < now() - interval '60 days'$c$);
+exception when others then null; end $$;
+notify pgrst, 'reload schema';

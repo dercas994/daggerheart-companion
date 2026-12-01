@@ -20,6 +20,7 @@ import { Track } from '../components/ws/Track'
 import { LucciolaTab } from '../components/ws/Lucciola'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
 import { HandoutInbox, HandoutsTab } from '../components/Handouts'
+import { NextSession } from '../components/NextSession'
 import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
@@ -70,6 +71,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       </nav>
       <main className={`page tab-page ws-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
+        {tab === 'tavolo' && !campaign.archived_at && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}
         {tab === 'nave' && <ShipTab be={be} campaignId={id} onRollRating={(label, dice) => roll({ label, dice, cut: 0, type: 'nave' })} />}
         {tab === 'lucciola' && isGm && <LucciolaTab be={be} campaignId={id} characters={characters} patchCharacter={live.patchCharacter} />}
         {tab === 'appunti' && (isGm

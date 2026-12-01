@@ -111,6 +111,22 @@ export const demoBackend: Backend = {
     if (x) Object.assign(x, n, { updated_at: now }); else { x = { id: uid(), campaign_id: cid, kind: 'nota', title: '', body: '', pinned: false, created_at: now, updated_at: now, ...n }; db.notes.push(x) }
     save(db); return x },
   async deleteGmNote(id) { const db = load() as any; db.notes = (db.notes ?? []).filter((n: any) => n.id !== id); save(db) },
+  async listSessions(cid) { const db = load() as any; const from = Date.now() - 6 * 3600e3
+    return (db.sessions ?? []).filter((x: any) => x.campaign_id === cid && Date.parse(x.starts_at) >= from).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))
+      .map((x: any) => ({ ...x, votes: (db.svotes ?? []).filter((v: any) => v.session_id === x.id).map((v: any) => ({ user_id: v.user_id, vote: v.vote })) })) },
+  async proposeSession(cid, startsAt) { const db = load() as any; db.sessions ??= []; db.sessions.push({ id: uid(), campaign_id: cid, starts_at: startsAt, confirmed: false, note: '', created_at: new Date().toISOString() }); save(db); emit({ t: 'sessions', cid }) },
+  async confirmSession(s) { const db = load() as any; const from = Date.now() - 6 * 3600e3
+    db.sessions = (db.sessions ?? []).filter((x: any) => x.id === s.id || x.campaign_id !== s.campaign_id || Date.parse(x.starts_at) < from).map((x: any) => (x.id === s.id ? { ...x, confirmed: true } : x)); save(db); emit({ t: 'sessions', cid: s.campaign_id }) },
+  async deleteSession(id) { const db = load() as any; const x = (db.sessions ?? []).find((y: any) => y.id === id); db.sessions = (db.sessions ?? []).filter((y: any) => y.id !== id); save(db); emit({ t: 'sessions', cid: x?.campaign_id }) },
+  async voteSession(id, vote) { const db = load() as any; const u = me()!.id; db.svotes = (db.svotes ?? []).filter((v: any) => !(v.session_id === id && v.user_id === u)); if (vote) db.svotes.push({ session_id: id, user_id: u, vote })
+    const x = (db.sessions ?? []).find((y: any) => y.id === id); save(db); emit({ t: 'sessions', cid: x?.campaign_id }) },
+  async listUpcomingSessions() { const db = load() as any; const u = me()!.id; const mine = new Set(db.members.filter((m: any) => m.user_id === u).map((m: any) => m.campaign_id))
+    return (db.sessions ?? []).filter((x: any) => x.confirmed && mine.has(x.campaign_id) && Date.parse(x.starts_at) >= Date.now()).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))
+      .map((x: any) => { const c = db.campaigns.find((k: any) => k.id === x.campaign_id); return { id: x.id, campaign_id: x.campaign_id, starts_at: x.starts_at, campaign_name: c?.name ?? '', game: c?.game ?? 'daggerheart' } }) },
+  async listNotifications() { const db = load() as any; const u = me()!.id; return (db.notifs ?? []).filter((n: any) => n.user_id === u).sort((a: any, b: any) => b.created_at.localeCompare(a.created_at)) },
+  async readNotifications(ids) { const db = load() as any; const u = me()!.id; const now = new Date().toISOString(); for (const n of db.notifs ?? []) if (n.user_id === u && !n.read_at && (!ids || ids.includes(n.id))) n.read_at = now; save(db); emit({ t: 'notifs' }) },
+  async clearNotifications() { const db = load() as any; const u = me()!.id; db.notifs = (db.notifs ?? []).filter((n: any) => n.user_id !== u); save(db); emit({ t: 'notifs' }) },
+  onNotifications(cb) { const f = (e: any) => { if (e.data?.t === 'notifs') cb() }; bc.addEventListener('message', f); local.addEventListener('m', f); return () => { bc.removeEventListener('message', f); local.removeEventListener('m', f) } },
   async listHandouts(cid) { const db = load() as any; const u = me()!.id; const gm = db.campaigns.find((c: any) => c.id === cid)?.gm_id === u
     return (db.handouts ?? []).filter((h: any) => h.campaign_id === cid && (gm || (h.sent_at && (h.revealed || !h.recipients.length || h.recipients.includes(u))))).sort((a: any, b: any) => b.created_at.localeCompare(a.created_at)) },
   async saveHandout(cid, h) { const db = load() as any; db.handouts ??= []; const now = new Date().toISOString(); let x = h.id && db.handouts.find((y: any) => y.id === h.id)
@@ -188,7 +204,7 @@ export const demoBackend: Backend = {
   async uploadMedia(_c, blob) { return await new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => ko(r.error); r.readAsDataURL(blob) }) },
   subscribe(cid, h) {
     const f = (e: MessageEvent) => { const m = e.data; if (m.cid !== cid) return
-      if (m.t === 'char') h.onCharacter?.(m.c); if (m.t === 'chardel') h.onCharacterDelete?.(m.id); if (m.t === 'campaign') h.onCampaign?.(m.c); if (m.t === 'roll') h.onRoll?.(m.r); if (m.t === 'rolldel') h.onRollDelete?.(m.id); if (m.t === 'rollupd') h.onRollUpdate?.(m.r); if (m.t === 'tag') h.onTag?.(m.tag); if (m.t === 'cd') h.onCountdowns?.(); if (m.t === 'members') h.onMembers?.(); if (m.t === 'recaps') h.onRecaps?.(); if (m.t === 'media') h.onMedia?.(); if (m.t === 'ship') h.onShip?.(m.d); if (m.t === 'tstate') h.onTableState?.(m.d); if (m.t === 'handouts') h.onHandouts?.() }
+      if (m.t === 'char') h.onCharacter?.(m.c); if (m.t === 'chardel') h.onCharacterDelete?.(m.id); if (m.t === 'campaign') h.onCampaign?.(m.c); if (m.t === 'roll') h.onRoll?.(m.r); if (m.t === 'rolldel') h.onRollDelete?.(m.id); if (m.t === 'rollupd') h.onRollUpdate?.(m.r); if (m.t === 'tag') h.onTag?.(m.tag); if (m.t === 'cd') h.onCountdowns?.(); if (m.t === 'members') h.onMembers?.(); if (m.t === 'recaps') h.onRecaps?.(); if (m.t === 'media') h.onMedia?.(); if (m.t === 'ship') h.onShip?.(m.d); if (m.t === 'tstate') h.onTableState?.(m.d); if (m.t === 'handouts') h.onHandouts?.(); if (m.t === 'sessions') h.onSessions?.() }
     bc.addEventListener('message', f); local.addEventListener('m', f as any)
     return () => { bc.removeEventListener('message', f); local.removeEventListener('m', f as any) }
   },
