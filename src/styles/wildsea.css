@@ -47,24 +47,45 @@ body.theme-ws h1, body.theme-ws h2, body.theme-ws h3 { letter-spacing: 0.005em; 
   30% { transform: translate(-5px, 3px) scale(0.85); opacity: 0.75; }
   60% { transform: translate(3px, -3px) scale(1.12); opacity: 1; }
 }
-.ws-vine { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ws-grow 2.4s cubic-bezier(.3, .7, .2, 1) forwards, ws-creep 6s ease-in-out 2.4s infinite alternate; }
-.ws-vine.v1 { transform-origin: 30px 84px; }
-.ws-vine.v2 { transform-origin: 70px 86px; animation-delay: 0.35s, 2.75s; }
-.ws-vine.v3 { transform-origin: 48px 74px; animation-delay: 0.7s, 3.1s; }
+.ws-vine { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ws-grow 2.4s cubic-bezier(.3, .7, .2, 1) forwards; }
+.ws-vine-g { transform-box: view-box; animation: ws-creep 6s ease-in-out 2.4s infinite alternate; }
+.ws-vine-g.v1 { transform-origin: 30px 84px; }
+.ws-vine-g.v2 { transform-origin: 70px 86px; animation-delay: 2.75s; }
+.ws-vine-g.v3 { transform-origin: 48px 74px; animation-delay: 3.1s; }
+.ws-vine-g.v2 .ws-vine { animation-delay: 0.35s; }
+.ws-vine-g.v3 .ws-vine { animation-delay: 0.7s; }
 @keyframes ws-grow { to { stroke-dashoffset: 0; } }
 @keyframes ws-creep { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
-.ws-leaf { transform-box: fill-box; transform-origin: 100% 100%; transform: scale(0); animation: ws-leaf 0.6s cubic-bezier(.3, 1.6, .5, 1) forwards, ws-flutter 4s ease-in-out infinite alternate; }
+/* la foglia cresce e ondeggia dalla sua base, che è l'origine delle sue coordinate */
+.ws-leaf { transform-box: view-box; transform-origin: 0 0; transform: scale(0); animation: ws-leaf 0.6s cubic-bezier(.3, 1.6, .5, 1) forwards, ws-flutter 4s ease-in-out infinite alternate; }
 .ws-leaf.l1 { animation-delay: 1.5s, 2.1s; }
-.ws-leaf.l2 { animation-delay: 1.9s, 2.5s; transform-origin: 0 100%; }
-.ws-leaf.l3 { animation-delay: 2.2s, 2.8s; transform-origin: 0 100%; }
+.ws-leaf.l2 { animation-delay: 1.9s, 2.5s; }
+.ws-leaf.l3 { animation-delay: 2.2s, 2.8s; }
 .ws-leaf.l4 { animation-delay: 2.5s, 3.1s; }
 @keyframes ws-leaf { to { transform: scale(1); } }
+/* la nave beccheggia sulle chiome e il fumaiolo sbuffa */
+.ws-boat { transform-box: view-box; transform-origin: 0 4px; animation: ws-sail 4.2s ease-in-out infinite; }
+@keyframes ws-sail {
+  0%, 100% { transform: translate(-1.5px, 0) rotate(-3deg); }
+  50% { transform: translate(1.5px, -1.6px) rotate(3.5deg); }
+}
+.ws-smoke circle { transform-box: view-box; transform-origin: 4px -12.5px; opacity: 0; animation: ws-puff 3s ease-out infinite; }
+.ws-smoke .s2 { animation-delay: 1s; } .ws-smoke .s3 { animation-delay: 2s; }
+@keyframes ws-puff {
+  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+  15% { opacity: .85; }
+  100% { opacity: 0; transform: translate(5px, -10px) scale(1.9); }
+}
+.ws-gear { transform-box: view-box; transform-origin: 0 0; animation: ws-spin 5s linear infinite; }
+@keyframes ws-spin { to { transform: rotate(-360deg); } }
 @keyframes ws-flutter { from { rotate: -6deg; } to { rotate: 8deg; } }
-.topbar .ws-emblem .ws-vine { stroke-dashoffset: 0; animation: ws-creep 6s ease-in-out infinite alternate; }
+.topbar .ws-emblem .ws-vine { stroke-dashoffset: 0; animation: none; }
+.topbar .ws-emblem .ws-vine-g { animation-delay: 0s; }
 .topbar .ws-emblem .ws-leaf { transform: scale(1); animation: ws-flutter 4s ease-in-out infinite alternate; }
 .ws-emblem.still * { animation: none !important; }
 .ws-emblem.still .ws-vine { stroke-dashoffset: 0; }
 .ws-emblem.still .ws-leaf { transform: scale(1); }
+.ws-emblem.still .ws-smoke circle { opacity: 0; }
 
 /* ---------- hub e home ---------- */
 .game-card.ws { cursor: pointer; min-height: 9.5rem; border-color: color-mix(in srgb, #7DB65A 45%, var(--line));
@@ -313,9 +334,10 @@ button.ws-skill:hover b { color: var(--hope-glow); }
 .ws-counter b { font-family: var(--f-display); font-size: 1.6rem; color: var(--hope-glow); font-weight: 400; margin-right: 0.2rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ws-wave, .ws-fly, .ws-vine, .ws-leaf, .game-card.ws::after, .ws-ship-mark, .tumble .ws-ov-die { animation: none !important; }
+  .ws-wave, .ws-fly, .ws-vine, .ws-vine-g, .ws-leaf, .ws-boat, .ws-smoke circle, .ws-gear, .game-card.ws::after, .ws-ship-mark, .tumble .ws-ov-die { animation: none !important; }
   .ws-vine { stroke-dashoffset: 0; }
   .ws-leaf { transform: scale(1); }
+  .ws-smoke circle { opacity: 0; }
 }
 
 body.theme-ws .chip.sel { border-color: var(--hope); background: rgba(226, 162, 59, 0.16); color: var(--hope-glow); }
