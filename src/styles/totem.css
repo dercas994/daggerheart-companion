@@ -258,3 +258,19 @@ body.theme-tt .chip.sel { border-color: var(--hope); background: rgba(185, 140, 
 .tt-presences li { display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.5rem; border-radius: var(--r-s); background: rgba(185, 140, 255, 0.1); border: 1px solid rgba(185, 140, 255, 0.35); }
 .tt-presences b { font-family: var(--f-display); font-weight: 500; font-size: 1.15rem; flex: none; }
 .tt-presences input { flex: 1; min-width: 6rem; }
+
+/* Barra della tavoletta: una fila di lumini e uno spirito che la attraversa */
+.game-card.tt::after, .tt-home .home-hero::after {
+  height: 4px;
+  background:
+    radial-gradient(closest-side, #FFF3D0, #F6C86A 35%, rgba(185, 140, 255, 0.7) 65%, transparent) -120px 50% / 120px 100% no-repeat,
+    radial-gradient(circle, rgba(246, 200, 106, 0.9) 0 1.3px, transparent 1.8px) 0 50% / 18px 100% repeat-x,
+    radial-gradient(circle, rgba(185, 140, 255, 0.6) 0 1px, transparent 1.5px) 9px 50% / 18px 100% repeat-x;
+  animation: tt-wisp 7s cubic-bezier(.45, .05, .55, .95) infinite, tt-flicker 1.9s steps(1, end) infinite;
+}
+@keyframes tt-wisp {
+  0% { background-position: -120px 50%, 0 50%, 9px 50%; }
+  55% { background-position: calc(100% + 120px) 50%, 0 50%, 9px 50%; }
+  100% { background-position: calc(100% + 120px) 50%, 0 50%, 9px 50%; }
+}
+@keyframes tt-flicker { 0% { opacity: 1; } 18% { opacity: 0.78; } 24% { opacity: 1; } 61% { opacity: 0.85; } 66% { opacity: 1; } 83% { opacity: 0.7; } 88% { opacity: 1; } }

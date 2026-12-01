@@ -1913,3 +1913,21 @@ button.dcard:hover { transform: translateY(-2px); }
 
 .mine-list button.mine-item { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .mine-list button.mine-item:disabled { opacity: 0.6; }
+
+/* Barra della Dualità: le Speranze (oro) e le Paure (viola) scorrono verso il centro e si scontrano in una scintilla */
+@property --dflow { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.game-card.dh::after, .home-hero::after {
+  height: 4px; background: linear-gradient(90deg, transparent, var(--hope) 10% 42%, #FFF4D6 49%, #fff 50%, #EADCFF 51%, var(--fear) 58% 90%, transparent);
+  background-size: 100% 100%; --dflow: 0px;
+  -webkit-mask: radial-gradient(closest-side, #000, #000 40%, transparent) 50% 50% / 34px 100% no-repeat,
+    repeating-linear-gradient(90deg, transparent var(--dflow), #000 calc(var(--dflow) + 1px) calc(var(--dflow) + 6px), transparent calc(var(--dflow) + 7px) calc(var(--dflow) + 14px)) 0 0 / 50% 100% no-repeat,
+    repeating-linear-gradient(270deg, transparent var(--dflow), #000 calc(var(--dflow) + 1px) calc(var(--dflow) + 6px), transparent calc(var(--dflow) + 7px) calc(var(--dflow) + 14px)) 100% 0 / 50% 100% no-repeat;
+          mask: radial-gradient(closest-side, #000, #000 40%, transparent) 50% 50% / 34px 100% no-repeat,
+    repeating-linear-gradient(90deg, transparent var(--dflow), #000 calc(var(--dflow) + 1px) calc(var(--dflow) + 6px), transparent calc(var(--dflow) + 7px) calc(var(--dflow) + 14px)) 0 0 / 50% 100% no-repeat,
+    repeating-linear-gradient(270deg, transparent var(--dflow), #000 calc(var(--dflow) + 1px) calc(var(--dflow) + 6px), transparent calc(var(--dflow) + 7px) calc(var(--dflow) + 14px)) 100% 0 / 50% 100% no-repeat;
+  animation: duality-flow 1.6s linear infinite, duality-spark 3.2s ease-in-out infinite;
+}
+@keyframes duality-flow { to { --dflow: 14px; } }
+@keyframes duality-spark { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45); } }
+.ws-home .home-hero::after, .tt-home .home-hero::after { -webkit-mask: none; mask: none; }
+@media (prefers-reduced-motion: reduce) { .game-card.dh::after, .home-hero::after { animation: none; } }
