@@ -81,8 +81,8 @@ export function EditSheet({ open, onClose, c, patch, onDelete }: {
 
       <div className="edit-grid">
         <Row label="Livello"><Stepper value={level} min={1} max={10} onChange={setLevel} /></Row>
-        <Row label="Slot PF"><Stepper value={hp} min={1} max={12} onChange={setHp} /></Row>
-        <Row label="Slot Stress"><Stepper value={stress} min={1} max={12} onChange={setStress} /></Row>
+        <Row label="Caselle PF"><Stepper value={hp} min={1} max={12} onChange={setHp} /></Row>
+        <Row label="Caselle Stress"><Stepper value={stress} min={1} max={12} onChange={setStress} /></Row>
         <Row label="Competenza"><Stepper value={d.proficiency} min={1} max={6} onChange={n => set({ proficiency: n })} /></Row>
         <Row label="Bonus Evasione"><Stepper value={d.evasion_bonus} min={-5} max={10} onChange={n => set({ evasion_bonus: n })} /></Row>
         <Row label="Bonus soglie"><Stepper value={d.threshold_bonus} min={-5} max={20} onChange={n => set({ threshold_bonus: n })} /></Row>

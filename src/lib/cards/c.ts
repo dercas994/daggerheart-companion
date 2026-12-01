@@ -26,7 +26,7 @@ export const CARDS_C: Record<string, CardAction[] | CardDef> = {
     tokens: true,
     actions: [
       use({ label: 'Dopo il riposo lungo', fill: 'spellcast' }, 'fill'),
-      use({ label: 'Cura', scale: { by: 'tokens', what: 'segnalini (2 PF o 2 Stress ciascuno)' }, note: N.ally }, 'heal'),
+      use({ label: 'Cura', scale: { by: 'tokens', what: 'gettoni (2 PF o 2 Stress ciascuno)' }, note: N.ally }, 'heal'),
     ],
   },
   'splendor-zone-of-protection': [cast({ difficulty: 16, per: 'longRest', note: 'Il dado della zona parte da 1: riduce i danni e sale di uno a ogni colpo.' })],
@@ -41,7 +41,7 @@ export const CARDS_C: Record<string, CardAction[] | CardDef> = {
 
   // ── Valore ──────────────────────────────────────────────────────────
   'valor-forceful-push': [strike({ extras: [{ label: 'Con Speranza: +1d6', dice: '1d6', type: 'phy' }], note: 'Il bersaglio viene scagliato fino a Ravvicinata.' }), use({ label: 'Rendi Vulnerabile', hope: 1 }, 'vuln')],
-  'valor-i-am-your-shield': [use({ label: 'Fai da scudo', stress: 1, note: 'Diventi tu il bersaglio; puoi segnare quanti slot Armatura vuoi.' })],
+  'valor-i-am-your-shield': [use({ label: 'Fai da scudo', stress: 1, note: 'Diventi tu il bersaglio; puoi segnare quanti Caselle Armatura vuoi.' })],
   'valor-body-basher': [use({ label: '+Forza ai danni', bonusFn: c => ({ dmg: String(traitValue(c.data, 'strength')) }), note: 'Attacco riuscito in mischia.' })],
   'valor-bold-presence': [
     use({ label: '+Forza al Tiro Presenza', hope: 1, bonusFn: c => ({ roll: traitValue(c.data, 'strength') }) }, 'presence'),

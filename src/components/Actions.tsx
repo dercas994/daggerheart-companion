@@ -61,7 +61,7 @@ export function DamageSheet({ open, onClose, c, patch, onReduce }: {
   const raw = damageMarks(n, maj, sev)
   const base = un && physical ? Math.max(0, raw - 1) : raw
   const armorLeft = c.armor_max - c.armor_marked
-  // Valoroso (Guardiano), "Volontà di Ferro": contro i danni fisici si può marcare uno slot Armatura in più
+  // Valoroso (Guardiano), "Volontà di Ferro": contro i danni fisici si può marcare una Casella Armatura in più
   const ironWill = c.data.subclass_id === 'stalwart' || c.data.multiclass?.subclass_id === 'stalwart'
   const maxSlots = Math.min(armorLeft, ironWill ? 2 : 1)
   const used = Math.min(armorUse, maxSlots)
@@ -82,7 +82,7 @@ export function DamageSheet({ open, onClose, c, patch, onReduce }: {
             const why = cannotUse(r.action, c, r.card.id)
             const max = r.action.scale ? scaleMax(r.action, c, r.card.id) : 1
             const k = Math.min(max, Math.max(1, units[key] ?? 1))
-            const cost = [r.action.hope ? `${r.action.hope} Speranza` : '', r.action.stress ? `${r.action.stress} Stress` : '', r.action.scale ? `${k} segnalin${k === 1 ? 'o' : 'i'}` : ''].filter(Boolean).join(', ')
+            const cost = [r.action.hope ? `${r.action.hope} Speranza` : '', r.action.stress ? `${r.action.stress} Stress` : '', r.action.scale ? `${k} getton${k === 1 ? 'e' : 'i'}` : ''].filter(Boolean).join(', ')
             const dice = r.action.scale ? `${k}${r.action.dice!.dice.replace(/^1/, '')}` : r.action.dice!.dice
             return (
               <div key={key} className="reducer">
@@ -102,19 +102,19 @@ export function DamageSheet({ open, onClose, c, patch, onReduce }: {
         <label className="toggle"><input type="checkbox" checked={physical} onChange={e => setPhysical(e.target.checked)} /> Danno fisico: sei Inarrestabile, scende di una soglia</label>
       )}
       {maxSlots === 1 && (
-        <label className="toggle"><input type="checkbox" checked={used === 1} onChange={e => setArmorUse(e.target.checked ? 1 : 0)} /> Marca uno slot Armatura per ridurre di una soglia ({armorLeft} disponibili)</label>
+        <label className="toggle"><input type="checkbox" checked={used === 1} onChange={e => setArmorUse(e.target.checked ? 1 : 0)} /> Marca una Casella Armatura per ridurre di una soglia ({armorLeft} disponibili)</label>
       )}
       {maxSlots === 2 && (
         <div className="field">
-          <span className="hint">Slot Armatura da marcare ({armorLeft} disponibili)</span>
-          <div className="seg tight" role="radiogroup" aria-label="Slot Armatura da marcare">
+          <span className="hint">Caselle Armatura da marcare ({armorLeft} disponibili)</span>
+          <div className="seg tight" role="radiogroup" aria-label="Caselle Armatura da marcare">
             {[0, 1, 2].map(k => (
               <button key={k} role="radio" aria-checked={used === k} className={used === k ? 'sel' : ''} onClick={() => setArmorUse(k)}>
-                {k === 0 ? 'Nessuno' : k === 1 ? '1 slot, una soglia' : '2 slot, due soglie'}
+                {k === 0 ? 'Nessuno' : k === 1 ? '1 casella, una soglia' : '2 caselle, due soglie'}
               </button>
             ))}
           </div>
-          <p className="hint">Il secondo slot è Volontà di Ferro del Valoroso: vale solo contro i danni fisici.</p>
+          <p className="hint">La seconda casella è Volontà di Ferro del Valoroso: vale solo contro i danni fisici.</p>
         </div>
       )}
       <p className="damage-preview">
@@ -131,7 +131,7 @@ export function DamageSheet({ open, onClose, c, patch, onReduce }: {
   )
 }
 
-/** Stress subito: se gli slot sono pieni, ogni Stress in più diventa un Punto Ferita. */
+/** Stress subito: se le caselle sono pieni, ogni Stress in più diventa un Punto Ferita. */
 export function stressMarks(c: Character, n: number) {
   const free = Math.max(0, c.stress_max - c.stress_marked)
   const stress = Math.min(n, free)
@@ -185,7 +185,7 @@ export function RestSheet({ open, onClose, c, patch, onLongRest, onShortRest }: 
     let p: Partial<Character> = {}, text = ''
     if (id === 'wounds') { const v = long ? c.hp_marked : Math.min(roll, c.hp_marked); p = { hp_marked: c.hp_marked - v }; text = `Curi ${v} PF${long ? '' : ` (1d4+${tier} = ${roll})`}` }
     if (id === 'stress') { const v = long ? c.stress_marked : Math.min(roll, c.stress_marked); p = { stress_marked: c.stress_marked - v }; text = `Liberi ${v} Stress${long ? '' : ` (1d4+${tier} = ${roll})`}` }
-    if (id === 'armor') { const v = long ? c.armor_marked : Math.min(roll, c.armor_marked); p = { armor_marked: c.armor_marked - v }; text = `Ripari ${v} slot Armatura${long ? '' : ` (1d4+${tier} = ${roll})`}` }
+    if (id === 'armor') { const v = long ? c.armor_marked : Math.min(roll, c.armor_marked); p = { armor_marked: c.armor_marked - v }; text = `Ripari ${v} Caselle Armatura${long ? '' : ` (1d4+${tier} = ${roll})`}` }
     if (id === 'prepare') { p = { hope: Math.min(hopeMax(c.data), c.hope + 1) }; text = '+1 Speranza' }
     patch(p)
     toast({ text, tone: 'hope' })
@@ -197,7 +197,7 @@ export function RestSheet({ open, onClose, c, patch, onLongRest, onShortRest }: 
   const moves = [
     { id: 'wounds', label: 'Curare le ferite', desc: kind === 'short' ? 'Libera 1d4 + rango PF' : 'Libera tutti i PF' },
     { id: 'stress', label: 'Liberarsi dello stress', desc: kind === 'short' ? 'Libera 1d4 + rango Stress' : 'Libera tutto lo Stress' },
-    { id: 'armor', label: 'Riparare l’armatura', desc: kind === 'short' ? 'Libera 1d4 + rango slot Armatura' : 'Libera tutti gli slot Armatura' },
+    { id: 'armor', label: 'Riparare l’armatura', desc: kind === 'short' ? 'Libera 1d4 + rango Caselle Armatura' : 'Libera tutte le Caselle Armatura' },
     { id: 'prepare', label: 'Prepararsi', desc: 'Guadagni 1 Speranza' },
   ]
 

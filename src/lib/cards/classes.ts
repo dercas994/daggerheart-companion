@@ -1,7 +1,7 @@
 /**
  * Privilegi di classe e di sottoclasse giocabili.
  * Chiave: "cls:" + nome italiano del privilegio (come compare sulla scheda).
- * Le risorse di classe (Favori, Focus, Dadi Preghiera, Dadi Sterminatore…) sono segnalini del privilegio.
+ * Le risorse di classe (Favori, Focus, Dadi Preghiera, Dadi Sterminatore…) sono gettoni del privilegio.
  */
 import type { CardAction, CardDef } from '../cardEffects'
 import { tierOf } from '../rules'
@@ -31,12 +31,12 @@ export const CLASS_FEATURES: Record<string, CardAction[] | CardDef> = {
   'cls:Composti Tossici': {
     tokens: true,
     actions: [
-      use({ label: 'Prepara i veleni', stress: 1, dice: { dice: '1d4+1', label: 'Segnalini veleno' }, note: 'Metti sul contatore il risultato.' }, 'brew'),
+      use({ label: 'Prepara i veleni', stress: 1, dice: { dice: '1d4+1', label: 'Gettoni veleno' }, note: 'Metti sul contatore il risultato.' }, 'brew'),
       use({ label: 'Avvelena', tokens: 1, note: 'Petalo Spettrale: Vulnerabile. Spora del Sepolcro: segna uno Stress. Erba della Sanguisuga: +1d6 danni.' }, 'poison'),
       use({ label: 'Erba della Sanguisuga', tokens: 1, bonus: { dmg: '1d6' } }, 'leech'),
     ],
   },
-  'cls:Zanne Gemelle': [use({ label: 'Secondo veleno', note: 'Spendi un segnalino in più da Composti Tossici.' })],
+  'cls:Zanne Gemelle': [use({ label: 'Secondo veleno', note: 'Spendi un gettone in più da Composti Tossici.' })],
 
   // ── Bardo ──
   'cls:Chiamata a Raccolta': [
@@ -53,7 +53,7 @@ export const CLASS_FEATURES: Record<string, CardAction[] | CardDef> = {
   'cls:Cuore di Poeta': [use({ label: '+1d4 al tiro', hope: 1, dice: { dice: '1d4', label: 'Cuore di Poeta' }, note: 'Aggiungi il risultato al tiro appena fatto.' })],
 
   // ── Lottatore ──
-  'cls:Colpo Combinato': [use({ label: 'Combo', stress: 1, dice: { dice: '1d4', label: 'Dado Combo' }, note: 'Continua a tirare finché l’ultimo risultato non è più basso del precedente: la somma va aggiunta al danno. Se il tuo Dado Combo è cresciuto, tira con «Tira i dadi».' })],
+  'cls:Combinazione di Colpi': [use({ label: 'Combo', stress: 1, dice: { dice: '1d4', label: 'Dado Combo' }, note: 'Continua a tirare finché l’ultimo risultato non è più basso del precedente: la somma va aggiunta al danno. Se il tuo Dado Combo è cresciuto, tira con «Tira i dadi».' })],
   'cls:Sopraffare': [use({ label: 'Sopraffai', hope: 1, note: 'Scagli il bersaglio entro Ravvicinata o gli fai segnare uno Stress.' })],
   'cls:Circondato': [use({ label: 'Bersagli in più', scale: { by: 'hope', what: 'Speranze (una per creatura in più)' } })],
   'cls:Occhio per Occhio': [use({ label: 'Rendi il colpo', stress: 1, per: 'rest', note: 'L’avversario segna gli stessi PF che hai segnato.' })],
@@ -97,7 +97,7 @@ export const CLASS_FEATURES: Record<string, CardAction[] | CardDef> = {
   'grace-master-of-the-craft': { actions: [], passive: 'Aggiungi il bonus alle Esperienze in Modifica, poi mettila nel Rifugio.' },
   'midnight-pick-and-pull': [use({ label: 'Vantaggio', bonus: { adv: true }, note: 'Serrature, trappole non magiche, borseggio.' })],
   'bone-on-the-brink': { actions: [], passive: 'Con 2 PF liberi o meno non subisci danni Minori.' },
-  'cls:Volontà di Ferro': { actions: [], passive: 'Nella finestra «Subisci danno» puoi segnare 2 slot Armatura contro i danni fisici.' },
+  'cls:Volontà di Ferro': { actions: [], passive: 'Nella finestra «Subisci danno» puoi segnare 2 Caselle Armatura contro i danni fisici.' },
   'cls:Saldo': { actions: [], passive: '+1 alle soglie, già nella scheda.' },
   'cls:Implacabile': { actions: [], passive: '+2 alle soglie, già nella scheda.' },
   'cls:Imperturbabile': { actions: [], passive: '+3 alle soglie, già nella scheda.' },
@@ -198,7 +198,7 @@ export const CLASS_FEATURES: Record<string, CardAction[] | CardDef> = {
   'cls:Comunione': [use({ per: 'longRest', dice: { dice: '1d6', label: 'Comunione', count: 'spellcast' }, note: 'Scegli un risultato: 1–3 sensazione, 4–5 visione o suoni, 6 una scena vissuta.' })],
   'cls:Talismano Incantato': { tokens: true, actions: [use({ per: 'rest', scale: { by: 'hope', what: 'Speranze' }, addTokens: true }), use({ label: '−1 PF a chi lo tiene', tokens: 1 }, 'spend')] },
   'cls:Camminare Tra i Mondi': { tokens: true, actions: [cast({ difficulty: 13, per: 'rest', stress: 1, fill: 'spellcast' }), use({ label: 'Domanda a uno spirito', tokens: 1 }, 'ask')] },
-  'cls:Cerchio di Potere': { tokens: true, actions: [use({ per: 'rest', fill: 'spellcast', note: '+2 a soglie, attacchi ed Evasione nel cerchio.' }), use({ label: 'Togli un segnalino', tokens: 1 }, 'spend')] },
+  'cls:Cerchio di Potere': { tokens: true, actions: [use({ per: 'rest', fill: 'spellcast', note: '+2 a soglie, attacchi ed Evasione nel cerchio.' }), use({ label: 'Togli un gettone', tokens: 1 }, 'spend')] },
   'cls:Incanto Notturno': [cast({ difficulty: 13 }), use({ label: 'Mantieni l’Incanto', stress: 1 }, 'keep')],
   'cls:Fasi Lunari': [use({ label: 'Tira la fase', dice: { dice: '1d6', label: 'Fase lunare' }, note: '1 Luna Nuova, 2–3 Crescente (+2 danni), 4 Piena (+3 soglie), 5–6 Calante (+1 Evasione).' }, 'roll'), use({ label: 'Sposta la fase', hope: 1, per: 'rest' }, 'shift')],
 

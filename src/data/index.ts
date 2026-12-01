@@ -53,7 +53,7 @@ const data = raw as unknown as {
   weapons: Weapon[]; armor: Armor[]; cards: DomainCard[]
 }
 
-export const CLASSES = data.classes
+export const CLASSES = [...data.classes].sort((a, b) => a.name.localeCompare(b.name, 'it'))
 // retaggi homebrew: sostituiscono quelli SRD con lo stesso id, poi ordine alfabetico (Misto in fondo)
 const customIds = new Set(CUSTOM_ANCESTRIES.map(a => a.id))
 export const ANCESTRIES: Heritage[] = [
@@ -106,7 +106,7 @@ export const IT = {
     ranger: 'Ranger', rogue: 'Fuorilegge', seraph: 'Consacrato', sorcerer: 'Stregone', warlock: 'Warlock',
     warrior: 'Guerriero', witch: 'Strega', wizard: 'Mago',
   } as Record<string, string>,
-  cardType: { spell: 'Incantesimo', ability: 'Capacità', grimoire: 'Grimorio' } as Record<string, string>,
+  cardType: { spell: 'Incantesimo', ability: 'Abilità', grimoire: 'Grimorio' } as Record<string, string>,
   range: { Melee: 'Mischia', 'Very Close': 'Prossima', Close: 'Ravvicinata', Far: 'Lontana', 'Very Far': 'Remota' } as Record<string, string>,
   burden: { 'One-Handed': 'Una mano', 'Two-Handed': 'Due mani' } as Record<string, string>,
 }

@@ -118,10 +118,10 @@ export function RollSheet({ open, onClose, character, presetTrait, presetExtra =
 
       {mode === 'physical' && (
         <div className="physical">
-          <p className="field-title hope-t">Dado della Speranza</p>
-          <DieGrid sides={12} value={hDie} onPick={setHDie} tone="hope" label="Dado della Speranza" />
-          <p className="field-title fear-t">Dado della Paura</p>
-          <DieGrid sides={12} value={fDie} onPick={setFDie} tone="fear" label="Dado della Paura" />
+          <p className="field-title hope-t">Dado Speranza</p>
+          <DieGrid sides={12} value={hDie} onPick={setHDie} tone="hope" label="Dado Speranza" />
+          <p className="field-title fear-t">Dado Paura</p>
+          <DieGrid sides={12} value={fDie} onPick={setFDie} tone="fear" label="Dado Paura" />
           {adv !== 0 && (
             <>
               <p className="field-title">d6 di {adv > 0 ? 'vantaggio' : 'svantaggio'}</p>

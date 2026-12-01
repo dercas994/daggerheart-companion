@@ -253,8 +253,8 @@ export function derivedCounters(d: SheetData, prev?: Partial<Character>) {
 export interface Advancement { id: string; label: string; minTier: number; slots: number; cost: number }
 export const ADVANCEMENTS: Advancement[] = [
   { id: 'traits', label: '+1 a due tratti non marcati', minTier: 2, slots: 3, cost: 1 },
-  { id: 'hp', label: '+1 slot Punti Ferita', minTier: 2, slots: 2, cost: 1 },
-  { id: 'stress', label: '+1 slot Stress', minTier: 2, slots: 2, cost: 1 },
+  { id: 'hp', label: '+1 casella Punti Ferita', minTier: 2, slots: 2, cost: 1 },
+  { id: 'stress', label: '+1 casella Stress', minTier: 2, slots: 2, cost: 1 },
   { id: 'experience', label: '+1 a due Esperienze', minTier: 2, slots: 1, cost: 1 },
   { id: 'card', label: 'Una carta dominio aggiuntiva', minTier: 2, slots: 1, cost: 1 },
   { id: 'evasion', label: '+1 Evasione', minTier: 2, slots: 1, cost: 1 },

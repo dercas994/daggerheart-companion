@@ -23,26 +23,26 @@ export const CUSTOM_ANCESTRIES: Heritage[] = [
     ],
   },
   {
-    id: 'earthkin', name: 'Earthkin', custom: true, ...img('earthkin'),
+    id: 'earthkin', name: 'Stirpe della Terra', custom: true, ...img('earthkin'),
     description: 'Gli Earthkin discendono dagli elementali della terra. Sono umanoidi il cui corpo è una combinazione di carne e terra.',
     features: [
-      { name: 'Pelle di pietra', text: 'Ottieni un bonus di +1 al tuo valore di armatura e alle tue soglie di danno.', mods: { armor: 1, thresholds: 1 } },
+      { name: 'Pelle di Pietra', text: 'Ottieni un bonus di +1 al tuo valore di armatura e alle tue soglie di danno.', mods: { armor: 1, thresholds: 1 } },
       { name: 'Inamovibile', text: 'Finché i tuoi piedi toccano il suolo, non puoi essere sollevato o spostato contro la tua volontà.' },
     ],
   },
   {
-    id: 'emberkin', name: 'Emberkin', custom: true, ...img('emberkin'),
+    id: 'emberkin', name: 'Stirpe della Brace', custom: true, ...img('emberkin'),
     description: 'Gli Emberkin discendono dagli elementali del fuoco. Sono umanoidi il cui corpo è una combinazione di carne e fuoco.',
     features: [
-      { name: 'Resistente al fuoco', text: 'Sei immune ai danni causati dalle fiamme, sia magiche che ordinarie.' },
-      { name: 'Accensione', text: 'Segna un punto Stress per avvolgere la tua arma principale nelle fiamme fino alla fine della scena. Mentre è in fiamme, emette una luce intensa e conferisce un bonus di 1d6 ai tiri per il danno contro bersagli a distanza ravvicinata.' },
+      { name: 'Ignifugo', text: 'Sei immune ai danni causati dalle fiamme, sia magiche che ordinarie.' },
+      { name: 'Avvampare', text: 'Segna un punto Stress per avvolgere la tua arma principale nelle fiamme fino alla fine della scena. Mentre è in fiamme, emette una luce intensa e conferisce un bonus di 1d6 ai tiri per il danno contro bersagli a distanza ravvicinata.' },
     ],
   },
   {
-    id: 'gnome', name: 'Gnomi', custom: true, ...img('gnome'),
+    id: 'gnome', name: 'Gnomo', custom: true, ...img('gnome'),
     description: 'Gli gnomi sono piccoli umanoidi facilmente riconoscibili per la loro muscolatura possente, le braccia lunghe e i lineamenti marcati.',
     features: [
-      { name: 'Dita agili', text: 'Quando effettui un tiro di Astuzia, puoi spendere 2 punti Speranza per ripetere il lancio del dado della Speranza.' },
+      { name: 'Dita Agili', text: 'Quando effettui un tiro di Astuzia, puoi spendere 2 punti Speranza per ripetere il lancio del dado della Speranza.' },
       { name: 'Vista vera', text: 'Hai vantaggio nei tiri per vedere oltre le illusioni.' },
     ],
   },
@@ -95,19 +95,19 @@ export const CUSTOM_ANCESTRIES: Heritage[] = [
     ],
   },
   {
-    id: 'skykin', name: 'Skykin', custom: true, ...img('skykin'),
+    id: 'skykin', name: 'Stirpe del Cielo', custom: true, ...img('skykin'),
     description: 'Gli Skykin discendono dagli elementali dell’aria. Sono umanoidi il cui corpo è una combinazione di carne e aria.',
     features: [
-      { name: 'Forza della Tempesta', text: 'Segna un punto Stress per evocare una raffica di vento che trasporta te o un alleato fino a una distanza molto lontana. Inoltre, puoi sempre controllare la velocità con cui cadi.' },
-      { name: 'Occhio della Tempesta', text: 'Spendi 2 punti Speranza per concedere un bonus di +1 alla tua Evasione o a quella di un alleato fino a quando non subisci danni Gravi o non usi nuovamente Occhio della Tempesta.' },
+      { name: 'Forza della Burrasca', text: 'Segna un punto Stress per evocare una raffica di vento che trasporta te o un alleato fino a una distanza molto lontana. Inoltre, puoi sempre controllare la velocità con cui cadi.' },
+      { name: 'Occhio del Ciclone', text: 'Spendi 2 punti Speranza per concedere un bonus di +1 alla tua Evasione o a quella di un alleato fino a quando non subisci danni Gravi o non usi nuovamente Occhio della Tempesta.' },
     ],
   },
   {
-    id: 'tidekin', name: 'Tidekin', custom: true, ...img('tidekin'),
+    id: 'tidekin', name: 'Stirpe della Marea', custom: true, ...img('tidekin'),
     description: 'I Tidekin discendono dagli elementali dell’acqua. Sono umanoidi il cui corpo è una combinazione di carne e acqua.',
     features: [
       { name: 'Anfibio', text: 'Puoi respirare e muoverti con naturalezza sott’acqua.' },
-      { name: 'Sorgente di vita', text: 'Una volta per riposo, quando hai a disposizione una piccola quantità d’acqua, puoi segnare 2 punti Stress per curare un punto ferita a te stesso o a un alleato.' },
+      { name: 'Sorgente Vitale', text: 'Una volta per riposo, quando hai a disposizione una piccola quantità d’acqua, puoi segnare 2 punti Stress per curare un punto ferita a te stesso o a un alleato.' },
     ],
   },
   {

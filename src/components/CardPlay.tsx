@@ -19,7 +19,7 @@ export interface CardFlow {
   mode?: WeaponModeKey
 }
 
-/** Pulsanti delle azioni giocabili di una carta, con il contatore dei segnalini. */
+/** Pulsanti delle azioni giocabili di una carta, con il contatore dei gettoni. */
 export function CardActionButtons({ cardId, cardName, c, canEdit, onPlay, onTokens }: {
   cardId: string; cardName: string; c: Character; canEdit: boolean
   onPlay?: (card: { id: string; name: string }, a: CardAction) => void
@@ -33,8 +33,8 @@ export function CardActionButtons({ cardId, cardName, c, canEdit, onPlay, onToke
     <div className="card-play">
       {def.passive && <p className="card-passive">{def.passive}</p>}
       {def.tokens && canEdit && (
-        <span className={`card-tokens ${def.tokensLabel && (st.tokens ?? 0) > 0 ? 'live' : ''}`} aria-label={def.tokensLabel ?? 'Segnalini sulla carta'}>
-          <span>{def.tokensLabel ?? 'Segnalini'}{max ? ` (d${max})` : ''}</span>
+        <span className={`card-tokens ${def.tokensLabel && (st.tokens ?? 0) > 0 ? 'live' : ''}`} aria-label={def.tokensLabel ?? 'Gettoni sulla carta'}>
+          <span>{def.tokensLabel ?? 'Gettoni'}{max ? ` (d${max})` : ''}</span>
           <Stepper value={st.tokens ?? 0} min={0} max={max ?? 20} onChange={n => onTokens?.(cardId, n)} />
         </span>
       )}
@@ -53,7 +53,7 @@ export function CardActionButtons({ cardId, cardName, c, canEdit, onPlay, onToke
   )
 }
 
-/** Scelta di quante Speranze/Stress/segnalini spendere. */
+/** Scelta di quante Speranze/Stress/gettoni spendere. */
 export function ScaleSheet({ ask, c, onPick, onClose }: {
   ask: { card: { id: string; name: string }; action: CardAction } | null; c: Character
   onPick: (n: number) => void; onClose: () => void

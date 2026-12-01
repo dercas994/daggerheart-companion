@@ -58,7 +58,7 @@ export const RULES: RuleSection[] = [
     id: 'ferite', title: 'PF, soglie, Armatura e Stress',
     topics: [
       { h: 'Soglie di danno', body: '- Sotto la soglia **Maggiore**: segni 1 PF.\n- Da Maggiore a sotto **Grave**: 2 PF.\n- Da Grave in su: 3 PF.\n- Danno ridotto a 0 o meno: nessun PF.\nLe soglie sono quelle dell’armatura più il tuo livello. Regola facoltativa: con il doppio della soglia Grave segni 4 PF.' },
-      { h: 'Armatura', body: 'Quando subisci danni puoi segnare 1 slot Armatura per abbassare la gravità di una soglia: da 3 PF a 2, da 2 a 1, da 1 a nessuno. Con Punteggio Armatura 0 non puoi farlo. Si recupera riparandola durante i riposi.' },
+      { h: 'Armatura', body: 'Quando subisci danni puoi segnare 1 Casella Armatura per abbassare la gravità di una soglia: da 3 PF a 2, da 2 a 1, da 1 a nessuno. Con Punteggio Armatura 0 non puoi farlo. Si recupera riparandola durante i riposi.' },
       { h: 'Stress', body: 'Si segna per alcune capacità o come costo deciso dal master. Con l’ultimo Stress segnato diventi **Vulnerabile** finché non ne togli almeno 1. Se devi segnare Stress ma è tutto pieno, segni 1 PF. Non puoi usare capacità che costano Stress se è tutto segnato.' },
       { h: 'L’ultimo PF', body: 'Quando segni l’ultimo Punto Ferita cadi e scegli una mossa di morte.' },
     ],
@@ -66,9 +66,9 @@ export const RULES: RuleSection[] = [
   {
     id: 'distanze', title: 'Distanze e movimento',
     topics: [
-      { h: 'Le distanze', body: '- **Mischia**: abbastanza vicino da toccarsi.\n- **Molto Ravvicinata**: 1,5-3 m.\n- **Ravvicinata**: 3-9 m.\n- **Lontana**: 9-30 m.\n- **Molto Lontana**: 30-90 m.\n- Oltre: fuori portata.\nLa portata di un’arma o di una carta è il massimo: puoi sempre usarla più vicino.' },
+      { h: 'Le distanze', body: '- **Mischia**: abbastanza vicino da toccarsi.\n- **Prossima**: 1,5-3 m.\n- **Ravvicinata**: 3-9 m.\n- **Lontana**: 9-30 m.\n- **Molto Lontana**: 30-90 m.\n- Oltre: fuori portata.\nLa portata di un’arma o di una carta è il massimo: puoi sempre usarla più vicino.' },
       { h: 'Muoversi sotto pressione', body: 'Quando fai un tiro d’azione in pericolo puoi spostarti fino a Ravvicinata come parte dell’azione. Per andare più lontano, o senza tirare, serve un Tiro Agilità.' },
-      { h: 'Area e copertura', body: 'Gli effetti ad area colpiscono chi è entro Molto Ravvicinata da un punto. Se un ostacolo copre in parte il bersaglio, l’attacco a distanza ha svantaggio; se lo copre del tutto non c’è linea di vista.' },
+      { h: 'Area e copertura', body: 'Gli effetti ad area colpiscono chi è entro Prossima da un punto. Se un ostacolo copre in parte il bersaglio, l’attacco a distanza ha svantaggio; se lo copre del tutto non c’è linea di vista.' },
     ],
   },
   {
@@ -84,7 +84,7 @@ export const RULES: RuleSection[] = [
     id: 'riposi', title: 'Riposi',
     topics: [
       { h: 'Come funzionano', body: 'Durante un riposo ognuno sceglie **due mosse** (anche la stessa due volte) e può scambiare liberamente le carte tra dotazione e riserva. Dopo tre riposi brevi di fila il successivo dev’essere lungo.' },
-      { h: 'Riposo breve (circa un’ora)', body: '- **Curare le ferite**: togli 1d4 + rango PF a te o a un alleato.\n- **Liberarsi dello Stress**: togli 1d4 + rango Stress.\n- **Riparare l’armatura**: togli 1d4 + rango slot Armatura.\n- **Prepararsi**: guadagni 1 Speranza, 2 a testa se ti prepari con altri.\nSe viene interrotto non dà benefici. Il master guadagna 1d4 Paura.' },
+      { h: 'Riposo breve (circa un’ora)', body: '- **Curare le ferite**: togli 1d4 + rango PF a te o a un alleato.\n- **Liberarsi dello Stress**: togli 1d4 + rango Stress.\n- **Riparare l’armatura**: togli 1d4 + rango Caselle Armatura.\n- **Prepararsi**: guadagni 1 Speranza, 2 a testa se ti prepari con altri.\nSe viene interrotto non dà benefici. Il master guadagna 1d4 Paura.' },
       { h: 'Riposo lungo (qualche ora, si dorme)', body: '- Togli **tutti** i PF, **tutto** lo Stress o ripari **tutta** l’armatura.\n- **Prepararsi** come nel breve.\n- **Lavorare a un progetto**: fai avanzare il suo conto alla rovescia.\nSe viene interrotto vale come breve. Il master guadagna 1d4 + numero di PG in Paura e può far avanzare un conto alla rovescia a lungo termine.' },
       { h: 'Usi limitati', body: 'A fine riposo si ricaricano le capacità «una volta per riposo» e finiscono gli effetti «fino al prossimo riposo»; quelle «per riposo lungo» solo col riposo lungo.' },
     ],
@@ -92,7 +92,7 @@ export const RULES: RuleSection[] = [
   {
     id: 'morte', title: 'Morte',
     topics: [
-      { h: 'Le tre mosse di morte', body: '- **Gloria finale**: compi un’ultima azione che riesce con un critico (se il master è d’accordo), poi muori.\n- **Evitare la morte**: perdi i sensi finché un alleato non ti toglie almeno 1 PF o fino al riposo lungo, e la situazione peggiora. Tira il dado della Speranza: se fa il tuo livello o meno, ti resta una **cicatrice** (perdi per sempre uno slot Speranza).\n- **Rischiare tutto**: tira i Dadi della Dualità. Se vince la Speranza resti in piedi e togli tanti PF e Stress quanto il suo valore; se vince la Paura muori; se sono uguali togli tutti i PF e lo Stress.' },
+      { h: 'Le tre mosse di morte', body: '- **Gloria finale**: compi un’ultima azione che riesce con un critico (se il master è d’accordo), poi muori.\n- **Evitare la morte**: perdi i sensi finché un alleato non ti toglie almeno 1 PF o fino al riposo lungo, e la situazione peggiora. Tira il Dado Speranza: se fa il tuo livello o meno, ti resta una **cicatrice** (perdi per sempre una casella Speranza).\n- **Rischiare tutto**: tira i Dadi della Dualità. Se vince la Speranza resti in piedi e togli tanti PF e Stress quanto il suo valore; se vince la Paura muori; se sono uguali togli tutti i PF e lo Stress.' },
     ],
   },
   {

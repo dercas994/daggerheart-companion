@@ -9,7 +9,7 @@ export const CARDS_A: Record<string, CardAction[] | CardDef> = {
     note: 'Sottrai il risultato dal danno in arrivo. Con un 8 l’amuleto si esaurisce fino al prossimo riposo.' })],
   'arcana-unleash-chaos': [
     use({ label: 'Carica (inizio sessione)', fill: 'spellcast' }, 'fill'),
-    cast({ scale: { by: 'tokens', what: 'segnalini da scatenare' }, damage: mag('d10', { count: 'scale' }), note: N.gm }),
+    cast({ scale: { by: 'tokens', what: 'gettoni da scatenare' }, damage: mag('d10', { count: 'scale' }), note: N.gm }),
     use({ label: 'Ricarica', stress: 1, fill: 'spellcast' }, 'recharge'),
   ],
   'arcana-wall-walk': [use({ label: 'Lancia', hope: 1, note: 'La creatura che tocchi cammina su pareti e soffitti fino a fine scena.' })],
@@ -17,8 +17,8 @@ export const CARDS_A: Record<string, CardAction[] | CardDef> = {
   'arcana-floating-eye': [use({ label: 'Lancia', hope: 1, note: 'Vedi attraverso la sfera finché non subisce danni o esce da distanza Remota.' })],
   'arcana-counterspell': [cast({ reaction: true, toVault: true, note: 'Se riesci, l’effetto magico si interrompe e la carta va nel Rifugio.' })],
   'arcana-flight': [
-    cast({ difficulty: 15, fill: 'agility', note: 'Se riesci voli: spendi un segnalino a ogni tiro azione. Se fallisci, togli i segnalini.' }),
-    use({ label: 'Spendi un segnalino', tokens: 1 }, 'spend'),
+    cast({ difficulty: 15, fill: 'agility', note: 'Se riesci voli: spendi un gettone a ogni tiro azione. Se fallisci, togli i gettoni.' }),
+    use({ label: 'Spendi un gettone', tokens: 1 }, 'spend'),
   ],
   'arcana-blink-out': [cast({ difficulty: 12, scale: { by: 'hope', what: 'Speranze (1 per te, +1 per ogni creatura che porti)' }, note: 'Ti teletrasporti entro distanza Lontana con chi hai pagato.' })],
   'arcana-preservation-blast': [cast({ damage: mag('d8+3', { count: 'spellcast' }), note: `${N.gm} I bersagli colpiti vengono respinti fino a distanza Lontana.` })],
@@ -35,9 +35,9 @@ export const CARDS_A: Record<string, CardAction[] | CardDef> = {
   'arcana-confusing-aura': {
     tokens: true,
     actions: [
-      cast({ difficulty: 14, per: 'longRest', fill: 1, note: 'Se riesci hai 1 strato d’illusione (un segnalino). Puoi aggiungerne segnando Stress.' }),
+      cast({ difficulty: 14, per: 'longRest', fill: 1, note: 'Se riesci hai 1 strato d’illusione (un gettone). Puoi aggiungerne segnando Stress.' }),
       use({ label: 'Strati extra', scale: { by: 'stress', what: 'Stress (uno per strato)' }, addTokens: true }, 'layers'),
-      use({ label: 'Mi attaccano', dice: { dice: '1d6', label: 'Strati', count: 'tokens' }, note: 'Con almeno un 5 l’attacco fallisce e togli un segnalino. Con tutti 4 o meno subisci il danno e l’incantesimo termina.' }, 'defend'),
+      use({ label: 'Mi attaccano', dice: { dice: '1d6', label: 'Strati', count: 'tokens' }, note: 'Con almeno un 5 l’attacco fallisce e togli un gettone. Con tutti 4 o meno subisci il danno e l’incantesimo termina.' }, 'defend'),
       use({ label: 'Togli uno strato', tokens: 1 }, 'drop'),
     ],
   },
@@ -65,7 +65,7 @@ export const CARDS_A: Record<string, CardAction[] | CardDef> = {
   'blade-blade-touched': [use({ label: 'Promemoria', note: 'Con 4 carte Lama: +2 ai tiri attacco e +4 alla soglia Grave.' })],
   'blade-glancing-blow': [use({ label: 'Danno di striscio', stress: 1, damage: weapon({ halfProf: true }), note: 'Dopo un attacco fallito: infliggi comunque il danno con metà Competenza.' })],
   'blade-battle-cry': [use({ label: 'Grida', per: 'longRest', note: 'Gli alleati che ti sentono tolgono 1 Stress e guadagnano 1 Speranza, e attaccano con vantaggio finché qualcuno non fallisce con Paura. ' + N.ally })],
-  'blade-frenzy': [use({ label: 'Frenesia', per: 'longRest', bonus: { dmg: '10' }, note: 'Finché ci sono avversari in vista: niente slot Armatura, +10 ai danni, +8 alla soglia Grave. Il +10 è caricato sul prossimo danno: riattivalo per i successivi.' })],
+  'blade-frenzy': [use({ label: 'Frenesia', per: 'longRest', bonus: { dmg: '10' }, note: 'Finché ci sono avversari in vista: niente Caselle Armatura, +10 ai danni, +8 alla soglia Grave. Il +10 è caricato sul prossimo danno: riattivalo per i successivi.' })],
   'blade-gore-and-glory': [
     use({ label: '+1 Speranza', self: { hope: 1 } }, 'hope'),
     use({ label: '−1 Stress', self: { stress: -1 } }, 'stress'),
@@ -87,7 +87,7 @@ export const CARDS_A: Record<string, CardAction[] | CardDef> = {
       use({ label: 'Alleato −1 Stress', tokens: 1, note: 'Un alleato in mischia con l’avversario toglie uno Stress. ' + N.ally }, 'ally'),
     ],
   },
-  'bone-brace': [use({ label: 'Slot extra', stress: 1, self: { armor: 1 }, note: 'Segni uno slot Armatura in più per ridurre il danno.' })],
+  'bone-brace': [use({ label: 'Casella extra', stress: 1, self: { armor: 1 }, note: 'Segni una Casella Armatura in più per ridurre il danno.' })],
   'bone-tactician': [use({ label: 'Promemoria', note: 'Quando aiuti, l’alleato può spendere una Speranza per aggiungere una tua Esperienza. Nei Tiri di Squadra puoi usare un d20 come Dado Speranza.' })],
   'bone-boost': [strike({ stress: 1, bonus: undefined, extras: [{ label: '+1d10 (Lanciami!)', dice: '1d10', type: 'phy' }], note: 'Attacchi con vantaggio un bersaglio entro distanza Lontana e finisci in mischia con lui. Attiva il vantaggio nel tiro.' })],
   'bone-redirect': [
@@ -103,7 +103,7 @@ export const CARDS_A: Record<string, CardAction[] | CardDef> = {
   'bone-rapid-riposte': [use({ label: 'Contrattacca', stress: 1, damage: weapon(), note: 'Dopo un attacco in mischia fallito contro di te: infliggi all’attaccante il danno dell’arma.' })],
   'bone-recovery': [use({ label: 'Anche un alleato', hope: 1, note: 'Durante un riposo breve un alleato può scegliere una mossa da riposo lungo.' })],
   'bone-bone-touched': [use({ label: 'Fai fallire un attacco', hope: 3, per: 'rest', note: 'Con 4 carte Ossa. Ricorda anche +1 all’Agilità.' })],
-  'bone-cruel-precision': [use({ label: '+Finezza ai danni', bonusFn: c => ({ dmg: String(Math.max(traitValue(c.data, 'finesse'), traitValue(c.data, 'agility'))) }), note: 'Dopo un attacco riuscito con un’arma.' })],
+  'bone-cruel-precision': [use({ label: '+Astuzia ai danni', bonusFn: c => ({ dmg: String(Math.max(traitValue(c.data, 'finesse'), traitValue(c.data, 'agility'))) }), note: 'Dopo un attacco riuscito con un’arma.' })],
   'bone-breaking-blow': [use({ label: 'Prepara il colpo', stress: 1, bonus: { dmg: '2d12' }, note: 'Vale per il prossimo attacco riuscito contro lo stesso bersaglio.' })],
   'bone-wrangle': [{ id: 'roll', label: 'Raduna', roll: 'agility', hope: 1, note: 'Sposti i bersagli colpiti e gli alleati consenzienti entro distanza Ravvicinata.' }],
   'bone-splintering-strike': [strike({ hope: 1, per: 'longRest', extras: [{ label: 'Dado extra per bersaglio', dice: '1d10', type: 'phy' }], note: 'Distribuisci il danno tra i bersagli colpiti; prima di applicarlo a ciascuno tira un dado di danno in più (usa quello della tua arma).' })],

@@ -126,10 +126,10 @@ export interface SheetData {
   homebrew?: Homebrew[]
   /** URL pubblico del ritratto del PG (Supabase Storage) */
   portrait_url?: string
-  /** Slot Speranza (6 di base, alcuni retaggi ne danno di più) */
+  /** Caselle Speranza (6 di base, alcuni retaggi ne danno di più) */
   hope_max?: number
   multiclass?: { class_id: string; domain: string; subclass_id: string }
-  /** Stato delle carte dominio giocabili: segnalini e usi «una volta per riposo». */
+  /** Stato delle carte dominio giocabili: gettoni e usi «una volta per riposo». */
   card_state?: Record<string, { tokens?: number; used?: string[] }>
   /** Forma Bestiale attiva del Druido. */
   beastform?: BeastState

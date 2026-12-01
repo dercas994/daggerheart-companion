@@ -12,7 +12,7 @@ export const CARDS_B: Record<string, CardAction[] | CardDef> = {
   'dread-umbral-veil': {
     tokens: true,
     actions: [
-      use({ label: 'Velo d’ombra', stress: 1, per: 'rest', note: 'Metti tanti segnalini quanta Paura ha il GM (usa + sulla carta). Spariscono a fine scena.' }),
+      use({ label: 'Velo d’ombra', stress: 1, per: 'rest', note: 'Metti tanti gettoni quanta Paura ha il GM (usa + sulla carta). Spariscono a fine scena.' }),
       use({ label: '−1 all’attacco subito', tokens: 1 }, 'spend'),
     ],
   },
@@ -35,9 +35,9 @@ export const CARDS_B: Record<string, CardAction[] | CardDef> = {
   'dread-dark-army': {
     tokens: true,
     actions: [
-      cast({ difficulty: 14, per: 'longRest', fill: 8, note: 'Se fallisci, togli i segnalini.' }),
-      use({ label: 'Demoni all’attacco', scale: { by: 'tokens', what: 'segnalini' }, bonusFn: (_c, n) => ({ dmg: `${n}d8` }) }, 'attack'),
-      use({ label: 'Demoni di scudo', scale: { by: 'tokens', what: 'segnalini' }, dice: { dice: '1d8', label: 'Danno ridotto di', count: 'scale' } }, 'shield'),
+      cast({ difficulty: 14, per: 'longRest', fill: 8, note: 'Se fallisci, togli i gettoni.' }),
+      use({ label: 'Demoni all’attacco', scale: { by: 'tokens', what: 'gettoni' }, bonusFn: (_c, n) => ({ dmg: `${n}d8` }) }, 'attack'),
+      use({ label: 'Demoni di scudo', scale: { by: 'tokens', what: 'gettoni' }, dice: { dice: '1d8', label: 'Danno ridotto di', count: 'scale' } }, 'shield'),
     ],
   },
   'dread-eldritch-flesh': [use({ label: 'Libera 1 Armatura', hope: 2, self: { armor: -1 }, note: 'Dopo un tiro con Paura. Ricorda: +1 alle soglie per ogni Stress segnato.' })],
@@ -68,8 +68,8 @@ export const CARDS_B: Record<string, CardAction[] | CardDef> = {
   'grace-invisibility': {
     tokens: true,
     actions: [
-      cast({ difficulty: 10, stress: 1, fill: 'spellcast', note: 'Tu o un alleato in mischia diventate Invisibili; ogni sua azione spende un segnalino.' }),
-      use({ label: 'Spendi un segnalino', tokens: 1 }, 'spend'),
+      cast({ difficulty: 10, stress: 1, fill: 'spellcast', note: 'Tu o un alleato in mischia diventate Invisibili; ogni sua azione spende un gettone.' }),
+      use({ label: 'Spendi un gettone', tokens: 1 }, 'spend'),
     ],
   },
   'grace-soothing-speech': [use({ label: 'Conforta', self: { hp: -2 }, note: 'Durante Curare le Ferite su un alleato: lui toglie un PF in più, tu ne togli 2.' })],
@@ -83,12 +83,12 @@ export const CARDS_B: Record<string, CardAction[] | CardDef> = {
     tokens: true,
     actions: [
       use({ label: 'Accumula', stress: 1, scale: { by: 'free', what: 'PF appena segnati' }, addTokens: true }, 'store'),
-      use({ label: 'Scarica nel danno', scale: { by: 'tokens', what: 'tutti i segnalini' }, bonusFn: (_c, n) => ({ dmg: String(5 * n) }) }, 'use'),
+      use({ label: 'Scarica nel danno', scale: { by: 'tokens', what: 'tutti i gettoni' }, bonusFn: (_c, n) => ({ dmg: String(5 * n) }) }, 'use'),
     ],
   },
   'grace-share-the-burden': [use({ label: 'Prendi lo Stress', per: 'rest', scale: { by: 'free', what: 'Stress da trasferire su di te' }, note: 'Segna su di te lo Stress trasferito e guadagna una Speranza per ognuno; l’alleato lo toglie. ' + N.ally })],
   'grace-endless-charisma': [use({ label: 'Ritira un dado', hope: 1 })],
-  'grace-grace-touched': [use({ label: 'Promemoria', note: 'Con 4 carte Grazia: puoi segnare uno slot Armatura al posto di uno Stress, e far segnare Stress al posto di PF.' })],
+  'grace-grace-touched': [use({ label: 'Promemoria', note: 'Con 4 carte Grazia: puoi segnare una Casella Armatura al posto di uno Stress, e far segnare Stress al posto di PF.' })],
   'grace-astral-projection': [use({ label: 'Proietta', stress: 1, per: 'longRest' })],
   'grace-mass-enrapture': [cast({ note: 'Chi colpisci è Rapito.' }), use({ label: 'Tutti i Rapiti segnano Stress', stress: 1, note: 'L’incantesimo termina.' }, 'stress')],
   'grace-copycat': [use({ label: 'Imita', per: 'longRest', scale: { by: 'hope', what: 'Speranze (metà del livello della carta)' } })],
@@ -105,8 +105,8 @@ export const CARDS_B: Record<string, CardAction[] | CardDef> = {
   'midnight-uncanny-disguise': {
     tokens: true,
     actions: [
-      use({ label: 'Travestiti', stress: 1, fill: 'spellcast', note: 'Ogni azione da travestito spende un segnalino.' }),
-      use({ label: 'Spendi un segnalino', tokens: 1 }, 'spend'),
+      use({ label: 'Travestiti', stress: 1, fill: 'spellcast', note: 'Ogni azione da travestito spende un gettone.' }),
+      use({ label: 'Spendi un gettone', tokens: 1 }, 'spend'),
     ],
   },
   'midnight-midnight-spirit': [
@@ -132,15 +132,15 @@ export const CARDS_B: Record<string, CardAction[] | CardDef> = {
     tokens: true,
     actions: [
       use({ label: 'Carica', scale: { by: 'free', what: 'PF segnati da danni magici', max: 'spellcast' }, addTokens: true }, 'charge'),
-      use({ label: 'Scarica nel danno', scale: { by: 'tokens', what: 'segnalini' }, bonusFn: (_c, n) => ({ dmg: `${n}d6` }) }, 'use'),
+      use({ label: 'Scarica nel danno', scale: { by: 'tokens', what: 'gettoni' }, bonusFn: (_c, n) => ({ dmg: `${n}d6` }) }, 'use'),
     ],
   },
   'midnight-night-terror': [use({ label: 'Terrore', per: 'longRest', scale: { by: 'free', what: 'Paure rubate al GM' }, damage: mag('d6', { count: 'scale', to: 'a ogni bersaglio Atterrito' }), note: 'Chi fallisce il Tiro Reazione (16) è Atterrito e Vulnerabile. Il GM perde le Paure rubate.' })],
   'midnight-twilight-toll': {
     tokens: true,
     actions: [
-      use({ label: '+1 segnalino', scale: { by: 'free', what: 'segnalini' }, addTokens: true }, 'add'),
-      use({ label: 'Scarica nel danno', scale: { by: 'tokens', what: 'segnalini' }, bonusFn: (_c, n) => ({ dmg: `${n}d12` }) }, 'use'),
+      use({ label: '+1 gettone', scale: { by: 'free', what: 'gettoni' }, addTokens: true }, 'add'),
+      use({ label: 'Scarica nel danno', scale: { by: 'tokens', what: 'gettoni' }, bonusFn: (_c, n) => ({ dmg: `${n}d12` }) }, 'use'),
     ],
   },
   'midnight-eclipse': [cast({ difficulty: 16, per: 'longRest', note: 'Attacchi contro di voi nell’ombra con svantaggio; un vostro successo con Speranza fa segnare uno Stress.' })],
@@ -175,7 +175,7 @@ export const CARDS_B: Record<string, CardAction[] | CardDef> = {
     tokens: true,
     actions: [
       use({ label: 'Spine', hope: 1, per: 'rest', fill: 'spellcast' }),
-      use({ label: 'Riduci il danno', scale: { by: 'tokens', what: 'segnalini' }, dice: { dice: '1d6', label: 'Danno ridotto di', count: 'scale' }, note: 'Se sei in mischia con l’attaccante, gli infliggi lo stesso valore.' }, 'reduce'),
+      use({ label: 'Riduci il danno', scale: { by: 'tokens', what: 'gettoni' }, dice: { dice: '1d6', label: 'Danno ridotto di', count: 'scale' }, note: 'Se sei in mischia con l’attaccante, gli infliggi lo stesso valore.' }, 'reduce'),
     ],
   },
   'sage-wild-fortress': [cast({ difficulty: 13, hope: 2, note: 'Una cupola con soglie 15/30 che regge 3 PF.' })],
@@ -189,7 +189,7 @@ export const CARDS_B: Record<string, CardAction[] | CardDef> = {
     tokens: true,
     actions: [
       use({ label: 'Dopo il riposo lungo', scale: { by: 'free', what: 'carte Saggezza in dotazione e Rifugio' }, addTokens: true }, 'fill'),
-      use({ label: 'Bonus al Tiro Incantesimo', scale: { by: 'tokens', what: 'segnalini' }, bonusFn: (_c, n) => ({ roll: n }) }, 'use'),
+      use({ label: 'Bonus al Tiro Incantesimo', scale: { by: 'tokens', what: 'gettoni' }, bonusFn: (_c, n) => ({ roll: n }) }, 'use'),
     ],
   },
   'sage-plant-dominion': [cast({ difficulty: 18, per: 'longRest' })],

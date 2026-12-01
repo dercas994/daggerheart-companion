@@ -81,7 +81,7 @@ export function SheetTab({ c, canEdit, canCreate = false, patch, onRoll, onDamag
         <div className="gear">
           {weapons.map((w, i) => w && (
             <div key={w.id} className={`gear-item ${w.id.startsWith('hb:') ? 'is-hb' : ''}`}>
-              <span className="gear-slot">{beastW ? 'Forma Bestiale' : (i === 0 && getWeapon(d.primary_weapon_id, d) ? 'Arma primaria' : 'Arma secondaria')}</span>
+              <span className="gear-caselle">{beastW ? 'Forma Bestiale' : (i === 0 && getWeapon(d.primary_weapon_id, d) ? 'Arma primaria' : 'Arma secondaria')}</span>
               <div className="gear-top">
                 <b>{w.name}</b>
                 {canEdit && !w.alts?.length && (
@@ -131,7 +131,7 @@ export function SheetTab({ c, canEdit, canCreate = false, patch, onRoll, onDamag
           )}
           {armor ? (
             <div className={`gear-item ${armor.id.startsWith('hb:') ? 'is-hb' : ''}`}>
-              <span className="gear-slot">Armatura</span>
+              <span className="gear-caselle">Armatura</span>
               <div className="gear-top"><b>{armor.name}</b></div>
               <span className="gear-chips">
                 <span className="gchip">Soglie {maj}/{sev}</span>
@@ -185,7 +185,7 @@ export function SheetTab({ c, canEdit, canCreate = false, patch, onRoll, onDamag
               </>
             ) : null
           })()}
-          <p className="field-title">Retaggio e comunità</p>
+          <p className="field-title">Origine e comunità</p>
           <FeatureList extra={sb} items={[...ancFeatures, ...(getCommunity(d.community_id)?.features ?? [])].map(f => ({ name: fname(f), text: ftext(f) }))} />
         </section>
       )}
@@ -250,7 +250,7 @@ export function SheetTab({ c, canEdit, canCreate = false, patch, onRoll, onDamag
 function EmptySlot({ label, note }: { label: string; note?: string }) {
   return (
     <div className="gear-item empty">
-      <span className="gear-slot">{label}</span>
+      <span className="gear-caselle">{label}</span>
       <span className="hint">{note ?? 'Nessuna'}</span>
     </div>
   )
@@ -274,7 +274,7 @@ function LazyText({ value, onSave, disabled, rows, placeholder }: { value: strin
  * lo applico; negli altri casi tolgo la Speranza e ricordo cosa fare.
  */
 const HOPE_EFFECT: Record<string, { apply?: (c: Character) => Partial<Character>; can?: (c: Character) => string | null; done: string }> = {
-  guardian: { apply: c => ({ armor_marked: Math.max(0, c.armor_marked - 2) }), can: c => c.armor_marked === 0 ? 'Non hai slot Armatura segnati' : null, done: 'Liberati 2 slot Armatura' },
+  guardian: { apply: c => ({ armor_marked: Math.max(0, c.armor_marked - 2) }), can: c => c.armor_marked === 0 ? 'Non hai Caselle Armatura segnate' : null, done: 'Liberati 2 Caselle Armatura' },
   assassin: { apply: c => ({ stress_marked: Math.max(0, c.stress_marked - 2) }), can: c => c.stress_marked === 0 ? 'Non hai Stress segnato' : null, done: 'Rimossi 2 Stress' },
   rogue: { done: '+2 Evasione fino al prossimo attacco che ti colpisce (o al riposo): ricordalo al master' },
   warrior: { done: '+1 ai tiri attacco fino al prossimo riposo: aggiungilo in «Altri modificatori»' },

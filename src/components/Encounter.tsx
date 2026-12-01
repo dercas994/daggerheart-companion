@@ -339,7 +339,7 @@ function UnitCard({ u, a, onChange, onRemove, onDefeatMinions, onRoll, onFear }:
       {last && <p className="unit-last">{last}</p>}
 
       <div className="unit-foot">
-        <button className="link-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? 'Nascondi capacità' : `Capacità (${a.features.length})`}</button>
+        <button className="link-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>{open ? 'Nascondi caratteristiche' : `Caratteristiche (${a.features.length})`}</button>
         <button className="link-btn" onClick={() => onChange({ defeated: !u.defeated, hp: u.defeated ? Math.min(u.hp, a.hp - 1) : u.hp })}>{u.defeated ? 'Rialza' : 'Sconfitto'}</button>
         <button className="link-btn danger-text" onClick={onRemove}>Togli</button>
       </div>
@@ -469,7 +469,7 @@ function AdversaryEditor({ a, onClose, onSaved, onDeleted }: { a: Adversary; onC
       <label className="field"><span>Esperienza</span><input value={v.experience} placeholder="Imboscata +2" onChange={e => set({ experience: e.target.value })} /></label>
       <label className="field"><span>Descrizione</span><textarea rows={2} value={v.desc} onChange={e => set({ desc: e.target.value })} /></label>
       <label className="field"><span>Motivazioni e tattiche</span><input value={v.motives} onChange={e => set({ motives: e.target.value })} /></label>
-      <p className="field-title">Capacità</p>
+      <p className="field-title">Caratteristiche</p>
       {v.features.map((f, i) => (
         <div key={i} className="feat-edit">
           <div className="row-gap">
@@ -492,7 +492,7 @@ function AdversaryEditor({ a, onClose, onSaved, onDeleted }: { a: Adversary; onC
           </div>
         </div>
       ))}
-      <button className="btn btn-ghost small" onClick={() => set({ features: [...v.features, { name: '', kind: 'action', text: '' }] })}>+ Capacità</button>
+      <button className="btn btn-ghost small" onClick={() => set({ features: [...v.features, { name: '', kind: 'action', text: '' }] })}>+ Caratteristica</button>
       <ErrorLine error={job.error} />
       <div className="row-gap end">
         {a.id && <button className="btn btn-ghost danger-text" disabled={job.busy} onClick={async () => {

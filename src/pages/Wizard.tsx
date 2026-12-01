@@ -16,14 +16,14 @@ import { LevelUpForm, type LevelUpResult } from '../components/LevelUp'
 import { firstSentence, SUGGESTED_TRAITS } from '../data/suggested'
 import { Stepper } from '../components/ui'
 
-const CORE = ['Classe', 'Sottoclasse', 'Retaggio', 'Comunità', 'Tratti', 'Equipaggiamento', 'Esperienze', 'Carte dominio'] as const
+const CORE = ['Classe', 'Sottoclasse', 'Origine', 'Comunità', 'Tratti', 'Equipaggiamento', 'Esperienze', 'Carte dominio'] as const
 
 /** Cosa si fa in ogni passaggio, in breve, come nel manuale. */
 const HELP: Record<string, string> = {
   Classe: 'La classe è il ruolo del personaggio: decide i due domini delle carte, Evasione e Punti Ferita di partenza. Scegli prima il livello di partenza: se il master vi fa iniziare più in alto, la procedura aggiunge un passaggio per ogni livello.',
   Sottoclasse: 'La sottoclasse è il tuo modo di interpretare la classe. Per gli incantatori decide anche il tratto da incantatore.',
-  Retaggio: 'Il retaggio è il tuo popolo: dà due capacità. Con il retaggio misto prendi la prima da un popolo e la seconda da un altro.',
-  Comunità: 'La comunità è il luogo e la cultura in cui sei cresciuto: dà una capacità.',
+  Origine: 'L’origine è il tuo popolo: dà due privilegi. Con l’origine mista prendi il primo da un popolo e il secondo da un altro.',
+  Comunità: 'La comunità è il luogo e la cultura in cui sei cresciuto: dà un privilegio.',
   Tratti: 'Assegna i sei modificatori ai tratti. Metti i più alti in quello che il personaggio fa meglio, e il tratto da incantatore se ne hai uno.',
   Equipaggiamento: 'Scegli un’arma primaria, se vuoi una secondaria, e un’armatura. Ai livelli più alti puoi prendere equipaggiamento del tuo rango.',
   Esperienze: 'Due Esperienze a +2 che raccontano chi sei. Spendi una Speranza per aggiungerne il bonus a un tiro in cui contano.',
@@ -264,7 +264,7 @@ function HeritagePicker({ items, value, onPick, label }: { items: typeof ANCESTR
           <button key={a.id} type="button" className={`list-item heritage ${value === a.id ? 'sel' : ''} ${a.image ? 'has-img' : ''}`} onClick={() => onPick(a.id)}>
             {a.image && <img src={a.image} alt="" loading="lazy" />}
             <span className="pick-title">{a.name}{a.custom && <span className="hb-tag">del tavolo</span>}</span>
-            <span className="list-feats">{a.features.map(f => f.name).join(', ') || 'Due retaggi combinati'}</span>
+            <span className="list-feats">{a.features.map(f => f.name).join(', ') || 'Due origini combinate'}</span>
           </button>
         ))}
       </div>
@@ -277,26 +277,26 @@ function StepAncestry({ d, set }: StepProps) {
   const pure = ANCESTRIES.filter(x => x.id !== 'mixed')
   return (
     <>
-      <h2>Retaggio</h2>
-      <HeritagePicker items={ANCESTRIES} value={d.ancestry_id} label="un retaggio" onPick={id => set({ ancestry_id: id, mixed: id === 'mixed' ? ['', ''] : undefined })} />
+      <h2>Origine</h2>
+      <HeritagePicker items={ANCESTRIES} value={d.ancestry_id} label="un’origine" onPick={id => set({ ancestry_id: id, mixed: id === 'mixed' ? ['', ''] : undefined })} />
       <ScrollToDetail dep={d.ancestry_id} />
       {a && a.id !== 'mixed' && (
         <div className={`panel detail ${a.card ? 'with-card' : ''}`}>
-          {a.card && <img className="heritage-card" src={a.card} alt={`Carta del retaggio ${a.name}`} />}
+          {a.card && <img className="heritage-card" src={a.card} alt={`Carta dell’origine ${a.name}`} />}
           <div><h3>{a.name}</h3><p className="lore">{a.description}</p><FeatureList items={a.features} /></div>
         </div>
       )}
       {a?.id === 'mixed' && (
         <div className="panel detail">
-          <h3>Retaggio misto</h3>
-          <p className="hint">Prendi la prima capacità da un retaggio e la seconda da un altro.</p>
+          <h3>Origine mista</h3>
+          <p className="hint">Prendi il primo privilegio da un’origine e il secondo da un’altra.</p>
           <div className="two-col">
-            <label className="field"><span>Prima capacità da</span>
+            <label className="field"><span>Primo privilegio da</span>
               <select value={d.mixed?.[0] ?? ''} onChange={e => set({ mixed: [e.target.value, d.mixed?.[1] ?? ''] })}>
                 <option value="">Scegli</option>{pure.map(x => <option key={x.id} value={x.id}>{x.name}: {x.features[0]?.name}</option>)}
               </select>
             </label>
-            <label className="field"><span>Seconda capacità da</span>
+            <label className="field"><span>Secondo privilegio da</span>
               <select value={d.mixed?.[1] ?? ''} onChange={e => set({ mixed: [d.mixed?.[0] ?? '', e.target.value] })}>
                 <option value="">Scegli</option>{pure.map(x => <option key={x.id} value={x.id}>{x.name}: {x.features[1]?.name}</option>)}
               </select>

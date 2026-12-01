@@ -75,7 +75,7 @@ export function useHbOps(c: Character, patch: (p: Partial<Character>) => void) {
       save(list.some(x => x.id === h.id) ? list.map(x => (x.id === h.id ? h : x)) : [...list, h])
     },
     remove(h: Homebrew) {
-      // se era equipaggiato, lo tolgo dagli slot
+      // se era equipaggiato, lo tolgo dalle caselle
       const extra: Partial<SheetData> = {}
       if (d.primary_weapon_id === id(h)) extra.primary_weapon_id = ''
       if (d.secondary_weapon_id === id(h)) extra.secondary_weapon_id = ''
