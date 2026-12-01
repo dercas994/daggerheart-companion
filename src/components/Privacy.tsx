@@ -46,6 +46,7 @@ export function PrivacyText() {
 
       <h3>Cookie e memoria del dispositivo</h3>
       <p>L’app non usa cookie di profilazione né strumenti di statistica. Salva nel tuo browser solo ciò che serve a funzionare (la sessione di accesso e alcune preferenze), quindi non serve un consenso apposito.</p>
+      <p>La pagina demo (senza registrazione) non manda nulla al server: personaggi e partite di prova restano solo nel browser di chi la usa e vengono cancellati quando la demo viene chiusa o azzerata, oppure con “Ricomincia”.</p>
 
       <h3>Per quanto tempo</h3>
       <p>I dati restano finché hai l’account. Le bozze dei personaggi si cancellano da sole dopo 7 giorni senza modifiche. Quando elimini l’account, cancelliamo subito profilo, personaggi, tiri, appunti e ritratti; i registri tecnici dei fornitori si cancellano entro i loro tempi standard (in genere pochi giorni o settimane).</p>

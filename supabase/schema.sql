@@ -1771,3 +1771,34 @@ begin
   delete from auth.users where id = me;
 end $$;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- Pagina demo ad accesso libero: i dati restano nel browser dei visitatori.
+-- Qui solo l'interruttore (aperta/chiusa) e un contatore: quando cambia, ogni browser
+-- cancella i dati demo che aveva salvato.
+create table if not exists public.app_settings (key text primary key, value jsonb not null default '{}'::jsonb);
+alter table public.app_settings enable row level security;
+revoke all on public.app_settings from anon, authenticated;
+insert into public.app_settings(key, value) values ('demo', '{"open": false, "epoch": 1}') on conflict (key) do nothing;
+
+create or replace function public.demo_status() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select value from app_settings where key = 'demo'), '{"open": false, "epoch": 1}'::jsonb)
+$$;
+revoke all on function public.demo_status() from public;
+grant execute on function public.demo_status() to anon, authenticated;
+
+create or replace function public.set_demo(p_open boolean, p_reset boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb; v_epoch int;
+begin
+  if not public.is_app_admin() then raise exception 'Solo l''amministratore può gestire la demo.'; end if;
+  select value into v from app_settings where key = 'demo';
+  v_epoch := coalesce((v->>'epoch')::int, 1);
+  -- chiudere o azzerare cancella i dati dei visitatori: nuovo contatore
+  if p_reset or not p_open then v_epoch := v_epoch + 1; end if;
+  v := jsonb_build_object('open', p_open, 'epoch', v_epoch);
+  insert into app_settings(key, value) values ('demo', v) on conflict (key) do update set value = excluded.value;
+  return v;
+end $$;
+revoke all on function public.set_demo(boolean, boolean) from public, anon;
+grant execute on function public.set_demo(boolean, boolean) to authenticated;

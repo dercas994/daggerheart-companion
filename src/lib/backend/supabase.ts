@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, DemoStatus, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -101,6 +101,16 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     async deleteAppInvite(code) {
       const { error } = await sb.rpc('delete_app_invite', { p_code: code })
       fail(error)
+    },
+    async demoStatus() {
+      const { data, error } = await sb.rpc('demo_status')
+      fail(error)
+      return data as DemoStatus
+    },
+    async setDemo(open, reset = false) {
+      const { data, error } = await sb.rpc('set_demo', { p_open: open, p_reset: reset })
+      fail(error)
+      return data as DemoStatus
     },
     async changePassword(password) {
       // prima tolgo il segno di password temporanea: l'aggiornamento dell'utente rilegge il profilo

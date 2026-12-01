@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useApp } from '../App'
-import type { AppInvite } from '../lib/types'
+import type { AppInvite, DemoStatus } from '../lib/types'
+import { IS_DEMO, demoUrl } from '../lib/demoFlag'
 import { MyData } from './Privacy'
 import { ErrorLine, Sheet, Spinner, useAsync, useToast } from './ui'
 import { Emblem } from './Emblem'
@@ -57,12 +58,15 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
   useEffect(() => { if (open) setChanged(false) }, [open])
   return (
     <Sheet open={open} onClose={onClose} title="Il tuo account">
-      <p className="hint">{user.email}</p>
+      {IS_DEMO ? <p className="hint">Sei nella demo: niente account, quello che fai resta solo in questo browser. Con “Ricomincia” in basso a sinistra torni all’inizio.</p> : <p className="hint">{user.email}</p>}
       <NicknameForm />
+      {!IS_DEMO && <>
       {user.admin && <AppInvites />}
+      {user.admin && <DemoAdmin />}
       <MyData />
       <h3>Cambia password</h3>
       {changed ? <p className="notice">Password cambiata.</p> : <NewPasswordForm cta="Cambia password" onDone={() => { setChanged(true); toast({ text: 'Password cambiata' }) }} />}
+      </>}
     </Sheet>
   )
 }
@@ -140,6 +144,43 @@ function AppInvites() {
           {used.map(i => <li key={i.code}><span><code>{i.code}</code><small>{i.used_email}{i.note ? `, ${i.note}` : ''}, {new Date(i.used_at!).toLocaleDateString('it-IT')}</small></span></li>)}
         </ul>
       )}
+    </section>
+  )
+}
+
+/** Pagina demo ad accesso libero: la apri, la chiudi, ne cancelli i dati. Solo per l'amministratore. */
+function DemoAdmin() {
+  const { be } = useApp()
+  const toast = useToast()
+  const [st, setSt] = useState<DemoStatus | null>(null)
+  const [confirm, setConfirm] = useState(false)
+  const run = useAsync()
+  useEffect(() => { be.demoStatus().then(setSt).catch(() => setSt(null)) }, [be])
+  async function copy() {
+    try { await navigator.clipboard.writeText(demoUrl()); toast({ text: 'Link copiato' }) } catch { toast({ text: demoUrl() }) }
+  }
+  return (
+    <section className="demo-admin">
+      <h3>Pagina demo</h3>
+      <p className="hint">Una copia dell’app da provare senza registrazione. I dati di chi la usa restano nel suo browser: chiudendola o azzerandola vengono cancellati.</p>
+      {!st && !run.error && <Spinner />}
+      {st && <>
+        <p className={st.open ? 'notice' : 'hint'}>{st.open ? 'La demo è aperta.' : 'La demo è chiusa.'}</p>
+        <div className="btn-row">
+          {st.open
+            ? <button className="btn btn-ghost small danger-text" disabled={run.busy} onClick={async () => { const r = await run.run(() => be.setDemo(false)); if (r) { setSt(r); toast({ text: 'Demo chiusa, dati cancellati' }) } }}>Chiudi la demo</button>
+            : <button className="btn btn-primary small" disabled={run.busy} onClick={async () => { const r = await run.run(() => be.setDemo(true)); if (r) { setSt(r); toast({ text: 'Demo aperta' }) } }}>Apri la demo</button>}
+          {st.open && <button className="btn btn-ghost small" onClick={copy}>Copia il link</button>}
+          {st.open && <a className="btn btn-ghost small" href={demoUrl()} target="_blank" rel="noopener">Apri</a>}
+          {st.open && !confirm && <button className="btn btn-ghost small" onClick={() => setConfirm(true)}>Azzera i dati dei visitatori</button>}
+        </div>
+        {confirm && <div className="btn-row">
+          <span className="hint">Tutti ripartono dalla demo iniziale. Confermi?</span>
+          <button className="btn btn-danger small" disabled={run.busy} onClick={async () => { const r = await run.run(() => be.setDemo(true, true)); if (r) { setSt(r); setConfirm(false); toast({ text: 'Dati dei visitatori azzerati' }) } }}>Azzera</button>
+          <button className="btn btn-ghost small" onClick={() => setConfirm(false)}>Annulla</button>
+        </div>}
+      </>}
+      <ErrorLine error={run.error} />
     </section>
   )
 }

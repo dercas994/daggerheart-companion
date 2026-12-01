@@ -371,6 +371,8 @@ export interface RealtimeHandlers {
 export type GmNoteKind = 'sessione' | 'png' | 'luogo' | 'trama' | 'nota'
 export interface GmNote { id: string; campaign_id: string; kind: GmNoteKind; title: string; body: string; pinned: boolean; created_at: string; updated_at: string }
 
+export interface DemoStatus { open: boolean; epoch: number }
+
 export interface Backend {
   mode: 'supabase' | 'demo'
   getUser(): Promise<User | null>
@@ -380,6 +382,9 @@ export interface Backend {
   listAppInvites(): Promise<AppInvite[]>
   createAppInvite(note: string): Promise<AppInvite>
   deleteAppInvite(code: string): Promise<void>
+  /** Pagina demo ad accesso libero: stato e (solo admin) apertura/chiusura/azzeramento. */
+  demoStatus(): Promise<DemoStatus>
+  setDemo(open: boolean, reset?: boolean): Promise<DemoStatus>
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
   /** Cambia la password dell'utente collegato. */

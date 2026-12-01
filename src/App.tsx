@@ -28,7 +28,7 @@ export default function App() {
   return <ToastHost><UpdateBanner /><SiteFreshness /><Authed be={backend} /></ToastHost>
 }
 
-function Authed({ be }: { be: Backend }) {
+export function Authed({ be }: { be: Backend }) {
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const route = useRoute()
 
