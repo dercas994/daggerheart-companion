@@ -245,3 +245,16 @@ body.theme-tt .chip.sel { border-color: var(--hope); background: rgba(185, 140, 
   .tt-planchette, .tt-pupil, .tt-lid, .tt-aura, .tt-flame, .tt-letters, .game-card.tt::after, .tt-char.st-posseduto, .tb-num.timer { animation: none !important; }
   .tt-coin.spin { animation: none; }
 }
+
+/* ---------- dizionario degli spiriti ---------- */
+.tt-dict-list { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+.tt-dict-entry { padding: 0.7rem 0.8rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid var(--line); }
+.tt-dict-entry.fit { border-color: rgba(185, 140, 255, 0.55); box-shadow: inset 3px 0 0 var(--hope); }
+.tt-dict-entry header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.tt-dict-entry h3 { margin: 0; font-size: 1.4rem; }
+.tt-dict-tags { font-size: 0.78rem; color: var(--hope-glow); }
+.tt-dict-entry p { font-family: var(--f-serif); font-size: 1.05rem; margin: 0.35rem 0 0; color: #D6CDBA; }
+.tt-presences { list-style: none; padding: 0; margin: 0.4rem 0; display: grid; gap: 0.4rem; }
+.tt-presences li { display: flex; gap: 0.5rem; align-items: center; padding: 0.4rem 0.5rem; border-radius: var(--r-s); background: rgba(185, 140, 255, 0.1); border: 1px solid rgba(185, 140, 255, 0.35); }
+.tt-presences b { font-family: var(--f-display); font-weight: 500; font-size: 1.15rem; flex: none; }
+.tt-presences input { flex: 1; min-width: 6rem; }

@@ -12,12 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Importa The Wildsea
+      - name: Importa i pacchetti (uno per gioco)
         run: |
           set -a; . ./.env.production; set +a
-          jq -Rn --rawfile b supabase/contenuti/wildsea.pgp.b64 '{p_game: "wildsea", p_blob: ($b | gsub("\\s"; ""))}' > body.json
-          code=$(curl -s -o out.txt -w '%{http_code}' -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/import_game_content" \
-            -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
-            -H 'Content-Type: application/json' --data @body.json)
-          cat out.txt; echo
-          test "$code" = 200
+          for f in supabase/contenuti/*.pgp.b64; do
+            game=$(basename "$f" .pgp.b64)
+            jq -Rn --rawfile b "$f" --arg g "$game" '{p_game: $g, p_blob: ($b | gsub("\\s"; ""))}' > body.json
+            code=$(curl -s -o out.txt -w '%{http_code}' -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/import_game_content" \
+              -H "apikey: $VITE_SUPABASE_ANON_KEY" -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+              -H 'Content-Type: application/json' --data @body.json)
+            echo "$game: $(cat out.txt)"
+            test "$code" = 200
+          done

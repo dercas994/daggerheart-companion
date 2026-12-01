@@ -1446,7 +1446,7 @@ begin
     j := convert_from(pgp_sym_decrypt_bytea(decode(p_blob, 'base64'), k), 'UTF8')::jsonb;
   exception when others then raise exception 'Pacchetto non valido';
   end;
-  if p_game not in ('wildsea') then raise exception 'Gioco non valido'; end if;
+  if p_game not in ('wildsea','totem') then raise exception 'Gioco non valido'; end if;
   if coalesce((j->>'replace')::boolean, false) then
     delete from game_content where game = p_game;
   end if;

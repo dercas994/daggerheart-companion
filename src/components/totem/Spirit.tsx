@@ -25,8 +25,12 @@ export function useTableState(be: Backend, campaignId: string) {
 }
 
 interface Knot { text: string; owner: string; solved: boolean; hint: string }
-interface SpiritData { scenario: string; epoca: string; luogo: string; eventi: string; totem: string; used: Record<string, boolean>; knots: Knot[]; notes: string }
-const blank = (): SpiritData => ({ scenario: 'case', epoca: '', luogo: '', eventi: '', totem: 'lupo', used: {}, knots: [0, 1, 2].map(() => ({ text: '', owner: '', solved: false, hint: '' })), notes: '' })
+interface Presence { id: string; ref: string; name: string; notes: string }
+interface SpiritData { scenario: string; epoca: string; luogo: string; eventi: string; totem: string; used: Record<string, boolean>; knots: Knot[]; notes: string; presences: Presence[] }
+interface DictEntry { id: string; name: string; totems: string[]; text: string }
+const blank = (): SpiritData => ({ scenario: 'case', epoca: '', luogo: '', eventi: '', totem: 'lupo', used: {}, knots: [0, 1, 2].map(() => ({ text: '', owner: '', solved: false, hint: '' })), notes: '', presences: [] })
+
+const fits = (e: DictEntry, totemId: string) => e.totems.includes('tutti') || e.totems.includes(totemId)
 
 /** Strumenti dello Spirito: scenario, Totem e poteri, fasi, Nodi, Tavoletta e finale. */
 export function SpiritTab({ be, campaignId, characters, patchCharacter, table }: {
@@ -38,7 +42,10 @@ export function SpiritTab({ be, campaignId, characters, patchCharacter, table }:
   const ref = useRef<SpiritData | null>(null)
   ref.current = d
   const [say, setSay] = useState('')
-  useEffect(() => { be.getWsGm(campaignId).then(x => setD({ ...blank(), ...(x as Partial<SpiritData> ?? {}) })).catch(() => setD(blank())) }, [be, campaignId])
+  const [dict, setDict] = useState<DictEntry[]>([])
+  const [openDict, setOpenDict] = useState<string | null>(null)
+  useEffect(() => { be.listGameContent('totem', 'spirit').then(r => setDict(r.map(x => ({ ...x.data, id: x.id })))).catch(() => {}) }, [be])
+  useEffect(() => { be.getWsGm(campaignId).then(x => setD({ ...blank(), ...((x ?? {}) as Partial<SpiritData>) })).catch(() => setD(blank())) }, [be, campaignId])
   const set = useCallback((p: Partial<SpiritData>) => {
     const next = { ...(ref.current ?? blank()), ...p }
     setD(next)
@@ -168,6 +175,40 @@ export function SpiritTab({ be, campaignId, characters, patchCharacter, table }:
           </div>
         </div>
       </section>
+
+      {dict.length > 0 && (
+        <section className="panel tt-dict">
+          <h2>Dizionario degli Spiriti</h2>
+          <p className="hint">Per dare carattere al tuo Spirito o aggiungere altre presenze nel Luogo Infestato. In evidenza quelle adatte al {t.name.replace(/^(Il|La) /, '')}.</p>
+          {d.presences.length > 0 && (
+            <ul className="tt-presences">
+              {d.presences.map(p => (
+                <li key={p.id}>
+                  <b>{p.name}</b>
+                  <BlurInput value={p.notes} placeholder="Dove si manifesta, cosa ripete, cosa vuole" aria-label={`Note su ${p.name}`}
+                    onCommit={v => set({ presences: d.presences.map(x => (x.id === p.id ? { ...x, notes: v } : x)) })} />
+                  <button className="ws-x" aria-label={`Togli ${p.name}`} onClick={() => set({ presences: d.presences.filter(x => x.id !== p.id) })}>×</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="tt-dict-list">
+            {[...dict].sort((a, b) => Number(fits(b, d.totem)) - Number(fits(a, d.totem))).map(e => (
+              <article key={e.id} className={`tt-dict-entry ${fits(e, d.totem) ? 'fit' : ''}`}>
+                <header>
+                  <h3>{e.name}</h3>
+                  <span className="tt-dict-tags">{e.totems.includes('tutti') ? 'Tutti i Totem' : e.totems.map(x => x[0].toUpperCase() + x.slice(1)).join(', ')}</span>
+                </header>
+                <p>{openDict === e.id ? e.text : e.text.slice(0, 160) + (e.text.length > 160 ? '…' : '')}</p>
+                <div className="ws-cat-foot">
+                  <button className="btn-link" onClick={() => setOpenDict(openDict === e.id ? null : e.id)}>{openDict === e.id ? 'Meno' : 'Leggi tutto'}</button>
+                  <button className="btn btn-ghost small" onClick={() => set({ presences: [...d.presences, { id: Math.random().toString(36).slice(2, 9), ref: e.id, name: e.name, notes: '' }] })}>Metti in scena</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="panel">
         <h2>Appunti dello Spirito</h2>
