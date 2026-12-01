@@ -1794,3 +1794,56 @@ button.dcard:hover { transform: translateY(-2px); }
   .ttx { animation: ttx-out 3.5s linear forwards !important; }
   .ttx-hero, .ttx-rain, .ttx-parts { display: none; }
 }
+
+/* ---------- scelta del gioco ---------- */
+.hub { max-width: 760px; }
+.hub-hello { margin: 1.2rem 0 1.4rem; animation: home-rise 0.5s ease-out both; }
+.hub-hello h1 { font-size: clamp(2rem, 8vw, 3rem); line-height: 1; margin: 0; }
+.hub-hello p { font-family: var(--f-serif); font-style: italic; color: var(--muted); font-size: 1.15rem; margin: 0.5rem 0 0; }
+.hub-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.hub-games > li { animation: home-rise 0.5s ease-out both; }
+.hub-games > li:nth-child(2) { animation-delay: 0.12s; }
+.game-card { position: relative; width: 100%; display: flex; align-items: center; gap: 1.1rem; padding: 1.3rem 1.2rem; text-align: left; font: inherit; color: inherit;
+  border-radius: var(--r-l); border: 1px solid var(--line); background: var(--dusk); overflow: hidden; }
+.game-card.dh { cursor: pointer; min-height: 9.5rem; border-color: color-mix(in srgb, var(--fear) 45%, var(--line));
+  background: radial-gradient(90% 140% at 0% 100%, rgba(233, 185, 73, 0.22), transparent 60%), radial-gradient(90% 140% at 100% 0%, rgba(154, 107, 224, 0.32), transparent 60%), var(--dusk);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s; }
+.game-card.dh::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--hope) 0 35%, var(--fear) 65% 100%); background-size: 200% 100%; animation: duality-drift 9s ease-in-out infinite; }
+.game-card.dh:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); border-color: var(--fear); }
+.game-card.dh:active { transform: scale(0.985); }
+.game-card.dh:focus-visible { outline: 2px solid var(--hope-glow); outline-offset: 3px; }
+.game-vortex { flex: none; width: 6.4rem; height: 6.4rem; animation: vortex-spin 40s linear infinite; filter: drop-shadow(0 0 16px rgba(201, 166, 255, 0.4)); }
+.game-text { display: grid; gap: 0.3rem; min-width: 0; flex: 1; }
+.game-name { font-family: var(--f-display); font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1; }
+.game-tag { font-family: var(--f-serif); color: var(--muted); }
+.game-meta { font-size: 0.85rem; color: var(--hope-glow); }
+.game-go { flex: none; align-self: center; padding: 0.45rem 1rem; border-radius: 999px; background: var(--hope); color: #1B1529; font-weight: 700; }
+@media (max-width: 480px) { .game-go { display: none; } .game-vortex { width: 5rem; height: 5rem; } }
+.game-card.soon { border-style: dashed; background: transparent; opacity: 0.75; }
+.game-soon-mark { flex: none; width: 3.2rem; height: 3.2rem; display: grid; place-items: center; border-radius: 50%; border: 1px dashed var(--line); font-size: 1.6rem; color: var(--muted); }
+.game-card.soon .game-name { font-size: 1.3rem; }
+.hub.entering .hub-games, .hub.entering .hub-hello, .hub.entering .home-foot { opacity: 0; transition: opacity 0.35s; }
+.hub-portal { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; pointer-events: none; background: radial-gradient(circle, transparent 0, rgba(22, 17, 31, 0) 30%); animation: portal-bg 0.7s ease-in forwards; }
+.hub-portal img { width: 30vmin; height: 30vmin; animation: portal-in 0.7s cubic-bezier(.6, 0, .9, .5) forwards; }
+@keyframes portal-in { from { transform: scale(0.5) rotate(0); opacity: 0.6; } to { transform: scale(9) rotate(-300deg); opacity: 1; } }
+@keyframes portal-bg { from { background-color: rgba(22, 17, 31, 0); } to { background-color: rgba(22, 17, 31, 1); } }
+
+/* ---------- libro delle regole ---------- */
+.rules-btn { color: var(--hope-glow); }
+.rules-btn:hover { color: var(--hope); }
+.rules-chapters { display: grid; gap: 0.4rem; margin-top: 0.6rem; }
+.rules-ch { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--dusk-2); }
+.rules-ch.open { border-color: color-mix(in srgb, var(--hope) 45%, var(--line)); }
+.rules-head { all: unset; cursor: pointer; display: flex; justify-content: space-between; align-items: center; width: 100%; box-sizing: border-box; padding: 0.8rem 1rem; font-family: var(--f-display); font-size: 1.15rem; }
+.rules-head:focus-visible { outline: 2px solid var(--hope-glow); outline-offset: -2px; border-radius: var(--r-m); }
+.rules-chev { transition: transform 0.2s; color: var(--muted); font-size: 1.4rem; }
+.rules-ch.open .rules-chev { transform: rotate(90deg); }
+.rules-body { padding: 0 1rem 0.9rem; display: grid; gap: 0.8rem; }
+.rule-topic h4 { margin: 0 0 0.25rem; font-family: var(--f-display); font-size: 1.05rem; color: var(--hope-glow); font-weight: 500; }
+.rule-topic h4 small { color: var(--muted); font-family: var(--f-body); font-size: 0.8rem; margin-left: 0.4rem; }
+.rule-topic p { margin: 0 0 0.35rem; line-height: 1.55; }
+.rule-topic ul { margin: 0.2rem 0 0.35rem; padding-left: 1.2rem; display: grid; gap: 0.2rem; line-height: 1.5; }
+.rules-hits { display: grid; gap: 0.8rem; margin-top: 0.6rem; }
+.rules-hits .rule-topic { padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--dusk-2); }
+.rules-src { margin-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { .game-vortex, .game-card.dh::after { animation: none; } }

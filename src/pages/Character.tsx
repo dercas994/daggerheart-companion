@@ -78,7 +78,7 @@ export function CharacterPage({ id }: { id: string }) {
     setCrackAt({ x: ((last.left + last.width / 2 - r.left) / r.width) * 100, y: ((last.top + last.height / 2 - r.top) / r.height) * 100 })
   }, [dying])
 
-  if (loadErr) return <div className="center-screen"><ErrorLine error={loadErr} /><a href="#/">Torna alla home</a></div>
+  if (loadErr) return <div className="center-screen"><ErrorLine error={loadErr} /><a href="#/dh">Torna alla home</a></div>
   if (!c || !live.campaign) return <div className="center-screen"><Spinner /></div>
 
   const canEdit = c.owner_id === user.id || live.campaign.gm_id === user.id
@@ -300,7 +300,7 @@ export function CharacterPage({ id }: { id: string }) {
 
   return (
     <div className="char-page" style={accentVars(c.data)}>
-      <TopBar title={solo ? 'Scheda personale' : live.campaign.name} back={solo ? '#/' : `#/c/${live.campaign.id}`}
+      <TopBar title={solo ? 'Scheda personale' : live.campaign.name} back={solo ? '#/dh' : `#/c/${live.campaign.id}`}
         right={canEdit && <button className="btn btn-ghost small" onClick={() => setSheet('edit')}>Modifica</button>} />
 
       <header className="char-hero">
@@ -417,7 +417,7 @@ export function CharacterPage({ id }: { id: string }) {
       <LongRestSky run={restRun} onDone={() => { setRestRun(0); setDawn(true); setTimeout(() => setDawn(false), 1600) }} />
       {sheet === 'level' && <LevelUpSheet open onClose={() => setSheet(null)} c={c} patch={patch} />}
       {sheet === 'edit' && <EditSheet open onClose={() => setSheet(null)} c={c} patch={patch}
-        onDelete={async () => { await be.deleteCharacter(c.id); location.hash = solo ? "#/" : `#/c/${c.campaign_id}` }} />}
+        onDelete={async () => { await be.deleteCharacter(c.id); location.hash = solo ? "#/dh" : `#/c/${c.campaign_id}` }} />}
     </div>
   )
 }

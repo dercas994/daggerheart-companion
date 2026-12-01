@@ -105,7 +105,7 @@ export function WizardPage({ campaignId }: { campaignId: string }) {
 
   return (
     <>
-      <TopBar title={solo ? 'Nuova scheda personale' : 'Nuovo personaggio'} back={solo ? '#/' : `#/c/${campaignId}`} />
+      <TopBar title={solo ? 'Nuova scheda personale' : 'Nuovo personaggio'} back={solo ? '#/dh' : `#/c/${campaignId}`} />
       <main className="page wizard">
         <ol className="steps" aria-label="Passaggi">
           {STEPS.map((s, i) => (

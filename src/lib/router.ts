@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 // Routing su hash: funziona sia su hosting statico sia dentro l'APK Capacitor.
 export type Route =
+  | { name: 'hub' }
   | { name: 'home' }
   | { name: 'campaign'; id: string; tab: CampaignTab }
   | { name: 'wizard'; campaignId: string }
@@ -15,7 +16,8 @@ export function parse(hash: string): Route {
   if (p[0] === 'c' && p[1] && p[2] === 'nuovo') return { name: 'wizard', campaignId: p[1] }
   if (p[0] === 'c' && p[1]) return { name: 'campaign', id: p[1], tab: TABS.includes(p[2] as CampaignTab) ? p[2] as CampaignTab : 'tavolo' }
   if (p[0] === 'pg' && p[1]) return { name: 'character', id: p[1] }
-  return { name: 'home' }
+  if (p[0] === 'dh') return { name: 'home' }
+  return { name: 'hub' }
 }
 
 export const go = (path: string) => { location.hash = path }

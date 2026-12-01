@@ -43,7 +43,7 @@ export function HomePage() {
 
   return (
     <>
-      <TopBar title="Daggerheart Companion" />
+      <TopBar title="Daggerheart" back="#/" logout />
       <main className="page home">
         <section className="home-hero">
           <div className="home-dice" aria-hidden="true">

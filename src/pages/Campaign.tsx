@@ -48,15 +48,15 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   const player = usePlayer(media.items)
 
   if (live.loading) return <div className="center-screen"><Spinner /></div>
-  if (!campaign) return <div className="center-screen"><ErrorLine error={live.error ?? 'Campagna non trovata.'} /><a href="#/">Torna alla home</a></div>
+  if (!campaign) return <div className="center-screen"><ErrorLine error={live.error ?? 'Campagna non trovata.'} /><a href="#/dh">Torna alla home</a></div>
 
-  if (campaign.solo) { location.hash = '#/'; return null }
+  if (campaign.solo) { location.hash = '#/dh'; return null }
   const mine = characters.filter(c => c.owner_id === user.id)
   const others = characters.filter(c => c.owner_id !== user.id)
 
   return (
     <>
-      <TopBar title={campaign.name} back="#/" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
+      <TopBar title={campaign.name} back="#/dh" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
       <nav className="tabs campaign-tabs" role="tablist">
         {(Object.keys(TAB_LABEL) as CampaignTab[]).filter(t => !GM_TABS.includes(t) || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
@@ -192,7 +192,7 @@ function CampaignSettings({ open, onClose, campaignId, name, description, member
       <input value={confirm} onChange={e => setConfirm(e.target.value)} placeholder={name} />
       <ErrorLine error={save.error} />
       <button className="btn btn-danger" disabled={confirm !== name || save.busy}
-        onClick={async () => { await save.run(() => be.deleteCampaign(campaignId)); go('/') }}>Elimina definitivamente</button>
+        onClick={async () => { await save.run(() => be.deleteCampaign(campaignId)); go('/dh') }}>Elimina definitivamente</button>
     </Sheet>
   )
 }
