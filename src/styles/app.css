@@ -2158,24 +2158,22 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .demo-pill .demo-tag { background: rgba(20, 22, 42, .85); border-color: rgba(233, 185, 73, .6); color: #E9B949; font-weight: 600; padding: 2px 10px; opacity: .85; }
 .demo-pill button:hover, .demo-pill button:focus-visible { border-color: #E9B949; opacity: 1; }
 
-/* ---------- logo di Daggerheart ---------- */
+/* ---------- logo di Daggerheart: il vortice ---------- */
 .dh-emblem { display: block; overflow: visible; flex: none; }
-.dh-swirl { transform-box: view-box; transform-origin: 50px 50px; animation: dh-swirl 40s linear infinite; }
-@keyframes dh-swirl { to { transform: rotate(-360deg); } }
-.dh-halo { animation: dh-halo 3.2s ease-in-out infinite; }
-@keyframes dh-halo { 0%, 100% { opacity: .75; } 12% { opacity: 1; } 24% { opacity: .85; } 34% { opacity: 1; } }
-.dh-heart { transform-box: view-box; transform-origin: 50px 36px; animation: dh-beat 3.2s ease-in-out infinite; }
-@keyframes dh-beat { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.08); } 18% { transform: scale(.98); } 26% { transform: scale(1.05); } }
-.dh-glint { animation: dh-glint 4.5s ease-in-out 1s infinite; }
-@keyframes dh-glint { 0% { transform: translateY(0); } 35%, 100% { transform: translateY(62px); } }
-.dh-gem { animation: dh-gem 3.2s ease-in-out infinite; }
-@keyframes dh-gem { 0%, 100% { filter: none; } 10% { filter: drop-shadow(0 0 2px #fff); } }
-.dh-motes .m { transform-box: view-box; opacity: 0; }
-.dh-motes .h1, .dh-motes .h2, .dh-motes .h3 { animation: dh-rise 4.2s ease-out infinite; }
-.dh-motes .f1, .dh-motes .f2, .dh-motes .f3 { animation: dh-fall 4.8s ease-in infinite; }
-.dh-motes .h2, .dh-motes .f2 { animation-delay: 1.4s; } .dh-motes .h3, .dh-motes .f3 { animation-delay: 2.8s; }
-@keyframes dh-rise { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -26px); } }
-@keyframes dh-fall { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(-4px, 24px); } }
+.dh-spin { transform-box: view-box; transform-origin: 50px 50px; animation: dh-spin 30s linear infinite; }
+.dh-spin.far { animation-duration: 55s; }
+.dh-spin.near { animation-duration: 17s; }
+@keyframes dh-spin { to { transform: rotate(-360deg); } }
+.dh-core { transform-box: view-box; transform-origin: 50px 50px; animation: dh-core 3.4s ease-in-out infinite; }
+@keyframes dh-core { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.18); opacity: 1; } }
+/* le scintille partono dal bordo e girano verso il centro */
+.dh-mote { transform-box: view-box; transform-origin: 50px 50px; opacity: 0; animation: dh-suck 6s cubic-bezier(.5, 0, .9, .6) infinite; }
+@keyframes dh-suck {
+  0% { transform: rotate(0deg) translateX(40px) scale(1.2); opacity: 0; }
+  12% { opacity: 1; }
+  85% { opacity: .9; }
+  100% { transform: rotate(-420deg) translateX(1px) scale(.2); opacity: 0; }
+}
 .dh-emblem.still * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .dh-emblem * { animation: none !important; } }
 
