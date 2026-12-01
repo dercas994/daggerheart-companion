@@ -62,12 +62,13 @@ export function stressUses(text: string): StressUse[] {
   return out
 }
 
-/** Danno proprio di una capacità d'attacco ("…infliggete 3d4+10 danni fisici"). */
+/** Danno proprio di una capacità ("…infliggete 3d4+10 danni fisici", "…o subire 2d8+1 danni magici").
+ * Se la capacità ha una tabella, conta solo l'introduzione: i danni delle voci sono a parte. */
 export function featureDamage(text: string): { dice: string; type: 'phy' | 'mag' } | null {
-  if (!/attacc/i.test(text)) return null
-  const m = text.match(/infligg(?:e|ete|ono|ere)\s+(\d+d\d+(?:\s*[+−-]\s*\d+)?)\s+danni\s+(fisici|magici)/i)
-  if (!m) return null
-  return { dice: dice(m[1].replace(/\s+/g, '')), type: m[2].toLowerCase() === 'magici' ? 'mag' : 'phy' }
+  const t = featureOptions(text)?.intro ?? text
+  // "con 4 o più…", "aggiungere 1d6 al tiro": non sono il danno della capacità
+  if (/aggiunge(?:re|te)? (?:un |il )?\d*d\d+ al tiro/i.test(t)) return null
+  return textDamage(t)
 }
 
 /** Testo breve del bonus, per i pulsanti e per l'etichetta del tiro. */
@@ -95,4 +96,45 @@ export function featureCosts(f: { text: string; fear?: number; stress?: number }
 export function featureBonus(f: { text: string; bonus_roll?: number; bonus_dmg?: string }): Omit<PendingBonus, 'src'> | null {
   if (f.bonus_roll || f.bonus_dmg) return { ...(f.bonus_roll ? { roll: f.bonus_roll } : {}), ...(f.bonus_dmg ? { dmg: dice(f.bonus_dmg.replace(/^\+/, '')) } : {}) }
   return parseBonus(f.text)
+}
+
+/** Una voce di una tabella dentro una capacità ("1. Raggio di Mana: …", "1–2: Ipnotizzato: …"). */
+export interface FeatureOption { from: number; to: number; title: string; body: string }
+
+/**
+ * Divide il testo di una capacità in introduzione + tabella numerata, se c'è.
+ * Le voci devono essere in ordine (1, 2, 3… oppure 1–2, 3–4…), altrimenti non è una tabella.
+ */
+export function featureOptions(text: string): { intro: string; options: FeatureOption[] } | null {
+  const re = /(^|\s)(\d{1,2})(?:\s*[–-]\s*(\d{1,2}))?[.:]\s+(?=\p{Lu})/gu
+  const marks: { at: number; end: number; from: number; to: number }[] = []
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text))) {
+    const from = +m[2], to = m[3] ? +m[3] : from
+    const want = marks.length ? marks[marks.length - 1].to + 1 : 1
+    if (from !== want || to < from) continue
+    marks.push({ at: m.index + m[1].length, end: m.index + m[0].length, from, to })
+  }
+  if (marks.length < 2) return null
+  const options = marks.map((k, i) => {
+    const raw = text.slice(k.end, i + 1 < marks.length ? marks[i + 1].at : undefined).trim()
+    // titolo: le prime parole prima di ":" o "." se sono poche
+    const t = raw.match(/^([^:.;]{2,40})[:.]\s+/)
+    const body = t ? raw.slice(t[0].length) : raw
+    return { from: k.from, to: k.to, title: t ? t[1].trim() : '', body: t ? body.charAt(0).toUpperCase() + body.slice(1) : body }
+  })
+  return { intro: text.slice(0, marks[0].at).trim(), options }
+}
+
+/** Il dado da tirare scritto nella capacità ("tirate un d6", "per tirare un d4"). */
+export function featureDie(text: string): number | null {
+  const m = text.match(/tira(?:te|re) (?:un|il) d(\d+)/i)
+  return m ? +m[1] : null
+}
+
+/** Danno con i dadi scritto in un pezzo di testo ("2d8 danni fisici"); non i danni aggiuntivi. */
+export function textDamage(text: string): { dice: string; type: 'phy' | 'mag' } | null {
+  const m = text.match(/(\d+d\d+(?:\s*[+−-]\s*\d+)?)\s+danni\s+(fisici|magici)(?!\s+(?:diretti\s+)?(?:aggiuntivi|extra|in più))/i)
+  if (!m) return null
+  return { dice: dice(m[1].replace(/\s+/g, '')), type: m[2].toLowerCase() === 'magici' ? 'mag' : 'phy' }
 }

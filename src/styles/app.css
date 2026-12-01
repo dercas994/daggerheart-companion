@@ -1109,7 +1109,21 @@ button.dcard:hover { transform: translateY(-2px); }
 .uf-kind { font-size: 0.72rem; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 0.4rem; margin-left: 0.3rem; }
 .uf-action .uf-kind { color: var(--hope-glow); } .uf-reaction .uf-kind { color: #8FD3E3; }
 .uf-exp { margin: 0; font-size: 0.88rem; color: var(--muted); }
-.uf-btns { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
+.uf-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; align-items: center; }
+.uf-text > p + .uf-opts, .uf-text > p { margin: 0; }
+/* tabelle dentro le capacità (Tattiche Casuali, Soffio Elementale…) */
+.uf-opts { list-style: none; margin: 0.35rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
+.uf-opt { display: grid; grid-template-columns: 2.1rem 1fr; gap: 0.5rem; align-items: start; width: 100%; text-align: left; font: inherit; color: inherit; line-height: 1.38; background: rgba(255, 255, 255, 0.025); border: 1px solid transparent; border-radius: var(--r-s); padding: 0.35rem 0.5rem 0.35rem 0.35rem; }
+button.uf-opt { cursor: pointer; }
+button.uf-opt:hover { border-color: var(--line); }
+.uf-opt-n { font-family: var(--f-display); font-size: 0.85rem; color: var(--hope); text-align: center; border: 1px solid rgba(233, 185, 73, 0.35); border-radius: 999px; padding: 0.05rem 0; margin-top: 0.1rem; white-space: nowrap; }
+.uf-opt b { color: var(--parchment); }
+.uf-opts li.sel .uf-opt { border-color: rgba(233, 185, 73, 0.7); background: rgba(233, 185, 73, 0.1); box-shadow: 0 0 0 1px rgba(233, 185, 73, 0.25), 0 0 14px rgba(233, 185, 73, 0.15); }
+.uf-opts li.sel .uf-opt-n { background: var(--hope); color: #1b1528; }
+.uf-opt-btns { padding-left: 0.2rem; }
+.uf-opt-for { font-size: 0.82rem; color: var(--hope-glow); }
+.bd-feats .uf-text { font-size: 0.88rem; }
+.bd-feats .uf-text > p { display: inline; }
 .btn-fear { border-color: rgba(154, 107, 224, 0.6); color: var(--fear-glow); }
 .enc-foot { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
 .best-search { width: 100%; margin-bottom: 0.5rem; }

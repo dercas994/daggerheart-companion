@@ -1,4 +1,4 @@
-import { bonusText, featureBonus, featureCosts, featureDamage, type PendingBonus } from '../lib/costs'
+import { bonusText, featureBonus, featureCosts, featureDamage, featureDie, featureOptions, textDamage, type FeatureOption, type PendingBonus } from '../lib/costs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App'
 import {
@@ -291,6 +291,8 @@ function UnitCard({ u, a, onChange, onRemove, onDefeatMinions, onRoll, onFear }:
   const [dmg, setDmg] = useState('')
   const [last, setLast] = useState<string | null>(null)
   const [pending, setPending] = useState<PendingBonus | null>(null)
+  /** risultato del dado tirato per una capacità con tabella (indice capacità → numero uscito) */
+  const [picked, setPicked] = useState<Record<number, number>>({})
   // quando cade, la scheda si sbriciola in cenere
   const [ash, setAsh] = useState(0)
   const wasDown = useRef(u.defeated)
@@ -335,6 +337,11 @@ function UnitCard({ u, a, onChange, onRemove, onDefeatMinions, onRoll, onFear }:
       onRoll(localRoll(label + note({ src: pending.src, dmg: pending.dmg, dmgFromHp: pending.dmgFromHp }), { groups: [...base.groups, ...extra.groups], bonus: base.bonus + extra.bonus }, 'damage', type))
       setPending(p => p && (p.roll || p.adv) ? { src: p.src, roll: p.roll, adv: p.adv } : null)
     } else onRoll(localRoll(label, base, 'damage', type))
+  }
+  function rollDie(i: number, label: string, sides: number) {
+    const r = localRoll(`${u.name}: ${label} (d${sides})`, { groups: [{ n: 1, sides }], bonus: 0 }, 'dice')
+    setPicked(p => ({ ...p, [i]: r.total }))
+    onRoll(r)
   }
   async function pay(f: Adversary['features'][number], what: 'fear' | 'stress', n: number) {
     if (what === 'fear') { if (!(await onFear(n))) return }
@@ -397,27 +404,45 @@ function UnitCard({ u, a, onChange, onRemove, onDefeatMinions, onRoll, onFear }:
         <div className="unit-feats">
           {a.experience && <p className="uf-exp"><b>Esperienza:</b> {a.experience}</p>}
           {a.motives && <p className="uf-exp"><b>Motivazioni e tattiche:</b> {a.motives}</p>}
-          {a.features.map((f, i) => (
-            <div key={i} className={`uf uf-${f.kind}`}>
-              <p><b>{f.name}</b> <span className="uf-kind">{KIND_IT[f.kind]}</span></p>
-              <p className="uf-text">{f.text}</p>
-              {(() => {
-                const k = featureCosts(f), b = featureBonus(f), own = featureDamage(f.text)
-                const bt = b ? `: ${bonusText(b, u.hp)}` : ''
-                if (!k.fear && !k.stress && !own) return null
-                return (
+          {a.features.map((f, i) => {
+            const k = featureCosts(f), b = featureBonus(f), own = featureDamage(f.text), die = featureDie(f.text)
+            const table = featureOptions(f.text)
+            const bt = b ? `: ${bonusText(b, u.hp)}` : ''
+            // "Marcate uno Stress e tirate un d6": un tocco fa entrambe le cose
+            const withDie = die && k.stress > 0 && /Stress (?:e tirate|per tirare) (?:un|il) d\d/i.test(f.text)
+            const attack = /attacc/i.test(table?.intro ?? f.text)
+            const pick = picked[i]
+            const sel = (o: FeatureOption) => pick != null && pick >= o.from && pick <= o.to
+            return (
+              <div key={i} className={`uf uf-${f.kind}`}>
+                <p><b>{f.name}</b> <span className="uf-kind">{KIND_IT[f.kind]}</span></p>
+                <FeatureText text={f.text} table={table} isSel={sel} onPick={o => setPicked(p => ({ ...p, [i]: p[i] != null && p[i] >= o.from && p[i] <= o.to ? undefined as unknown as number : o.from }))} />
+                {(k.fear > 0 || k.stress > 0 || own || die) && (
                   <div className="uf-btns">
                     {k.fear > 0 && <button className="btn btn-ghost small btn-fear" disabled={u.defeated} onClick={() => pay(f, 'fear', k.fear)}>Spendi {k.fear} Paura{k.stress ? '' : bt}</button>}
-                    {k.stress > 0 && <button className="btn btn-ghost small" disabled={u.defeated || u.stress + k.stress > a.stress} onClick={() => pay(f, 'stress', k.stress)}>Segna {k.stress} Stress{bt}</button>}
+                    {k.stress > 0 && <button className="btn btn-ghost small" disabled={u.defeated || u.stress + k.stress > a.stress} onClick={() => { pay(f, 'stress', k.stress); if (withDie) rollDie(i, f.name, die!) }}>Segna {k.stress} Stress{withDie ? ` e tira d${die}` : bt}</button>}
+                    {die && !withDie && <button className="btn btn-ghost small" disabled={u.defeated} onClick={() => rollDie(i, f.name, die)}>Tira d{die}</button>}
                     {own && <>
-                      <button className="btn btn-ghost small" disabled={u.defeated} onClick={() => rollAttack(`${u.name}: ${f.name}`, /con vantaggio/i.test(f.text))}>Attacca</button>
+                      {attack && <button className="btn btn-ghost small" disabled={u.defeated} onClick={() => rollAttack(`${u.name}: ${f.name}`, /con vantaggio/i.test(f.text))}>Attacca</button>}
                       <button className="btn btn-ghost small btn-dmg" disabled={u.defeated} onClick={() => rollDamage(`${u.name}: ${f.name}`, own.dice, own.type)}>Danno {own.dice}</button>
                     </>}
                   </div>
-                )
-              })()}
-            </div>
-          ))}
+                )}
+                {table && table.options.filter(sel).map(o => {
+                  const d = textDamage(o.body), atk = /\battacco contro|effettuate un attacco/i.test(o.body)
+                  const name = `${f.name}${o.title ? `, ${o.title}` : ''}`
+                  if (!d && !atk) return null
+                  return (
+                    <div key={o.from} className="uf-btns uf-opt-btns">
+                      <span className="uf-opt-for">{o.title || `Risultato ${o.from}`}:</span>
+                      {atk && <button className="btn btn-ghost small" disabled={u.defeated} onClick={() => rollAttack(`${u.name}: ${name}`)}>Attacca</button>}
+                      {d && <button className="btn btn-ghost small btn-dmg" disabled={u.defeated} onClick={() => rollDamage(`${u.name}: ${name}`, d.dice, d.type)}>Danno {d.dice}</button>}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
         </div>
       )}
     </article>
@@ -457,7 +482,7 @@ function BestiarySheet({ all, onClose, onAdd, onEdit }: { all: Adversary[]; onCl
                 <p className="bd-line">Soglie {a.thresholds ? `${a.thresholds[0]}/${a.thresholds[1]}/${massiveThreshold(a.thresholds[1])}` : 'nessuna'}, PF {a.hp}, Stress {a.stress}, attacco {fmtAtk(a.atk)}, {a.weapon} ({RANGE_IT[a.range] ?? a.range}) {a.damage} {DMG_IT(a.damage_type)}</p>
                 {a.experience && <p className="bd-line">Esperienza: {a.experience}</p>}
                 <ul className="bd-feats">
-                  {a.features.map((f, i) => <li key={i}><b>{f.name}</b> <span className="uf-kind">{KIND_IT[f.kind]}</span>: {f.text}</li>)}
+                  {a.features.map((f, i) => <li key={i}><b>{f.name}</b> <span className="uf-kind">{KIND_IT[f.kind]}</span><FeatureText text={f.text} /></li>)}
                 </ul>
                 <div className="bd-add">
                   <Stepper value={count} min={1} max={20} onChange={setCount} />
@@ -553,5 +578,31 @@ function AdversaryEditor({ a, onClose, onSaved, onDeleted }: { a: Adversary; onC
         }}>Salva</button>
       </div>
     </Sheet>
+  )
+}
+
+/** Testo di una capacità: le tabelle ("1. …", "1–2: …") diventano un elenco leggibile. */
+export function FeatureText({ text, table = featureOptions(text), isSel, onPick }: {
+  text: string; table?: ReturnType<typeof featureOptions>; isSel?: (o: FeatureOption) => boolean; onPick?: (o: FeatureOption) => void
+}) {
+  if (!table) return <p className="uf-text">{text}</p>
+  return (
+    <div className="uf-text">
+      {table.intro && <p>{table.intro}</p>}
+      <ol className="uf-opts">
+        {table.options.map(o => {
+          const on = isSel?.(o)
+          const inner = <>
+            <span className="uf-opt-n">{o.from === o.to ? o.from : `${o.from}–${o.to}`}</span>
+            <span>{o.title && <b>{o.title}. </b>}{o.body}</span>
+          </>
+          return (
+            <li key={o.from} className={on ? 'sel' : ''}>
+              {onPick ? <button type="button" className="uf-opt" aria-pressed={!!on} onClick={() => onPick(o)}>{inner}</button> : <div className="uf-opt">{inner}</div>}
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }
