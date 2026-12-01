@@ -1830,3 +1830,56 @@ drop policy if exists "player_notes delete" on public.player_notes;
 create policy "player_notes delete" on public.player_notes for delete using (user_id = auth.uid());
 grant select, insert, update, delete on public.player_notes to authenticated;
 notify pgrst, 'reload schema';
+
+-- Materiali dal master: lettere, mappe, indizi mandati solo ad alcuni giocatori.
+-- recipients vuoto = tutto il tavolo; revealed = da ora lo vedono tutti.
+create table if not exists public.handouts (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  title       text not null default '' check (char_length(title) <= 120),
+  body        text not null default '' check (char_length(body) <= 20000),
+  image_url   text,
+  recipients  uuid[] not null default '{}',
+  revealed    boolean not null default false,
+  sent_at     timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists handouts_campaign_idx on public.handouts(campaign_id);
+alter table public.handouts enable row level security;
+drop policy if exists "handouts read" on public.handouts;
+create policy "handouts read" on public.handouts for select using (
+  is_gm(campaign_id)
+  or (sent_at is not null and is_member(campaign_id)
+      and (revealed or cardinality(recipients) = 0 or auth.uid() = any(recipients))));
+drop policy if exists "handouts gm" on public.handouts;
+create policy "handouts gm" on public.handouts for all using (is_gm(campaign_id)) with check (is_gm(campaign_id));
+grant select, insert, update, delete on public.handouts to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.handouts;
+exception when duplicate_object then null; end $$;
+
+-- Riflettore di Daggerheart: chi ha la scena. Lo può passare chiunque sia al tavolo;
+-- azzerare i conteggi spetta al master.
+create or replace function public.set_spotlight(p_campaign uuid, p_target text, p_reset boolean default false)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d jsonb; s jsonb; counts jsonb;
+begin
+  if not is_member(p_campaign) then raise exception 'Non sei in questa campagna.'; end if;
+  if p_reset and not is_gm(p_campaign) then raise exception 'Solo il master può azzerare il riflettore.'; end if;
+  select data into d from table_state where campaign_id = p_campaign for update;
+  d := coalesce(d, '{}'::jsonb);
+  s := coalesce(d->'spotlight', '{}'::jsonb);
+  counts := case when p_reset then '{}'::jsonb else coalesce(s->'counts', '{}'::jsonb) end;
+  if p_target is not null and p_target <> coalesce(s->>'id', '') then
+    counts := counts || jsonb_build_object(p_target, coalesce((counts->>p_target)::int, 0) + 1);
+  end if;
+  s := jsonb_build_object('id', p_target, 'at', now(), 'by', auth.uid(), 'counts', counts);
+  d := d || jsonb_build_object('spotlight', s);
+  insert into table_state(campaign_id, data, updated_at) values (p_campaign, d, now())
+    on conflict (campaign_id) do update set data = excluded.data, updated_at = now();
+  return s;
+end $$;
+revoke all on function public.set_spotlight(uuid, text, boolean) from public, anon;
+grant execute on function public.set_spotlight(uuid, text, boolean) to authenticated;
+notify pgrst, 'reload schema';

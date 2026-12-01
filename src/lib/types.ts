@@ -128,6 +128,8 @@ export interface SheetData {
   /** secondo colore facoltativo del PG */
   accent2?: string
   advancements: { level: number; picks: string[] }[]
+  /** Com'era la scheda prima dell'ultimo passaggio di livello, per poterlo annullare. */
+  level_undo?: { level: number; hp_max: number; stress_max: number; data: Omit<SheetData, 'level_undo'> }
   homebrew?: Homebrew[]
   /** URL pubblico del ritratto del PG (Supabase Storage) */
   portrait_url?: string
@@ -366,8 +368,13 @@ export interface RealtimeHandlers {
   onMedia?: () => void
   onShip?: (data: Record<string, unknown>) => void
   onTableState?: (data: Record<string, unknown>) => void
+  onHandouts?: () => void
 }
 
+/** Materiale mandato dal master: recipients vuoto = tutto il tavolo; sent_at null = bozza. */
+export interface Handout { id: string; campaign_id: string; title: string; body: string; image_url: string | null; recipients: string[]; revealed: boolean; sent_at: string | null; created_at: string; updated_at: string }
+/** Riflettore di Daggerheart: id = id del PG, 'gm' = il master, null = nessuno. */
+export interface Spotlight { id: string | null; at?: string; by?: string; counts?: Record<string, number> }
 export type GmNoteKind = 'sessione' | 'png' | 'luogo' | 'trama' | 'nota'
 export type PlayerNoteKind = 'nota' | 'persona' | 'luogo' | 'indizio' | 'obiettivo'
 /** Appunto di un giocatore: privato, oppure condiviso con tutto il tavolo. */
@@ -454,6 +461,10 @@ export interface Backend {
   listGmNotes(campaignId: string): Promise<GmNote[]>
   saveGmNote(campaignId: string, n: Partial<Pick<GmNote, 'id' | 'kind' | 'title' | 'body' | 'pinned'>>): Promise<GmNote>
   deleteGmNote(id: string): Promise<void>
+  listHandouts(campaignId: string): Promise<Handout[]>
+  saveHandout(campaignId: string, h: Partial<Pick<Handout, 'id' | 'title' | 'body' | 'image_url' | 'recipients' | 'revealed' | 'sent_at'>>): Promise<Handout>
+  deleteHandout(h: Handout): Promise<void>
+  setSpotlight(campaignId: string, target: string | null, reset?: boolean): Promise<Spotlight>
   /** I miei appunti e quelli che gli altri hanno condiviso con il tavolo. */
   listPlayerNotes(campaignId: string): Promise<PlayerNote[]>
   savePlayerNote(campaignId: string, n: Partial<Pick<PlayerNote, 'id' | 'kind' | 'title' | 'body' | 'shared'>>): Promise<PlayerNote>

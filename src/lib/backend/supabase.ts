@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, DemoStatus, PlayerNote, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, DemoStatus, Handout, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -339,6 +339,31 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       return data as GmNote
     },
     async deleteGmNote(id) { const { error } = await sb.from('gm_notes').delete().eq('id', id); fail(error) },
+    async listHandouts(campaignId) {
+      const { data, error } = await sb.from('handouts').select('*').eq('campaign_id', campaignId).order('created_at', { ascending: false })
+      fail(error)
+      return (data ?? []) as Handout[]
+    },
+    async saveHandout(campaignId, h) {
+      const { id, ...row } = h
+      const q = id
+        ? sb.from('handouts').update({ ...row, updated_at: new Date().toISOString() }).eq('id', id)
+        : sb.from('handouts').insert({ ...row, campaign_id: campaignId })
+      const { data, error } = await q.select().single()
+      fail(error)
+      return data as Handout
+    },
+    async deleteHandout(h) {
+      const { error } = await sb.from('handouts').delete().eq('id', h.id)
+      fail(error)
+      const i = h.image_url?.indexOf('/campaign-media/') ?? -1
+      if (i >= 0) await sb.storage.from('campaign-media').remove([decodeURIComponent(h.image_url!.slice(i + '/campaign-media/'.length))])
+    },
+    async setSpotlight(campaignId, target, reset = false) {
+      const { data, error } = await sb.rpc('set_spotlight', { p_campaign: campaignId, p_target: target, p_reset: reset })
+      fail(error)
+      return data as Spotlight
+    },
     async listPlayerNotes(campaignId) {
       const { data, error } = await sb.from('player_notes').select('*').eq('campaign_id', campaignId).order('updated_at', { ascending: false })
       fail(error)
@@ -518,6 +543,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'session_recaps', filter: `campaign_id=eq.${campaignId}` }, () => h.onRecaps?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'campaign_media', filter: `campaign_id=eq.${campaignId}` }, () => h.onMedia?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'table_state', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onTableState?.(p.new.data))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'handouts', filter: `campaign_id=eq.${campaignId}` }, () => h.onHandouts?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ws_ships', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onShip?.(p.new.data))
         .subscribe()
       return () => { sb.removeChannel(ch) }

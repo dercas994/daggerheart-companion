@@ -26,7 +26,7 @@ import { FearTrack, ownerName, PartyCard, RollLog } from '../components/Party'
 import { SheetTab } from '../components/SheetTab'
 import { CardsTab } from '../components/CardsTab'
 import { DamageSheet, RestSheet, StressSheet, type Reducer } from '../components/Actions'
-import { LevelUpSheet } from '../components/LevelUp'
+import { LevelUpSheet, undoLevelUp } from '../components/LevelUp'
 import { EditSheet } from '../components/EditSheet'
 import { BeastPanel, BeastSheet } from '../components/Beastform'
 import type { BeastState } from '../lib/types'
@@ -357,6 +357,10 @@ export function CharacterPage({ id }: { id: string }) {
             <button className="btn btn-ghost small" onClick={() => setSheet('stress')}>Subisci Stress</button>
             <button className="btn btn-ghost small" onClick={() => setSheet('rest')}>Riposo</button>
             {c.level < 10 && <button className="btn btn-ghost small" onClick={() => setSheet('level')}>Sali di livello</button>}
+            {c.data.level_undo && <button className="btn btn-ghost small" onClick={() => {
+              if (!confirm(`Annullare il passaggio al livello ${c.level}? La scheda torna com’era al livello ${c.data.level_undo!.level}: anche quello che hai cambiato nella scheda dopo (inventario, note, equipaggiamento) torna com’era allora.`)) return
+              const p = undoLevelUp(c); if (p) patch(p)
+            }}>Annulla l’ultimo livello</button>}
           </div>
         )}
       </section>

@@ -111,6 +111,15 @@ export const demoBackend: Backend = {
     if (x) Object.assign(x, n, { updated_at: now }); else { x = { id: uid(), campaign_id: cid, kind: 'nota', title: '', body: '', pinned: false, created_at: now, updated_at: now, ...n }; db.notes.push(x) }
     save(db); return x },
   async deleteGmNote(id) { const db = load() as any; db.notes = (db.notes ?? []).filter((n: any) => n.id !== id); save(db) },
+  async listHandouts(cid) { const db = load() as any; const u = me()!.id; const gm = db.campaigns.find((c: any) => c.id === cid)?.gm_id === u
+    return (db.handouts ?? []).filter((h: any) => h.campaign_id === cid && (gm || (h.sent_at && (h.revealed || !h.recipients.length || h.recipients.includes(u))))).sort((a: any, b: any) => b.created_at.localeCompare(a.created_at)) },
+  async saveHandout(cid, h) { const db = load() as any; db.handouts ??= []; const now = new Date().toISOString(); let x = h.id && db.handouts.find((y: any) => y.id === h.id)
+    if (x) Object.assign(x, h, { updated_at: now }); else { x = { campaign_id: cid, title: '', body: '', image_url: null, recipients: [], revealed: false, sent_at: null, created_at: now, updated_at: now, ...h, id: uid() }; db.handouts.push(x) }
+    save(db); emit({ t: 'handouts', cid }); return x },
+  async deleteHandout(h) { const db = load() as any; db.handouts = (db.handouts ?? []).filter((x: any) => x.id !== h.id); save(db); emit({ t: 'handouts', cid: h.campaign_id }) },
+  async setSpotlight(cid, target, reset) { const db = load() as any; db.tstate ??= {}; const d = db.tstate[cid] ?? {}; const s = d.spotlight ?? {}
+    const counts = reset ? {} : { ...(s.counts ?? {}) }; if (target && target !== s.id) counts[target] = (counts[target] ?? 0) + 1
+    d.spotlight = { id: target, at: new Date().toISOString(), by: me()!.id, counts }; db.tstate[cid] = d; save(db); emit({ t: 'tstate', cid, d }); return d.spotlight },
   async listPlayerNotes(cid) { const u = me()!.id; return ((load() as any).pnotes ?? []).filter((n: any) => n.campaign_id === cid && (n.user_id === u || n.shared)).sort((a: any, b: any) => b.updated_at.localeCompare(a.updated_at)) },
   async savePlayerNote(cid, n) { const db = load() as any; db.pnotes ??= []; const now = new Date().toISOString(); let x = n.id && db.pnotes.find((y: any) => y.id === n.id)
     if (x) Object.assign(x, n, { updated_at: now }); else { x = { id: uid(), campaign_id: cid, user_id: me()!.id, kind: 'nota', title: '', body: '', shared: false, created_at: now, updated_at: now, ...n }; db.pnotes.push(x) }
@@ -175,10 +184,11 @@ export const demoBackend: Backend = {
   async addMedia(cid, items) { const db = load(); db.media ??= []; const out = items.map(i => ({ id: uid(), campaign_id: cid, url: null, drive_id: null, sort: 0, created_by: me()!.id, created_at: new Date().toISOString(), ...i })); db.media.push(...out); save(db); emit({ t: 'media', cid }); return out },
   async updateMedia(id, patch) { const db = load(); const m = db.media!.find(x => x.id === id); Object.assign(m, patch); save(db); emit({ t: 'media', cid: m.campaign_id }) },
   async deleteMedia(m) { const db = load(); db.media = (db.media ?? []).filter(x => x.id !== m.id); save(db); emit({ t: 'media', cid: m.campaign_id }) },
-  async uploadMedia(_c, blob) { return URL.createObjectURL(blob) },
+  // nella demo le immagini restano nel browser: le salvo come data URL
+  async uploadMedia(_c, blob) { return await new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => ko(r.error); r.readAsDataURL(blob) }) },
   subscribe(cid, h) {
     const f = (e: MessageEvent) => { const m = e.data; if (m.cid !== cid) return
-      if (m.t === 'char') h.onCharacter?.(m.c); if (m.t === 'chardel') h.onCharacterDelete?.(m.id); if (m.t === 'campaign') h.onCampaign?.(m.c); if (m.t === 'roll') h.onRoll?.(m.r); if (m.t === 'rolldel') h.onRollDelete?.(m.id); if (m.t === 'rollupd') h.onRollUpdate?.(m.r); if (m.t === 'tag') h.onTag?.(m.tag); if (m.t === 'cd') h.onCountdowns?.(); if (m.t === 'members') h.onMembers?.(); if (m.t === 'recaps') h.onRecaps?.(); if (m.t === 'media') h.onMedia?.(); if (m.t === 'ship') h.onShip?.(m.d); if (m.t === 'tstate') h.onTableState?.(m.d) }
+      if (m.t === 'char') h.onCharacter?.(m.c); if (m.t === 'chardel') h.onCharacterDelete?.(m.id); if (m.t === 'campaign') h.onCampaign?.(m.c); if (m.t === 'roll') h.onRoll?.(m.r); if (m.t === 'rolldel') h.onRollDelete?.(m.id); if (m.t === 'rollupd') h.onRollUpdate?.(m.r); if (m.t === 'tag') h.onTag?.(m.tag); if (m.t === 'cd') h.onCountdowns?.(); if (m.t === 'members') h.onMembers?.(); if (m.t === 'recaps') h.onRecaps?.(); if (m.t === 'media') h.onMedia?.(); if (m.t === 'ship') h.onShip?.(m.d); if (m.t === 'tstate') h.onTableState?.(m.d); if (m.t === 'handouts') h.onHandouts?.() }
     bc.addEventListener('message', f); local.addEventListener('m', f as any)
     return () => { bc.removeEventListener('message', f); local.removeEventListener('m', f as any) }
   },

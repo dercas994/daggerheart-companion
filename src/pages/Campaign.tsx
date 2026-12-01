@@ -24,12 +24,14 @@ import { CampaignCrest } from '../components/CampaignCrest'
 import { prepareImage } from '../lib/image'
 import type { Campaign } from '../lib/types'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { HandoutInbox, HandoutsTab } from '../components/Handouts'
+import { SpotlightBar, useSpotlight } from '../components/Spotlight'
 import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ReadyEncounters } from '../components/EncounterExtras'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
-const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
+const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
 const GM_TABS: CampaignTab[] = ['scontro', 'homebrew']
 
 export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
@@ -41,6 +43,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
     if (isGm) setWatching(r)
   })
   const { campaign, characters, members, rolls } = live
+  const spot = useSpotlight(id)
   const isGm = campaign?.gm_id === user.id
   const [settings, setSettings] = useState(false)
   useCampaignTheme(campaign?.theme)
@@ -77,6 +80,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
         {tab === 'appunti' && (isGm
           ? <><GmNotes be={be} campaignId={id} /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>
           : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
+        {tab === 'materiali' && <HandoutsTab campaignId={id} isGm={isGm} members={members} />}
         {tab === 'storia' && <Chronicle campaignId={id} isGm={isGm} members={members} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
@@ -85,6 +89,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
             <section className="panel fear-panel">
               <FearTrack big value={campaign.fear} onChange={n => live.patchCampaign({ fear: n }).catch(e => toast({ text: e.message, tone: 'error' }))} />
             </section>
+            <SpotlightBar campaignId={id} characters={characters} gmId={campaign.gm_id} isGm state={spot} />
             <div className="panel cd-panel"><Countdowns campaignId={id} isGm /></div>
             <section className="panel invite">
               <p>Codice invito per i giocatori</p>
@@ -97,7 +102,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               {characters.length === 0 && <p className="empty">Nessun personaggio ancora. Quando i giocatori entrano con il codice e creano la scheda, compaiono qui.</p>}
               <div className="party-grid">
                 {characters.map(c => (
-                  <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} editable
+                  <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} editable spotlit={spot[0].id === c.id}
                     onPatch={p => live.patchCharacter(c.id, p).catch(e => toast({ text: e.message, tone: 'error' }))} />
                 ))}
               </div>
@@ -134,11 +139,12 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               )}
             </section>
             <section className="panel"><FearTrack value={campaign.fear} /></section>
+            <SpotlightBar campaignId={id} characters={characters} gmId={campaign.gm_id} isGm={false} state={spot} />
             <Countdowns campaignId={id} isGm={false} />
             <section>
               <h2>Compagni</h2>
               {others.length === 0 && <p className="empty">Gli altri personaggi del gruppo compariranno qui.</p>}
-              <div className="party-grid">{others.map(c => <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} />)}</div>
+              <div className="party-grid">{others.map(c => <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} spotlit={spot[0].id === c.id} />)}</div>
             </section>
             <section>
               <h2>Ultimi tiri</h2>
@@ -149,6 +155,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
         )}
       </main>
 
+      {!isGm && tab !== 'materiali' && <HandoutInbox campaignId={id} members={members} onOpenAll={() => go(`/c/${id}/materiali`)} />}
       <FearAmbience fear={campaign.fear} />
       <FearAura fear={campaign.fear} enabled />
       <HopeAura hope={mine.length === 1 ? mine[0].hope : undefined} enabled={!isGm && mine.length === 1} name={mine[0]?.name} />

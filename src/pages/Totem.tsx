@@ -17,12 +17,13 @@ import { SpiritBoard } from '../components/totem/Board'
 import { SpiritTab, useTableState } from '../components/totem/Spirit'
 import { BlurArea, BlurInput } from '../components/ws/bits'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { HandoutInbox, HandoutsTab } from '../components/Handouts'
 import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
 
 
-type TtTab = Extract<CampaignTab, 'tavolo' | 'spirito' | 'appunti' | 'galleria' | 'musica'>
-const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', spirito: 'Spirito', appunti: 'Appunti', galleria: 'Galleria', musica: 'Musica' }
+type TtTab = Extract<CampaignTab, 'tavolo' | 'spirito' | 'appunti' | 'materiali' | 'galleria' | 'musica'>
+const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', spirito: 'Spirito', appunti: 'Appunti', materiali: 'Materiali', galleria: 'Galleria', musica: 'Musica' }
 
 /* =================================================================== serata */
 
@@ -72,6 +73,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         {tab === 'appunti' && (isGm
           ? <><GmNotes be={be} campaignId={id} game="totem" /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>
           : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
+        {tab === 'materiali' && <HandoutsTab campaignId={id} isGm={isGm} members={members} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
         {tab === 'tavolo' && (
@@ -129,6 +131,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
           </div>
         )}
       </main>
+      {!isGm && tab !== 'materiali' && <HandoutInbox campaignId={id} members={members} onOpenAll={() => go(`/c/${id}/materiali`)} />}
       {tab !== 'musica' && <MiniPlayer p={player} onOpen={() => go(`/c/${id}/musica`)} />}
       {watching && <CoinOverlay roll={watching} onClose={() => setWatching(null)} />}
       <CoinSheet open={coin} onClose={() => setCoin(false)} onFlip={flip} busy={flipping.busy} />

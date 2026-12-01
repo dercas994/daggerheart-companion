@@ -19,12 +19,13 @@ import { ShipTab } from '../components/ws/Ship'
 import { Track } from '../components/ws/Track'
 import { LucciolaTab } from '../components/ws/Lucciola'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
+import { HandoutInbox, HandoutsTab } from '../components/Handouts'
 import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
-type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'appunti' | 'storia' | 'galleria' | 'musica'>
-const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', nave: 'Nave', lucciola: 'Lucciola', appunti: 'Appunti', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
+type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'appunti' | 'materiali' | 'storia' | 'galleria' | 'musica'>
+const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', nave: 'Nave', lucciola: 'Lucciola', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica' }
 
 export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignTab }) {
   const { be, user } = useApp()
@@ -74,6 +75,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         {tab === 'appunti' && (isGm
           ? <><GmNotes be={be} campaignId={id} game="wildsea" /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>
           : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
+        {tab === 'materiali' && <HandoutsTab campaignId={id} isGm={isGm} members={members} />}
         {tab === 'storia' && <Chronicle campaignId={id} isGm={isGm} members={members} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
@@ -127,6 +129,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         )}
       </main>
 
+      {!isGm && tab !== 'materiali' && <HandoutInbox campaignId={id} members={members} onOpenAll={() => go(`/c/${id}/materiali`)} />}
       {tab !== 'musica' && <MiniPlayer p={player} onOpen={() => go(`/c/${id}/musica`)} />}
       {watching && <WsDiceOverlay roll={watching} onClose={() => setWatching(null)} />}
       {isGm && <PoolRoller open={roller} onClose={() => setRoller(false)} sheet={null} onRoll={r => roll(r)} busy={rolling.busy} />}
