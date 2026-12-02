@@ -144,7 +144,7 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
 
       {proposals.length > 0 && (
         <div className="ns-props">
-          <p className="hint">{isGm ? 'Date proposte: quando hai abbastanza risposte, conferma quella giusta (le altre proposte spariscono, le sessioni già fissate restano).' : 'Il master ha proposto queste date: dicci se ci sei.'}</p>
+          <p className="hint">{isGm ? 'Quando hai abbastanza risposte, conferma la data giusta: le altre proposte spariscono.' : 'Il master ha proposto queste date: dicci se ci sei.'}</p>
           {proposals.map(s => (
             <article key={s.id} className={`ns-prop ${best?.id === s.id ? 'best' : ''}`}>
               <div className="ns-prop-head">

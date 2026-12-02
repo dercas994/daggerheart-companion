@@ -1,4 +1,5 @@
 import { CAMPAIGN_THEMES, useCampaignTheme } from '../lib/campaignTheme'
+import { TabsNav } from '../components/TabsNav'
 import { useEffect, useState } from 'react'
 import { useApp } from '../App'
 import { useCampaignLive } from '../lib/live'
@@ -68,12 +69,12 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   return (
     <>
       <TopBar title={campaign.name} back="#/dh" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
-      <nav className="tabs campaign-tabs" role="tablist">
+      <TabsNav active={tab}>
         {(Object.keys(TAB_LABEL) as CampaignTab[]).filter(t => !GM_TABS.includes(t) || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
-      </nav>
+      </TabsNav>
       <main className={`page tab-page ${isGm && tab === 'tavolo' ? 'gm-page' : ''} ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'calendario' && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}

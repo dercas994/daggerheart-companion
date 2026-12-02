@@ -172,9 +172,13 @@ function SceneCard({ sc, onChange, onRemove }: { sc: Scene; onChange: (s: Scene)
             <div className="ws-card-row">
               <b>{a.name}</b>
               <Track size="sm" label={a.name} track={a.track} onChange={t => onChange({ ...sc, aspects: sc.aspects.map((x, j) => (j === i ? { ...x, track: t } : x)) })} />
-              <Stepper value={a.track.length} min={1} max={8} onChange={n => onChange({ ...sc, aspects: sc.aspects.map((x, j) => (j === i ? { ...x, track: sizeTrack(x.track, n) } : x)) })} />
             </div>
             {a.text && sc.open && <p className="ws-card-text">{a.text}</p>}
+            {sc.open && (
+              <div className="ws-asp-size"><span>Caselle</span>
+                <Stepper value={a.track.length} min={1} max={8} onChange={n => onChange({ ...sc, aspects: sc.aspects.map((x, j) => (j === i ? { ...x, track: sizeTrack(x.track, n) } : x)) })} />
+              </div>
+            )}
           </li>
         ))}
       </ul>

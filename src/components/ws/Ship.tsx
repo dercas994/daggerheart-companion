@@ -78,7 +78,7 @@ export function ShipTab({ be, campaignId, onRollRating }: { be: Backend; campaig
       <section>
         <div className="section-head">
           <h2>Design</h2>
-          <span className={`ws-funds-pill ${spentFunds(ship) > ship.funds.total && ship.funds.total > 0 ? 'over' : ''}`}>Fondi {spentFunds(ship)} di {ship.funds.total || '?'}</span>
+          <span className={`ws-funds-pill ${spentFunds(ship) > ship.funds.total && ship.funds.total > 0 ? 'over' : ''}`}>{ship.funds.total ? `Fondi ${spentFunds(ship)} di ${ship.funds.total}` : `${spentFunds(ship)} fondi spesi`}</span>
         </div>
         <div className="ws-design">
           {DESIGN_PARTS.map(p => {

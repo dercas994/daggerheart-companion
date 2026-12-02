@@ -181,7 +181,7 @@ button.ws-skill:hover b { color: var(--hope-glow); }
 .ws-card-text { margin: 0.55rem 0 0; font-family: var(--f-serif); font-size: 0.98rem; color: #D9D2B8; line-height: 1.45; }
 .ws-card-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
 .ws-card-row .field { flex: 1; margin: 0.3rem 0; }
-.ws-card-row input { flex: 1; min-width: 8rem; }
+.ws-card-row input:not([type="checkbox"]):not([type="radio"]) { flex: 1; min-width: 8rem; }
 .ws-card-edit .field:first-child { margin-top: 0; }
 .ws-card > textarea { margin-top: 0.5rem; }
 .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
@@ -472,3 +472,5 @@ body.theme-gc .hub-hello h1 { background: linear-gradient(100deg, #F3EEE2 40%, #
 .ws-sea-tracks p { margin: 0.1rem 0 0; font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
 .ws-sea-tracks .btn { flex: none; }
 @media (prefers-reduced-motion: reduce) { .ws-hook { animation: none; } }
+.ws-asp-size { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+.ws-scene-aspects .ws-card-text::first-letter { text-transform: uppercase; }

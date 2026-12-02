@@ -61,7 +61,7 @@ export function SpotlightBar({ campaignId, characters, gmId, isGm, state }: {
               <span className="spot-beam" aria-hidden="true" />
               <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={40} />
               <span className="spot-name">{c.name.split(' ')[0]}</span>
-              <span className="spot-n" title="Volte che ha avuto la scena in questa sessione">{counts[c.id] ?? 0}</span>
+              {!!counts[c.id] && <span className="spot-n" title="Volte che ha avuto la scena in questa sessione">{counts[c.id]}</span>}
             </button>
           )
         })}
@@ -70,7 +70,7 @@ export function SpotlightBar({ campaignId, characters, gmId, isGm, state }: {
           <span className="spot-beam" aria-hidden="true" />
           <span className="spot-gm-icon" aria-hidden="true">M</span>
           <span className="spot-name">Master</span>
-          <span className="spot-n">{counts.gm ?? 0}</span>
+          {!!counts.gm && <span className="spot-n">{counts.gm}</span>}
         </button>
       </div>
       {shadow.length > 0 && <p className="hint spot-hint">Finora {shadow.map(c => c.name.split(' ')[0]).join(' e ')} {shadow.length > 1 ? 'hanno' : 'ha'} avuto poco spazio.</p>}

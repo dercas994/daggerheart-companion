@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TabsNav } from '../components/TabsNav'
 import { useApp } from '../App'
 import { useCampaignLive } from '../lib/live'
 import { go, type CampaignTab } from '../lib/router'
@@ -63,12 +64,12 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
   return (
     <>
       <TopBar game="wildsea" title={campaign.name} back="#/ws" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
-      <nav className="tabs campaign-tabs" role="tablist">
+      <TabsNav active={tab}>
         {(Object.keys(TAB_LABEL) as WsTab[]).filter(t => t !== 'lucciola' || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
-      </nav>
+      </TabsNav>
       <main className={`page tab-page ws-page ${player.current ? 'with-player' : ''}`}>
         {tab === 'tavolo' && <ArchivedBanner at={campaign.archived_at} isGm={isGm} onRestore={() => live.patchCampaign({ archived_at: null })} />}
         {tab === 'calendario' && <NextSession campaignId={id} campaignName={campaign.name} isGm={isGm} members={members} />}

@@ -2404,3 +2404,29 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .cal-other .btn-row { margin: 0.5rem 0 0.3rem; }
 .ns-cal-hint { margin: 0.2rem 0 0; }
 .google-msg { position: fixed; left: 50%; top: calc(4rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 90; width: min(30rem, calc(100vw - 1.6rem)); display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid var(--hope); box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+
+/* ---------- rifiniture (giro di revisione) ---------- */
+/* schede della campagna: sfumatura dove si può ancora scorrere */
+.campaign-tabs.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.2rem), transparent); }
+.campaign-tabs.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.2rem); mask-image: linear-gradient(to right, transparent, #000 2.2rem); }
+.campaign-tabs.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.2rem, #000 calc(100% - 2.2rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2.2rem, #000 calc(100% - 2.2rem), transparent); }
+/* tavolo del giocatore: respiro tra un riquadro e l'altro */
+.tab-page > .panel + .panel, .tab-page > .panel + section, .tab-page > section + .panel { margin-top: 1rem; }
+.tab-page > .panel + section > h2:first-child, .tab-page > .panel + .countdowns { margin-top: 1.4rem; }
+/* carte in uso: contenuto in alto, non spalmato sull'altezza della riga */
+.gear-item { align-content: start; }
+.cd-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+/* nodi di Totem: tendina e "Sciolto" sulla stessa riga */
+.tt-knot-body .ws-card-row { display: flex; align-items: center; gap: 0.7rem; }
+.tt-knot-body .ws-card-row .toggle { flex: 0 0 auto; width: auto; margin: 0; white-space: nowrap; }
+.tt-knot-body .ws-card-row .toggle input { width: auto; flex: none; margin: 0; }
+.tt-knot-body .ws-card-row select { flex: 1 1 0; min-width: 0; width: auto; }
+/* account: l'iniziale al centro (prima sembrava il contatore di una notifica) */
+.user-btn .user-initial { position: static; min-width: 0; height: auto; padding: 0; border-radius: 0; background: none; color: var(--parchment); font-family: var(--f-display); font-size: 1.15rem; font-weight: 600; line-height: 1; }
+.user-btn { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--hope) 22%, var(--dusk-3)), var(--dusk-2)); }
+/* il mio personaggio: il ritratto non tocca il nome */
+.mine-item .avatar { margin-right: 0; }
+.mine-item > .avatar, .mine-item > .av-wrap { flex: none; margin-right: 0.85rem; }
+/* spunte: mai larghe come un campo di testo */
+.toggle > input[type="checkbox"], .toggle > input[type="radio"] { width: auto !important; flex: none; }
+.tt-powers .toggle { flex: 0 0 auto; width: auto; white-space: nowrap; }

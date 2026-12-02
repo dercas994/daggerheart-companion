@@ -61,17 +61,22 @@ export function GmNotes({ be, campaignId, game = 'daggerheart' }: { be: Backend;
       <div className="gn-add" role="group" aria-label="Nuovo appunto">
         {KINDS.map(k => <button key={k} type="button" className="btn btn-ghost small" onClick={() => add(k)}>+ {NOTE_KIND[k].name}</button>)}
       </div>
-      <div className="gn-tools">
+      {notes.length > 0 && <div className="gn-tools">
         <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Cerca negli appunti" aria-label="Cerca negli appunti" />
         <div className="chip-grid">
-          {(['tutti', 'fissati', ...KINDS] as const).map(k => (
-            <button key={k} type="button" className={`chip ${filter === k ? 'sel' : ''}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-              {k === 'tutti' ? 'Tutti' : k === 'fissati' ? 'Fissati' : NOTE_KIND[k].many}
-              <span className="chip-n">{k === 'tutti' ? notes.length : k === 'fissati' ? notes.filter(x => x.pinned).length : notes.filter(x => x.kind === k).length}</span>
-            </button>
-          ))}
+          {(['tutti', 'fissati', ...KINDS] as const).map(k => {
+            const n = k === 'tutti' ? notes.length : k === 'fissati' ? notes.filter(x => x.pinned).length : notes.filter(x => x.kind === k).length
+            // i filtri vuoti non servono: restano solo quelli con qualcosa dentro (e quello attivo)
+            if (k !== 'tutti' && n === 0 && filter !== k) return null
+            return (
+              <button key={k} type="button" className={`chip ${filter === k ? 'sel' : ''}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+                {k === 'tutti' ? 'Tutti' : k === 'fissati' ? 'Fissati' : NOTE_KIND[k].many}
+                <span className="chip-n">{n}</span>
+              </button>
+            )
+          })}
         </div>
-      </div>
+      </div>}
       {notes.length === 0 && <p className="empty">Ancora nessun appunto. Prepara la prossima sessione, segnati i PNG con il loro modo di parlare, i luoghi, i segreti della trama.</p>}
       {notes.length > 0 && list.length === 0 && <p className="empty">Nessun appunto con questi filtri.</p>}
       <div className="gn-list">

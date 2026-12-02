@@ -8,15 +8,25 @@ const ROW1 = 'ABCDEFGHIJKLM'.split('')
 const ROW2 = 'NOPQRSTUVWXYZ'.split('')
 const NUMS = '1234567890'.split('')
 
-type Pt = { x: number; y: number }
+type Pt = { x: number; y: number; a?: number }
 function layout() {
   const pos: Record<string, Pt> = {}
-  const arc = (letters: string[], r: number, cy: number) => letters.forEach((l, i) => {
-    const t = -Math.PI + (Math.PI * (0.09 + 0.82 * (i / (letters.length - 1))))
-    pos[l] = { x: 200 + r * Math.cos(t), y: cy + r * Math.sin(t) * 0.6 }
-  })
-  arc(ROW1, 178, 200)
-  arc(ROW2, 142, 234)
+  // lettere a distanza costante lungo l'arco (non ad angolo costante: agli estremi si ammucchierebbero),
+  // ruotate come su una vera tavoletta
+  const arc = (letters: string[], r: number, cy: number) => {
+    const ry = r * 0.6, t0 = -Math.PI * 0.93, t1 = -Math.PI * 0.07, N = 400
+    const pts = Array.from({ length: N + 1 }, (_, k) => { const t = t0 + (t1 - t0) * k / N; return { t, x: 200 + r * Math.cos(t), y: cy + ry * Math.sin(t) } })
+    const cum = [0]; for (let k = 1; k <= N; k++) cum.push(cum[k - 1] + Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y))
+    letters.forEach((l, i) => {
+      const goal = cum[N] * i / (letters.length - 1)
+      let k = 0; while (k < N && cum[k] < goal) k++
+      const { t, x, y } = pts[k]
+      const a = Math.atan2(ry * Math.cos(t), -r * Math.sin(t)) * 180 / Math.PI
+      pos[l] = { x, y, a: Math.max(-40, Math.min(40, a * 0.7)) }
+    })
+  }
+  arc(ROW1, 166, 202)
+  arc(ROW2, 130, 236)
   NUMS.forEach((n, i) => { pos[n] = { x: 92 + i * 24, y: 252 } })
   pos.SI = { x: 52, y: 44 }
   pos.NO = { x: 348, y: 44 }
@@ -74,7 +84,7 @@ export function SpiritBoard({ msg, timer, compact }: { msg?: { id: string; text:
         <text x={pos.SI.x} y={pos.SI.y} className={`tb-word ${lit === 'SI' ? 'lit' : ''}`}>SÌ</text>
         <text x={pos.NO.x} y={pos.NO.y} className={`tb-word ${lit === 'NO' ? 'lit' : ''}`}>NO</text>
         <g className="tb-sun"><circle cx="200" cy="34" r="12" /><path d="M200 14v-6M214 20l4-4M186 20l-4-4M220 34h6M174 34h-6" /></g>
-        {[...ROW1, ...ROW2].map(l => <text key={l} x={pos[l].x} y={pos[l].y} className={`tb-letter ${lit === l ? 'lit' : ''}`}>{l}</text>)}
+        {[...ROW1, ...ROW2].map(l => <text key={l} x={pos[l].x} y={pos[l].y} transform={pos[l].a ? `rotate(${pos[l].a.toFixed(1)} ${pos[l].x.toFixed(1)} ${pos[l].y.toFixed(1)})` : undefined} className={`tb-letter ${lit === l ? 'lit' : ''}`}>{l}</text>)}
         {NUMS.map(n => <text key={n} x={pos[n].x} y={pos[n].y} className={`tb-num ${lit === n ? 'lit' : ''} ${timer != null && String(timer) === n ? 'timer' : ''}`}>{n}</text>)}
         <text x={pos.ADDIO.x} y={pos.ADDIO.y} className={`tb-word small ${lit === 'ADDIO' ? 'lit' : ''}`}>ARRIVEDERCI</text>
         <g className="tb-planchette" style={{ transform: `translate(${p.x}px, ${p.y + 5}px)` }}>

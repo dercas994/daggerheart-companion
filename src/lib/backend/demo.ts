@@ -105,6 +105,11 @@ export const demoBackend: Backend = {
   async saveShip(cid, d) { const db = load() as any; db.ships ??= {}; db.ships[cid] = d; save(db); emit({ t: 'ship', cid, d }) },
   async getWsGm(cid) { return (load() as any).wsgm?.[cid] ?? null },
   async saveWsGm(cid, d) { const db = load() as any; db.wsgm ??= {}; db.wsgm[cid] = d; save(db) },
+  async listCampaignHomebrew(cid) { return ((load() as any).chb ?? []).filter((x: any) => x.campaign_id === cid).map((x: any) => ({ ...x.data, id: x.id })) },
+  async saveCampaignHomebrew(cid, h) { const db = load() as any; db.chb ??= []; const { id, ...rest } = h; let x = id && db.chb.find((y: any) => y.id === id)
+    if (x) x.data = rest; else { x = { id: uid(), campaign_id: cid, data: rest }; db.chb.push(x) }
+    save(db); return { ...x.data, id: x.id } },
+  async deleteCampaignHomebrew(id) { const db = load() as any; db.chb = (db.chb ?? []).filter((y: any) => y.id !== id); save(db) },
   async listGameContent(game, kind) { return ((window as any).__gameContent ?? []).filter((x: any) => (!kind || x.kind === kind)) },
   async listGmNotes(cid) { return ((load() as any).notes ?? []).filter((n: any) => n.campaign_id === cid).sort((a: any, b: any) => b.updated_at.localeCompare(a.updated_at)) },
   async saveGmNote(cid, n) { const db = load() as any; db.notes ??= []; const now = new Date().toISOString(); let x = n.id && db.notes.find((y: any) => y.id === n.id)

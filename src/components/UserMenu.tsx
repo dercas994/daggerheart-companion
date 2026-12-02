@@ -18,12 +18,13 @@ export function UserMenu() {
     document.addEventListener('keydown', esc)
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc) }
   }, [open])
-  const initial = (user.display_name || '?').trim()[0]?.toUpperCase()
+  const initial = (user.display_name || '').trim()[0]?.toUpperCase()
   return (
     <div className="user-menu" ref={box}>
       <button className="user-btn" aria-label={`Il tuo account, ${user.display_name}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" /><path d="M4 20.5c1.4-4 4.4-6 8-6s6.6 2 8 6" /></svg>
-        <span className="user-initial" aria-hidden="true">{initial}</span>
+        {initial
+          ? <span className="user-initial" aria-hidden="true">{initial}</span>
+          : <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" /><path d="M4 20.5c1.4-4 4.4-6 8-6s6.6 2 8 6" /></svg>}
       </button>
       {open && createPortal(
         <div className="user-pop" role="menu" ref={pop}>
