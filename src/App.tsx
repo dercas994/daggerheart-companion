@@ -8,6 +8,7 @@ import { backend } from './lib/backend'
 import { useRoute } from './lib/router'
 import { Spinner, ToastHost } from './components/ui'
 import { AuthPage } from './pages/Auth'
+import { ScreenPage } from './pages/Screen'
 import { HubPage } from './pages/Hub'
 import { ForcePasswordChange } from './components/Account'
 import { HomePage } from './pages/Home'
@@ -56,6 +57,8 @@ export function Authed({ be }: { be: Backend }) {
   }, [])
 
   if (route.name === 'privacy') return <Themed game={null}><PrivacyPage /></Themed>
+  // lo schermo esterno non chiede l'accesso: basta il codice
+  if (route.name === 'screen') return <ScreenPage be={be} code={route.code} />
   if (user === undefined) return <div className="center-screen"><Spinner /></div>
   if (!user) return <AuthPage be={be} />
 

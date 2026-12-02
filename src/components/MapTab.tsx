@@ -26,6 +26,7 @@ export function MapTab({ campaignId, isGm, characters }: { campaignId: string; i
   const maps = useLiveList<GameMap>(be, campaignId, id => be.listMaps(id), 'onMaps')
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [screen, setScreen] = useState(false)
   const active = maps.items.find(m => m.active) ?? null
   // il master può guardare (e preparare) anche una mappa non in tavola
   const map = isGm ? (maps.items.find(m => m.id === pickedId) ?? active ?? maps.items[0] ?? null) : active
@@ -41,6 +42,7 @@ export function MapTab({ campaignId, isGm, characters }: { campaignId: string; i
             </select>
           )}
           <button className="btn btn-ghost small" onClick={() => setAdding(true)}>Nuova mappa</button>
+          <button className="btn btn-ghost small" onClick={() => setScreen(true)}>Schermo esterno</button>
         </div>
       )}
       {!map && (isGm
@@ -48,6 +50,7 @@ export function MapTab({ campaignId, isGm, characters }: { campaignId: string; i
         : <p className="empty">Il master non ha ancora messo una mappa in tavola. Quando lo fa, la vedi qui e puoi muovere il tuo personaggio.</p>)}
       {map && <MapBoard key={map.id} map={map} isGm={isGm} characters={characters} userId={user.id}
         onError={e => toast({ text: err(e), tone: 'error' })} reloadMaps={maps.reload} />}
+      {isGm && <ScreenSheet open={screen} onClose={() => setScreen(false)} campaignId={campaignId} />}
       {isGm && <NewMapSheet open={adding} onClose={() => setAdding(false)} campaignId={campaignId} first={maps.items.length === 0}
         onAdded={m => { setPickedId(m.id); maps.reload() }} />}
     </section>
@@ -438,6 +441,30 @@ function NpcSheet({ open, onClose, map, onError, onAdded }: { open: boolean; onC
       </div>
       <p className="hint">Compare al centro della mappa: poi trascinalo dove serve.</p>
       <button className="btn btn-primary" disabled={!label.trim()} onClick={add}>Aggiungi</button>
+    </Sheet>
+  )
+}
+
+/** Codice per aprire la mappa su un monitor o una TV, senza accesso. */
+function ScreenSheet({ open, onClose, campaignId }: { open: boolean; onClose: () => void; campaignId: string }) {
+  const { be } = useApp()
+  const [code, setCode] = useState<string | null>(null)
+  const act = useAsync()
+  const toast = useToast()
+  useEffect(() => { if (open && !code) act.run(() => be.screenCode(campaignId)).then(c => c && setCode(c)) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  const base = location.origin + location.pathname
+  const url = `${base}#/schermo`
+  return (
+    <Sheet open={open} onClose={onClose} title="Schermo esterno">
+      <p className="hint">Metti la mappa su un monitor o una TV che tutti vedono. Sul computer collegato apri questo indirizzo e inserisci il codice: vedrà la mappa in tavola a tutto schermo, come i giocatori, aggiornata in tempo reale. Non serve fare l’accesso.</p>
+      <p className="screen-url">{url.replace(/^https?:\/\//, '')}</p>
+      <div className="screen-code" aria-live="polite">{code ?? '······'}</div>
+      <ErrorLine error={act.error} />
+      <div className="btn-row">
+        {code && <a className="btn btn-primary small" href={`${url}/${code}`} target="_blank" rel="noopener">Apri qui</a>}
+        {code && <button className="btn btn-ghost small" onClick={() => navigator.clipboard?.writeText(`${url}/${code}`).then(() => toast({ text: 'Indirizzo copiato' })).catch(() => {})}>Copia il link</button>}
+        <button className="btn btn-ghost small" disabled={act.busy} onClick={() => act.run(() => be.screenCode(campaignId, true)).then(c => { if (c) { setCode(c); toast({ text: 'Nuovo codice: il vecchio non funziona più' }) } })}>Nuovo codice</button>
+      </div>
     </Sheet>
   )
 }

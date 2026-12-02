@@ -255,6 +255,10 @@ export const demoBackend: Backend = {
   async deleteToken(id) { const db = load() as any; const t = db.mapTokens.find((x: any) => x.id === id); db.mapTokens = db.mapTokens.filter((x: any) => x.id !== id); save(db); emit({ t: 'tokdel', cid: t?.campaign_id, id }) },
   mapLive(cid, h) { const me_ = Math.random().toString(36); const f = (e: MessageEvent) => { const m = e.data; if (m.cid !== cid || m.from === me_) return; if (m.t === 'mapmove') h.onMove(m.id, m.x, m.y); if (m.t === 'mapfog') h.onFog?.(m.map, m.hex) }
     bc.addEventListener('message', f); return { send(id, x, y) { bc.postMessage({ t: 'mapmove', cid, id, x, y, from: me_ }) }, sendFog(map, hex) { bc.postMessage({ t: 'mapfog', cid, map, hex, from: me_ }) }, close() { bc.removeEventListener('message', f) } } },
+  async screenCode(cid, regenerate) { const db = load() as any; db.screens ??= {}; if (!db.screens[cid] || regenerate) db.screens[cid] = Math.random().toString(36).slice(2, 8).toUpperCase(); save(db); return db.screens[cid] },
+  async screenState(code) { const db = load() as any; const cid = Object.keys(db.screens ?? {}).find(k => db.screens[k] === code.trim().toUpperCase()); if (!cid) return null
+    const k = db.campaigns.find((c: any) => c.id === cid); const m = (db.maps ?? []).find((x: any) => x.campaign_id === cid && x.active) ?? null
+    return { campaign_id: cid, campaign_name: k.name, game: k.game, map: m, tokens: m ? (db.mapTokens ?? []).filter((t: any) => t.map_id === m.id) : [] } },
   async listMedia(cid) { return (load().media ?? []).filter(m => m.campaign_id === cid).sort((a, b) => a.sort - b.sort) },
   async addMedia(cid, items) { const db = load(); db.media ??= []; const out = items.map(i => ({ id: uid(), campaign_id: cid, url: null, drive_id: null, sort: 0, created_by: me()!.id, created_at: new Date().toISOString(), ...i })); db.media.push(...out); save(db); emit({ t: 'media', cid }); return out },
   async updateMedia(id, patch) { const db = load(); const m = db.media!.find(x => x.id === id); Object.assign(m, patch); save(db); emit({ t: 'media', cid: m.campaign_id }) },

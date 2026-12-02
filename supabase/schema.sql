@@ -2444,3 +2444,7 @@ create trigger session_autofix after insert or update of vote on public.session_
 
 -- Nebbia sulle mappe (migrazione map_fog): maps.fog_on, fog (bytea, 1 bit per cella = svelato),
 -- fog_cols, fog_rows, fog_auto (raggio della visione dei PG); move_token svela il cerchio intorno al PG.
+
+-- Schermo esterno (migrazione map_screens): map_screens(campaign_id, code), screen_code() per il master,
+-- screen_state(code) leggibile senza accesso: mappa in tavola + segnalini. I movimenti in diretta passano
+-- dal canale broadcast "map:<campaign_id>".

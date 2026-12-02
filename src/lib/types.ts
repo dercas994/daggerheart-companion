@@ -391,6 +391,9 @@ export type NewMapToken = Omit<MapToken, 'id' | 'map_id' | 'campaign_id' | 'upda
 export interface MapLive { send(id: string, x: number, y: number): void; sendFog(mapId: string, hex: string): void; close(): void }
 export interface MapLiveHandlers { onMove(id: string, x: number, y: number): void; onFog?(mapId: string, hex: string): void }
 
+/** Quello che vede lo schermo esterno (pagina senza accesso, aperta con il codice). */
+export interface ScreenState { campaign_id: string; campaign_name: string; game: string; map: GameMap | null; tokens: MapToken[] }
+
 /** Materiale mandato dal master: recipients vuoto = tutto il tavolo; sent_at null = bozza. */
 export interface Handout { id: string; campaign_id: string; title: string; body: string; image_url: string | null; recipients: string[]; revealed: boolean; sent_at: string | null; created_at: string; updated_at: string }
 /** Notifica della campanella (le scrive il database quando succede qualcosa). */
@@ -581,6 +584,10 @@ export interface Backend {
   moveToken(id: string, x: number, y: number, path?: number[]): Promise<void>
   deleteToken(id: string): Promise<void>
   mapLive(campaignId: string, h: MapLiveHandlers): MapLive
+  /** Codice dello schermo esterno (il master lo crea o lo rinnova). */
+  screenCode(campaignId: string, regenerate?: boolean): Promise<string>
+  /** Stato della mappa in tavola per lo schermo esterno: null se il codice non esiste. */
+  screenState(code: string): Promise<ScreenState | null>
   listMedia(campaignId: string): Promise<Media[]>
   addMedia(campaignId: string, items: NewMedia[]): Promise<Media[]>
   updateMedia(id: string, patch: Partial<Pick<Media, 'title' | 'album' | 'sort'>>): Promise<void>

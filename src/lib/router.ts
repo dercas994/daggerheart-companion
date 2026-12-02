@@ -8,6 +8,7 @@ export type Route =
   | { name: 'wizard'; campaignId: string }
   | { name: 'character'; id: string }
   | { name: 'privacy' }
+  | { name: 'screen'; code: string }
 
 export type CampaignTab = 'tavolo' | 'mappa' | 'scontro' | 'homebrew' | 'storia' | 'galleria' | 'musica' | 'nave' | 'lucciola' | 'spirito' | 'scuola' | 'appunti' | 'materiali' | 'calendario'
 const TABS: CampaignTab[] = ['tavolo', 'mappa', 'scontro', 'homebrew', 'storia', 'galleria', 'musica', 'nave', 'lucciola', 'spirito', 'scuola', 'appunti', 'materiali', 'calendario']
@@ -18,6 +19,7 @@ export function parse(hash: string): Route {
   if (p[0] === 'c' && p[1]) return { name: 'campaign', id: p[1], tab: TABS.includes(p[2] as CampaignTab) ? p[2] as CampaignTab : 'tavolo' }
   if (p[0] === 'pg' && p[1]) return { name: 'character', id: p[1] }
   if (p[0] === 'privacy') return { name: 'privacy' }
+  if (p[0] === 'schermo') return { name: 'screen', code: p[1] ?? '' }
   if (p[0] === 'dh') return { name: 'home', game: 'daggerheart' }
   if (p[0] === 'ws') return { name: 'home', game: 'wildsea' }
   if (p[0] === 'tt') return { name: 'home', game: 'totem' }

@@ -2626,3 +2626,25 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .map-dim { position: absolute; inset: 0; pointer-events: none; z-index: 1; background: rgba(7, 6, 16, .62); mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
 .map-dim.gm { background: rgba(7, 6, 16, .3); }
 .map-fog.gm { opacity: .6; }
+
+/* Schermo esterno */
+body.screen-mode { overflow: hidden; background: #07060d; }
+.screen-gate { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; padding: 2rem; }
+.screen-gate h1 { margin: 0; font-family: var(--f-display); font-size: clamp(1.8rem, 4vw, 2.8rem); }
+.screen-gate p { margin: 0; color: var(--muted); max-width: 30rem; }
+.screen-gate form { display: flex; gap: .7rem; flex-wrap: wrap; justify-content: center; }
+.screen-gate input { font: 700 2rem/1 var(--f-ui, inherit); letter-spacing: .35em; text-align: center; width: 12ch; padding: .55rem .4rem .55rem .75rem; text-transform: uppercase; }
+.screen-logo { width: 7rem; height: 7rem; filter: drop-shadow(0 8px 28px rgba(124, 92, 224, .45)); }
+.screen { position: fixed; inset: 0; background: radial-gradient(ellipse at center, #15122a, #06050c); cursor: none; }
+.screen.chrome { cursor: default; }
+.screen-box { position: absolute; inset: 0; overflow: hidden; }
+.screen-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .8rem; text-align: center; }
+.screen-wait h1 { margin: 0; font-family: var(--f-display); font-size: clamp(2rem, 5vw, 3.4rem); }
+.screen-wait p { margin: 0; color: var(--muted); animation: fog-breathe 2.4s ease-in-out infinite alternate; }
+.screen-token { transition: left .25s ease-out, top .25s ease-out, opacity .6s; }
+.screen-bar { position: absolute; left: 50%; bottom: 1rem; transform: translate(-50%, 10px); display: flex; gap: .6rem; align-items: center; padding: .45rem .6rem .45rem 1rem;
+  border-radius: 999px; background: rgba(12, 10, 22, .85); border: 1px solid var(--line); opacity: 0; transition: opacity .4s, transform .4s; pointer-events: none; white-space: nowrap; }
+.screen.chrome .screen-bar { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.screen-bar span { color: var(--muted); font-size: .9rem; margin-right: .3rem; }
+.screen-url { margin: .2rem 0 0; font-size: .95rem; word-break: break-all; color: var(--hope); }
+.screen-code { font: 700 2.6rem/1 var(--f-ui, monospace); letter-spacing: .3em; text-align: center; padding: .8rem; margin: .6rem 0; border: 1px dashed var(--line); border-radius: var(--r-m); }

@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, GameMap, MapToken, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, GameMap, MapToken, Media, ScreenState, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -695,6 +695,19 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         sendFog(map, hex) { void ch.send({ type: 'broadcast', event: 'fog', payload: { map, hex } }) },
         close() { sb.removeChannel(ch) },
       }
+    },
+    async screenCode(campaignId, regenerate) {
+      const { data, error } = await sb.rpc('screen_code', { p_campaign: campaignId, p_new: !!regenerate })
+      fail(error)
+      return data as string
+    },
+    async screenState(code) {
+      const { data, error } = await sb.rpc('screen_state', { p_code: code })
+      fail(error)
+      if (!data) return null
+      const st = data as ScreenState
+      if (st.map) st.map.fog = st.map.fog || null
+      return st
     },
     async addMedia(campaignId, items) {
       const { data, error } = await sb.from('campaign_media').insert(items.map(i => ({ ...i, campaign_id: campaignId }))).select()
