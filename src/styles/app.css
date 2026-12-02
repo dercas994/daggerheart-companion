@@ -2652,3 +2652,9 @@ body.screen-mode { overflow: hidden; background: #07060d; }
 .map-fog-wrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; z-index: 1; }
 /* sul telefono le nuvole stanno ferme: muoverle sotto la maschera fa scattare tutto */
 .map-fog-wrap.still .fog-cloud, .map-fog-wrap.still .fog-veil { animation: none; will-change: auto; }
+.map-walls { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; image-rendering: pixelated; }
+.map-placing { display: flex; gap: .6rem; align-items: center; justify-content: space-between; padding: .5rem .8rem; border-radius: var(--r-m); background: rgba(255, 226, 150, .1); border: 1px solid rgba(255, 226, 150, .35); animation: push-in .3s ease-out; }
+.map-pc-list { display: flex; gap: .5rem; flex-wrap: wrap; margin: .4rem 0 .8rem; }
+.map-brush.muro { border-color: rgba(240, 90, 70, .95); }
+.map-brush.gomma { border-color: rgba(255, 255, 255, .6); border-style: dotted; }
+.map-view.placing { cursor: copy; }

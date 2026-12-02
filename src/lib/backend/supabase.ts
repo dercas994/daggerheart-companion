@@ -654,7 +654,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const { data, error } = await sb.from('maps').select('*').eq('campaign_id', campaignId).order('created_at')
       fail(error)
       // bytea arriva come "\\x0a1b…": tengo solo l'esadecimale
-      return ((data ?? []) as GameMap[]).map(m => ({ ...m, fog: typeof m.fog === 'string' ? m.fog.replace(/^\\x/, '') : null }))
+      return ((data ?? []) as GameMap[]).map(m => ({ ...m, fog: typeof m.fog === 'string' ? m.fog.replace(/^\\x/, '') : null, walls: typeof m.walls === 'string' ? m.walls.replace(/^\\x/, '') : null }))
     },
     async addMap(campaignId, title, imageUrl) {
       const { data, error } = await sb.from('maps').insert({ campaign_id: campaignId, title, image_url: imageUrl }).select().single()
@@ -664,6 +664,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     async updateMap(id, patch) {
       const p: Record<string, unknown> = { ...patch }
       if (typeof patch.fog === 'string') p.fog = '\\x' + patch.fog
+      if (typeof patch.walls === 'string') p.walls = '\\x' + patch.walls
       const { error } = await sb.from('maps').update(p).eq('id', id)
       fail(error)
     },
@@ -687,9 +688,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       // percorso: al massimo 60 punti, presi a intervalli regolari
       let pts = path ?? []
       if (pts.length > 120) { const step = pts.length / 2 / 60, out: number[] = []; for (let i = 0; i < 60; i++) { const k = Math.floor(i * step) * 2; out.push(pts[k], pts[k + 1]) } pts = out }
-      const { error } = pts.length
-        ? await sb.rpc('move_token_path', { p_token: id, p_x: x, p_y: y, p_path: pts })
-        : await sb.rpc('move_token', { p_token: id, p_x: x, p_y: y })
+      const { error } = await sb.rpc('move_token_path', { p_token: id, p_x: x, p_y: y, p_path: pts })
       fail(error)
     },
     async deleteToken(id) { const { error } = await sb.from('map_tokens').delete().eq('id', id); fail(error) },
@@ -714,7 +713,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       if (!data) return null
       const st = data as ScreenState
-      if (st.map) st.map.fog = st.map.fog || null
+      if (st.map) { st.map.fog = st.map.fog || null; st.map.walls = st.map.walls || null }
       return st
     },
     async addMedia(campaignId, items) {

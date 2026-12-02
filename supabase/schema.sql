@@ -2449,3 +2449,7 @@ create trigger session_autofix after insert or update of vote on public.session_
 -- screen_state(code) leggibile senza accesso: mappa in tavola + segnalini. I movimenti in diretta passano
 -- dal canale broadcast "map:<campaign_id>".
 -- move_token_path(token, x, y, path real[]): come move_token ma svela anche lungo il percorso (visione dei PG)
+
+-- Muri (migrazione map_walls): maps.walls (bytea, 1 bit per cella = muro), wall_cols, wall_rows;
+-- wall_line_free() e move_token_path() con linea di vista (la visione non passa i muri);
+-- screen_state include i muri (migrazione screen_state_walls).

@@ -383,6 +383,8 @@ export interface GameMap {
   id: string; campaign_id: string; title: string; image_url: string; active: boolean; locked: boolean; created_at: string
   /** Nebbia: griglia fog_cols × fog_rows di bit (1 = svelato) in esadecimale; fog_auto = raggio della visione dei PG in celle (0 = spenta). */
   fog_on: boolean; fog: string | null; fog_cols: number; fog_rows: number; fog_auto: number
+  /** Muri: griglia wall_cols × wall_rows di bit (1 = muro) in esadecimale. */
+  walls?: string | null; wall_cols?: number; wall_rows?: number
 }
 /** Segnalino sulla mappa: x/y da 0 a 1 rispetto all'immagine; character_id = PG del giocatore che lo muove. */
 export interface MapToken { id: string; map_id: string; campaign_id: string; character_id: string | null; label: string; color: string; image_url: string | null; x: number; y: number; size: number; updated_at?: string }
@@ -574,7 +576,7 @@ export interface Backend {
 
   listMaps(campaignId: string): Promise<GameMap[]>
   addMap(campaignId: string, title: string, imageUrl: string): Promise<GameMap>
-  updateMap(id: string, patch: Partial<Pick<GameMap, 'title' | 'locked' | 'fog_on' | 'fog' | 'fog_cols' | 'fog_rows' | 'fog_auto'>>): Promise<void>
+  updateMap(id: string, patch: Partial<Pick<GameMap, 'title' | 'locked' | 'fog_on' | 'fog' | 'fog_cols' | 'fog_rows' | 'fog_auto' | 'walls' | 'wall_cols' | 'wall_rows'>>): Promise<void>
   setActiveMap(id: string): Promise<void>
   deleteMap(m: GameMap): Promise<void>
   listTokens(mapId: string): Promise<MapToken[]>

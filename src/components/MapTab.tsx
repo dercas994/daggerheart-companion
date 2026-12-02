@@ -5,7 +5,8 @@ import { prepareImage } from '../lib/image'
 import { imageSrc } from '../lib/drive'
 import type { Character, GameMap, MapToken, MapLive } from '../lib/types'
 import { MediaImg } from './Gallery'
-import { FogLayer, fogBytes, fogHex, fogPaint, fogRevealed } from './MapFog'
+import { FogLayer, fogBytes, fogHex, fogPaint, fogRevealed, fogSee } from './MapFog'
+import { detectWalls, reach, wallBytes, wallHex, wallPaint, type Walls } from '../lib/mapWalls'
 import { ErrorLine, Sheet, Stepper, useAsync, useToast } from './ui'
 
 /*
@@ -111,9 +112,11 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   const [view, setView] = useState({ x: 0, y: 0, s: 1 })
   const [editing, setEditing] = useState<MapToken | null>(null)
   const [npc, setNpc] = useState(false)
+  const [pcPick, setPcPick] = useState(false)
+  const [detecting, setDetecting] = useState(false)
   const [confirmDel, setConfirmDel] = useState(false)
   const viewRef = useRef<HTMLDivElement>(null)
-  const dragging = useRef<{ id: string; pid: number; sx: number; sy: number; moved: boolean; last: number; path: number[] } | null>(null)
+  const dragging = useRef<{ id: string; pid: number; sx: number; sy: number; moved: boolean; last: number; path: number[]; cx?: number; cy?: number } | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ d: number; mx: number; my: number; view: typeof view } | null>(null)
   const live = useRef<MapLive | null>(null)
@@ -130,7 +133,16 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   useEffect(() => { viewNow.current = view }, [view])
   const mapRef = useRef(map); mapRef.current = map
   // nebbia
-  const [tool, setTool] = useState<'move' | 'svela' | 'copri'>('move')
+  const [tool, setTool] = useState<'move' | 'svela' | 'copri' | 'muro' | 'gomma'>('move')
+  const [wallsOpen, setWallsOpen] = useState(false)
+  const walls = useRef<Walls | null>(null)
+  const [wallVer, setWallVer] = useState(0)
+  useEffect(() => {
+    if (painting.current && (tool === 'muro' || tool === 'gomma')) return
+    walls.current = map.walls ? { b: wallBytes(map.wall_cols ?? 160, map.wall_rows ?? 100, map.walls), cols: map.wall_cols ?? 160, rows: map.wall_rows ?? 100 } : null
+    setWallVer(v => v + 1)
+  }, [map.walls, map.wall_cols, map.wall_rows]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [placing, setPlacing] = useState<null | { kind: 'pc'; c: Character } | { kind: 'npc'; label: string; color: string; size: number }>(null)
   const [brush, setBrush] = useState(3)
   const [asPlayers, setAsPlayers] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
@@ -143,7 +155,8 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     setFogVer(v => v + 1)
   }, [map.fog, map.fog_cols, map.fog_rows])
   const fogOn = map.fog_on
-  const painter = isGm && fogOn && tool !== 'move'
+  const wallTool = tool === 'muro' || tool === 'gomma'
+  const painter = isGm && ((fogOn && (tool === 'svela' || tool === 'copri')) || (wallsOpen && wallTool))
 
   // segnalini + aggiornamenti dal database + canale in diretta
   useEffect(() => {
@@ -159,7 +172,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
         setTokens(ts => {
           const t = ts.find(z => z.id === id)
           const m = mapRef.current
-          if (t?.character_id && m.fog_on && m.fog_auto > 0 && fogPaint(bits.current, m.fog_cols, m.fog_rows, x, y, m.fog_auto, true)) setFogVer(v => v + 1)
+          if (t?.character_id && m.fog_on && m.fog_auto > 0 && fogSee(bits.current, m.fog_cols, m.fog_rows, x, y, m.fog_auto, walls.current)) setFogVer(v => v + 1)
           return ts.map(z => z.id === id ? { ...z, x, y } : z)
         })
       },
@@ -206,12 +219,23 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     const el = viewRef.current!
     el.setPointerCapture(e.pointerId)
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (placing && pointers.current.size === 1) {
+      const p = toMap(e.clientX, e.clientY)
+      const what = placing
+      setPlacing(null)
+      pointers.current.delete(e.pointerId)
+      const tok = what.kind === 'pc'
+        ? { character_id: what.c.id, label: what.c.name, color: (what.c.data as { accent?: string })?.accent || COLORS[0], image_url: (what.c.data as { portrait_url?: string })?.portrait_url || null, x: p.x, y: p.y, size: 1 }
+        : { character_id: null, label: what.label, color: what.color, image_url: null, x: p.x, y: p.y, size: what.size }
+      be.addTokens(map, [tok]).then(() => be.listTokens(map.id).then(setTokens)).catch(onError)
+      return
+    }
     if (painter && pointers.current.size === 1) {
       painting.current = { pid: e.pointerId, last: 0 }
       paintAt(e.clientX, e.clientY)
       return
     }
-    if (painting.current && pointers.current.size === 2) { painting.current = null; saveFog() }
+    if (painting.current && pointers.current.size === 2) { painting.current = null; savePaint() }
     const tokId = (e.target as HTMLElement).closest<HTMLElement>('[data-token]')?.dataset.token
     const tok = tokId ? tokens.find(t => t.id === tokId) : null
     if (tok && pointers.current.size === 1 && (canMove(tok) || isGm)) {
@@ -227,11 +251,21 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   }
   function paintAt(cx: number, cy: number) {
     const p = toMap(cx, cy)
+    if (wallTool) {
+      if (!walls.current && nat) { const cols = 160, rows = Math.max(16, Math.round(160 * nat.h / nat.w)); walls.current = { b: wallBytes(cols, rows, null), cols, rows } }
+      if (walls.current && wallPaint(walls.current, p.x, p.y, brush * 0.8, tool === 'muro')) setWallVer(v => v + 1)
+      return
+    }
     if (fogPaint(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, brush, tool === 'svela')) {
       setFogVer(v => v + 1)
       const now = performance.now(), pt = painting.current
       if (pt && now - pt.last > 120) { pt.last = now; live.current?.sendFog(map.id, fogHex(bits.current)) }
     }
+  }
+  function savePaint() {
+    if (!wallTool) return saveFog()
+    const w = walls.current
+    if (w) be.updateMap(map.id, { walls: wallHex(w.b), wall_cols: w.cols, wall_rows: w.rows }).catch(onError)
   }
   function saveFog() {
     const hex = fogHex(bits.current)
@@ -254,8 +288,10 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
       const tok = tokens.find(t => t.id === d.id)
       if (!tok || !canMove(tok)) return
       d.moved = true
-      const p = toMap(e.clientX, e.clientY)
-      if (fogOn && map.fog_auto > 0 && tok.character_id && fogPaint(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, true)) { setFogVer(v => v + 1); d.path.push(p.x, p.y) }
+      const want = toMap(e.clientX, e.clientY)
+      const p = isGm ? want : reach(walls.current, tok.x, tok.y, want.x, want.y)
+      d.cx = p.x; d.cy = p.y
+      if (fogOn && map.fog_auto > 0 && tok.character_id && fogSee(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, walls.current)) { setFogVer(v => v + 1); d.path.push(p.x, p.y) }
       setTokens(ts => ts.map(t => t.id === d.id ? { ...t, x: p.x, y: p.y } : t))
       const now = performance.now()
       if (now - d.last > 70) { d.last = now; live.current?.send(d.id, p.x, p.y) }
@@ -275,7 +311,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   }
   function up(e: React.PointerEvent) {
     pointers.current.delete(e.pointerId)
-    if (painting.current?.pid === e.pointerId) { painting.current = null; saveFog(); if (e.pointerType === 'touch') setCursor(null); return }
+    if (painting.current?.pid === e.pointerId) { painting.current = null; savePaint(); if (e.pointerType === 'touch') setCursor(null); return }
     if (pointers.current.size < 2) gesture.current = null
     const d = dragging.current
     if (!d || d.pid !== e.pointerId) return
@@ -283,9 +319,9 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     const tok = tokens.find(t => t.id === d.id)
     if (!tok) return
     if (!d.moved) { if (isGm) setEditing(tok); return }
-    const p = toMap(e.clientX, e.clientY)
+    const p = d.cx !== undefined ? { x: d.cx, y: d.cy! } : toMap(e.clientX, e.clientY)
     live.current?.send(tok.id, p.x, p.y)
-    if (fogOn && map.fog_auto > 0 && tok.character_id && fogPaint(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, true)) setFogVer(v => v + 1)
+    if (fogOn && map.fog_auto > 0 && tok.character_id && fogSee(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, walls.current)) setFogVer(v => v + 1)
     be.moveToken(tok.id, p.x, p.y, d.path).catch(er => { onError(er); be.listTokens(map.id).then(setTokens).catch(() => {}) })
   }
   function wheel(e: React.WheelEvent) {
@@ -329,7 +365,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   }
   async function toggleVision() {
     const r = map.fog_auto > 0 ? 0 : 6
-    if (r) for (const t of tokens) if (t.character_id) fogPaint(bits.current, map.fog_cols, map.fog_rows, t.x, t.y, r, true)
+    if (r) for (const t of tokens) if (t.character_id) fogSee(bits.current, map.fog_cols, map.fog_rows, t.x, t.y, r, walls.current)
     setFogVer(v => v + 1)
     await be.updateMap(map.id, { fog_auto: r, ...(r ? { fog: fogHex(bits.current) } : {}) }).then(reloadMaps).catch(onError)
   }
@@ -340,8 +376,9 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
         {isGm ? <>
           {!map.active && <button className="btn btn-primary small" onClick={() => be.setActiveMap(map.id).then(reloadMaps).catch(onError)}>Metti in tavola</button>}
           {map.active && <span className="map-live-tag">In tavola</span>}
-          {missingParty > 0 && <button className="btn btn-ghost small" onClick={addParty}>Aggiungi il gruppo</button>}
+          {missingParty > 0 && <button className="btn btn-ghost small" onClick={() => setPcPick(true)}>Metti un PG</button>}
           <button className="btn btn-ghost small" onClick={() => setNpc(true)}>Aggiungi PNG</button>
+          <button className={`btn small ${wallsOpen ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={wallsOpen} onClick={() => { setWallsOpen(o => !o); setTool(t => (t === 'muro' || t === 'gomma') ? 'move' : t) }}>Muri</button>
           <button className={`btn small ${map.locked ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={map.locked} onClick={() => be.updateMap(map.id, { locked: !map.locked }).then(reloadMaps).catch(onError)}>{map.locked ? 'Movimenti bloccati' : 'Blocca movimenti'}</button>
           <button className={`btn small ${fogOn ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={fogOn} onClick={toggleFog}>{fogOn ? 'Nebbia accesa' : 'Nebbia'}</button>
           <button className="btn btn-ghost small danger-text" onClick={() => setConfirmDel(true)}>Elimina mappa</button>
@@ -353,6 +390,38 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
         </>}
         <button className="btn btn-ghost small map-fit" onClick={fit} aria-label="Adatta allo schermo">Adatta</button>
       </div>
+      {placing && (
+        <div className="map-placing">
+          <span>Tocca la mappa dove mettere <b>{placing.kind === 'pc' ? placing.c.name : placing.label}</b></span>
+          <button className="btn btn-ghost small" onClick={() => setPlacing(null)}>Annulla</button>
+        </div>
+      )}
+      {isGm && wallsOpen && (
+        <div className="map-fogbar">
+          <span className="map-hint">I muri fermano i giocatori e la loro vista. Li vedi in rosso solo tu.</span>
+          <div className="seg" role="group" aria-label="Rileva i muri">
+            {([[1, 'Rileva: netti'], [2, 'medi'], [3, 'tanti']] as const).map(([lv, l]) => (
+              <button key={lv} disabled={detecting || !nat} onClick={async () => {
+                if (!nat) return
+                setDetecting(true)
+                try {
+                  const cols = 160, rows = Math.max(16, Math.round(160 * nat.h / nat.w))
+                  const b = await detectWalls(map.image_url, cols, rows, lv)
+                  walls.current = { b, cols, rows }; setWallVer(v => v + 1)
+                  await be.updateMap(map.id, { walls: wallHex(b), wall_cols: cols, wall_rows: rows })
+                } catch (e) { onError(e) } finally { setDetecting(false) }
+              }}>{detecting ? 'Cerco…' : l}</button>
+            ))}
+          </div>
+          <div className="seg" role="group" aria-label="Pennello muri">
+            {(['move', 'muro', 'gomma'] as const).map(t => <button key={t} className={tool === t ? 'sel' : ''} aria-pressed={tool === t} onClick={() => setTool(t)}>{t === 'move' ? 'Muovi' : t === 'muro' ? 'Disegna muro' : 'Gomma'}</button>)}
+          </div>
+          {wallTool && <div className="seg" role="group" aria-label="Pennello">
+            {[[1.5, 'Fine'], [3, 'Medio'], [6, 'Largo']].map(([r, l]) => <button key={l} className={brush === r ? 'sel' : ''} aria-pressed={brush === r} onClick={() => setBrush(r as number)}>{l}</button>)}
+          </div>}
+          {map.walls && <button className="btn btn-ghost small danger-text" onClick={() => { walls.current = null; setWallVer(v => v + 1); be.updateMap(map.id, { walls: null }).then(reloadMaps).catch(onError) }}>Togli tutti i muri</button>}
+        </div>
+      )}
       {isGm && fogOn && (
         <div className="map-fogbar">
           <div className="seg" role="group" aria-label="Strumento">
@@ -376,15 +445,16 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
           </div>
         </div>
       )}
-      <div ref={viewRef} className={`map-view ${map.locked && !isGm ? 'locked' : ''} ${painter ? 'brush' : ''}`} style={{ height: boxH }} onPointerLeave={() => setCursor(null)}
+      <div ref={viewRef} className={`map-view ${map.locked && !isGm ? 'locked' : ''} ${painter ? 'brush' : ''} ${placing ? 'placing' : ''}`} style={{ height: boxH }} onPointerLeave={() => setCursor(null)}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
         <div ref={stageRef} className="map-stage" style={{ width: nat?.w ?? 0, height: nat?.h ?? 0, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           <img src={map.image_url} alt={map.title} draggable={false} referrerPolicy="no-referrer"
             onLoad={e => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
           {nat && fogOn && <FogLayer bits={bits.current} version={fogVer} cols={map.fog_cols} rows={map.fog_rows} w={nat.w} h={nat.h} gm={isGm && !asPlayers}
-            vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto}
+            vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto} walls={walls.current} wallsVer={wallVer}
             px={Math.round(nat.w * Math.max(view.s, (boxW || 400) / nat.w) * (window.devicePixelRatio || 1) / 200) * 200} />}
-          {nat && cursor && painter && <div className={`map-brush ${tool}`} style={{ left: cursor.x * nat.w, top: cursor.y * nat.h, width: (brush * 2 / map.fog_cols) * nat.w, height: (brush * 2 / map.fog_cols) * nat.w }} />}
+          {nat && isGm && wallsOpen && <WallsOverlay walls={walls.current} ver={wallVer} w={nat.w} h={nat.h} />}
+          {nat && cursor && painter && <div className={`map-brush ${tool}`} style={{ left: cursor.x * nat.w, top: cursor.y * nat.h, width: (wallTool ? (brush * 1.6 / 160) : (brush * 2 / map.fog_cols)) * nat.w, height: (wallTool ? (brush * 1.6 / 160) : (brush * 2 / map.fog_cols)) * nat.w }} />}
           {nat && ordered.map(t => {
             // mai più piccolo di ~28 px sullo schermo, anche a mappa rimpicciolita
             const d = Math.max(short * BASE, 28 / view.s) * t.size
@@ -405,7 +475,18 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
         {!nat && <p className="map-loading">Carico la mappa…</p>}
       </div>
       {isGm && <TokenSheet token={editing} onClose={() => setEditing(null)} onError={onError} />}
-      {isGm && <NpcSheet open={npc} onClose={() => setNpc(false)} map={map} onError={onError} onAdded={() => be.listTokens(map.id).then(setTokens).catch(() => {})} />}
+      {isGm && <NpcSheet open={npc} onClose={() => setNpc(false)} onPlace={(label, color, size) => setPlacing({ kind: 'npc', label, color, size })} />}
+      {isGm && (
+        <Sheet open={pcPick} onClose={() => setPcPick(false)} title="Metti un personaggio">
+          <p className="hint">Scegli chi mettere, poi tocca la mappa nel punto giusto. Da lì il giocatore lo muove da solo.</p>
+          <div className="map-pc-list">
+            {characters.filter(c => !tokens.some(t => t.character_id === c.id)).map(c => (
+              <button key={c.id} className="btn btn-ghost" onClick={() => { setPcPick(false); setPlacing({ kind: 'pc', c }) }}>{c.name}</button>
+            ))}
+          </div>
+          <button className="btn btn-ghost small" onClick={() => { setPcPick(false); addParty() }}>Mettili tutti al centro</button>
+        </Sheet>
+      )}
     </>
   )
 }
@@ -433,15 +514,13 @@ function TokenSheet({ token, onClose, onError }: { token: MapToken | null; onClo
   )
 }
 
-function NpcSheet({ open, onClose, map, onError, onAdded }: { open: boolean; onClose: () => void; map: GameMap; onError: (e: unknown) => void; onAdded: () => void }) {
-  const { be } = useApp()
+function NpcSheet({ open, onClose, onPlace }: { open: boolean; onClose: () => void; onPlace: (label: string, color: string, size: number) => void }) {
   const [label, setLabel] = useState('')
   const [color, setColor] = useState('#DE5C44')
   const [size, setSize] = useState(1)
   const add = () => {
     if (!label.trim()) return
-    be.addTokens(map, [{ character_id: null, label: label.trim(), color, image_url: null, x: 0.5, y: 0.5, size }])
-      .then(() => { onAdded(); setLabel(''); onClose() }).catch(onError)
+    onPlace(label.trim(), color, size); setLabel(''); onClose()
   }
   return (
     <Sheet open={open} onClose={onClose} title="Aggiungi un PNG">
@@ -450,10 +529,26 @@ function NpcSheet({ open, onClose, map, onError, onAdded }: { open: boolean; onC
       <div className="field"><span>Colore</span>
         <div className="map-colors">{COLORS.map(c => <button key={c} type="button" aria-label={c} aria-pressed={color === c} className={color === c ? 'sel' : ''} style={{ background: c }} onClick={() => setColor(c)} />)}</div>
       </div>
-      <p className="hint">Compare al centro della mappa: poi trascinalo dove serve.</p>
-      <button className="btn btn-primary" disabled={!label.trim()} onClick={add}>Aggiungi</button>
+      <p className="hint">Poi tocca la mappa nel punto dove metterlo.</p>
+      <button className="btn btn-primary" disabled={!label.trim()} onClick={add}>Scegli il punto</button>
     </Sheet>
   )
+}
+
+/** I muri in rosso, visibili solo al master mentre li sistema. */
+function WallsOverlay({ walls, ver, w, h }: { walls: Walls | null; ver: number; w: number; h: number }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    if (!c) return
+    if (!walls) { c.width = 1; c.height = 1; return }
+    c.width = walls.cols; c.height = walls.rows
+    const ctx = c.getContext('2d')!
+    const img = ctx.createImageData(walls.cols, walls.rows)
+    for (let k = 0; k < walls.cols * walls.rows; k++) if ((walls.b[k >> 3] >> (k & 7)) & 1) { img.data[k * 4] = 240; img.data[k * 4 + 1] = 70; img.data[k * 4 + 2] = 60; img.data[k * 4 + 3] = 170 }
+    ctx.putImageData(img, 0, 0)
+  }, [walls, ver])
+  return <canvas ref={ref} className="map-walls" style={{ width: w, height: h }} aria-hidden="true" />
 }
 
 /** Codice per aprire la mappa su un monitor o una TV, senza accesso. */

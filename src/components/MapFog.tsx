@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef } from 'react'
+import { lineFree, type Walls } from '../lib/mapWalls'
 
 /*
  * Nebbia della mappa.
@@ -24,6 +25,19 @@ export function fogPaint(b: Uint8Array, cols: number, rows: number, x: number, y
       const k = j * cols + i, was = fogGet(b, k)
       if (on && !was) { b[k >> 3] |= 1 << (k & 7); changed = true }
       if (!on && was) { b[k >> 3] &= ~(1 << (k & 7)); changed = true }
+    }
+  return changed
+}
+/** Visione di un PG: svela il cerchio intorno, ma non oltre i muri. */
+export function fogSee(b: Uint8Array, cols: number, rows: number, x: number, y: number, r: number, walls: Walls | null) {
+  const cx = x * cols, cy = y * rows
+  let changed = false
+  for (let j = Math.max(0, Math.floor(cy - r)); j <= Math.min(rows - 1, Math.ceil(cy + r)); j++)
+    for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(cols - 1, Math.ceil(cx + r)); i++) {
+      const k = j * cols + i
+      if (fogGet(b, k) || (i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 > r * r) continue
+      if (!lineFree(walls, x, y, (i + 0.5) / cols, (j + 0.5) / rows)) continue
+      b[k >> 3] |= 1 << (k & 7); changed = true
     }
   return changed
 }
@@ -135,9 +149,10 @@ class MaskPainter {
  * Nebbia vera e propria (zone mai viste) e, con la visione dei PG, una penombra sulle zone
  * già esplorate che in questo momento nessun personaggio vede. Tutto si muove con i segnalini.
  */
-export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius, px }: {
+export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius, px, walls, wallsVer }: {
   bits: Uint8Array; version: number; cols: number; rows: number; w: number; h: number; gm: boolean
   vision: { x: number; y: number }[] | null; radius: number
+  walls?: Walls | null; wallsVer?: number
   /** larghezza in pixel veri con cui la mappa appare sullo schermo: la nebbia si disegna a quella definizione */
   px?: number
 }) {
@@ -166,7 +181,7 @@ export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h
       const cx = v.x * cols, cy = v.y * rows
       for (let j = Math.max(0, Math.floor(cy - radius)); j <= Math.min(rows - 1, Math.ceil(cy + radius)); j++)
         for (let i = Math.max(0, Math.floor(cx - radius)); i <= Math.min(cols - 1, Math.ceil(cx + radius)); i++)
-          if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= r2) S.td[j * cols + i] = 0
+          if (S.td[j * cols + i] && (i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= r2 && lineFree(walls ?? null, v.x, v.y, (i + 0.5) / cols, (j + 0.5) / rows)) S.td[j * cols + i] = 0
     }
     for (let k = 0; k < n; k++) if (S.tf[k]) S.td[k] = 0 // dove c'è nebbia piena la penombra non serve
   } else S.td.fill(0)
@@ -201,7 +216,7 @@ export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h
     step()
     return () => { cancelAnimationFrame(S.raf); S.raf = 0 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, visKey, radius, cols, rows, fw, fh, bits])
+  }, [version, visKey, radius, cols, rows, fw, fh, bits, wallsVer])
 
   const tile = Math.round(Math.min(fw, fh) * 0.7)
   return (
