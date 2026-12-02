@@ -496,7 +496,8 @@ export interface Backend {
   fixSession(campaignId: string, startsAt: string): Promise<void>
   confirmSession(s: GameSession): Promise<void>
   deleteSession(id: string): Promise<void>
-  voteSession(id: string, vote: SessionVote | null): Promise<void>
+  /** Restituisce true se con questo voto la data si è fissata da sola (ci sono tutti). */
+  voteSession(id: string, vote: SessionVote | null): Promise<boolean | void>
   listUpcomingSessions(): Promise<UpcomingSession[]>
   /** Indirizzo del mio calendario da collegare (null se non disponibile, per esempio nella demo). */
   calendarUrl(regenerate?: boolean): Promise<string | null>

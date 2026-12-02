@@ -2409,3 +2409,27 @@ begin
   end if;
   return coalesce(new, old);
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Se tutti i giocatori rispondono "ci sono" a una data proposta, si fissa da sola
+create or replace function public.trg_session_autofix() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare s sessions; gm uuid; n_players int; n_yes int;
+begin
+  if new.vote <> 'si' then return new; end if;
+  select * into s from sessions where id = new.session_id;
+  if not found or s.confirmed or s.starts_at < now() then return new; end if;
+  -- le date proposte da un giocatore le conferma comunque il master (deve esserci anche lui)
+  select gm_id into gm from campaigns where id = s.campaign_id;
+  if s.proposed_by is not null and s.proposed_by <> gm then return new; end if;
+  select count(*) into n_players from campaign_members where campaign_id = s.campaign_id and role = 'player';
+  select count(*) into n_yes from session_votes v join campaign_members m on m.user_id = v.user_id and m.campaign_id = s.campaign_id and m.role = 'player'
+   where v.session_id = s.id and v.vote = 'si';
+  if n_players > 0 and n_yes >= n_players then
+    update sessions set confirmed = true where id = s.id;
+    perform notify_members(s.campaign_id, 'gm', null, 'sessione', 'Ci sono tutti: si gioca ' || it_when(s.starts_at), 'Data fissata in automatico', '#/c/' || s.campaign_id || '/calendario', s.id::text);
+  end if;
+  return new;
+end $$;
+drop trigger if exists session_autofix on public.session_votes;
+create trigger session_autofix after insert or update of vote on public.session_votes for each row execute function public.trg_session_autofix();

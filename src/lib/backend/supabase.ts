@@ -432,7 +432,12 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         ? await sb.from('session_votes').upsert({ session_id: id, user_id: uid, vote, updated_at: new Date().toISOString() })
         : await sb.from('session_votes').delete().eq('session_id', id).eq('user_id', uid!)
       fail(error)
+      if (vote === 'si') {
+        const { data } = await sb.from('sessions').select('confirmed, campaign_id').eq('id', id).maybeSingle()
+        if (data?.confirmed) { void gsync(data.campaign_id); return true }
+      }
       void gsync()
+      return false
     },
     async listUpcomingSessions() {
       const { data, error } = await sb.from('sessions').select('id, campaign_id, starts_at, campaigns(name, game)').eq('confirmed', true).gte('starts_at', new Date().toISOString()).order('starts_at')

@@ -64,7 +64,10 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
   }
   const vote = (s: GameSession, v: SessionVote) => {
     const mine = s.votes.find(x => x.user_id === user.id)?.vote
-    run(() => be.voteSession(s.id, mine === v ? null : v))
+    run(async () => {
+      const fixed = await be.voteSession(s.id, mine === v ? null : v)
+      if (fixed) toast({ text: `Ci sono tutti: si gioca ${whenShort(s.starts_at)}!` })
+    })
   }
 
   const Votes = ({ s }: { s: GameSession }) => {
@@ -145,7 +148,7 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
 
       {proposals.length > 0 && (
         <div className="ns-props">
-          <p className="hint">{isGm ? 'Quando hai abbastanza risposte, conferma la data giusta: le altre proposte spariscono.' : 'Date proposte: dicci se ci sei. Le fissa il master.'}</p>
+          <p className="hint">{isGm ? 'Quando hai abbastanza risposte, conferma la data giusta: le altre proposte spariscono. Se a una tua data rispondono tutti «Ci sono», si fissa da sola.' : 'Date proposte: dicci se ci sei. Se tutti rispondono «Ci sono» a una data del master, si fissa da sola.'}</p>
           {proposals.map(s => (
             <article key={s.id} className={`ns-prop ${best?.id === s.id ? 'best' : ''}`}>
               <div className="ns-prop-head">

@@ -152,7 +152,10 @@ export const demoBackend: Backend = {
     db.sessions = (db.sessions ?? []).filter((x: any) => x.id === s.id || x.confirmed || x.campaign_id !== s.campaign_id || Date.parse(x.starts_at) < from).map((x: any) => (x.id === s.id ? { ...x, confirmed: true } : x)); save(db); emit({ t: 'sessions', cid: s.campaign_id }) },
   async deleteSession(id) { const db = load() as any; const x = (db.sessions ?? []).find((y: any) => y.id === id); db.sessions = (db.sessions ?? []).filter((y: any) => y.id !== id); save(db); emit({ t: 'sessions', cid: x?.campaign_id }) },
   async voteSession(id, vote) { const db = load() as any; const u = me()!.id; db.svotes = (db.svotes ?? []).filter((v: any) => !(v.session_id === id && v.user_id === u)); if (vote) db.svotes.push({ session_id: id, user_id: u, vote })
-    const x = (db.sessions ?? []).find((y: any) => y.id === id); save(db); emit({ t: 'sessions', cid: x?.campaign_id }) },
+    const x = (db.sessions ?? []).find((y: any) => y.id === id); let fixed = false
+    if (x && vote === 'si' && !x.confirmed) { const k = db.campaigns.find((c: any) => c.id === x.campaign_id); const pl = db.members.filter((m: any) => m.campaign_id === x.campaign_id && m.role === 'player').map((m: any) => m.user_id)
+      if ((!x.proposed_by || x.proposed_by === k?.gm_id) && pl.length && pl.every((uid: string) => db.svotes.some((v: any) => v.session_id === id && v.user_id === uid && v.vote === 'si'))) { x.confirmed = true; fixed = true } }
+    save(db); emit({ t: 'sessions', cid: x?.campaign_id }); return fixed },
   async listUpcomingSessions() { const db = load() as any; const u = me()!.id; const mine = new Set(db.members.filter((m: any) => m.user_id === u).map((m: any) => m.campaign_id))
     return (db.sessions ?? []).filter((x: any) => x.confirmed && mine.has(x.campaign_id) && Date.parse(x.starts_at) >= Date.now()).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))
       .map((x: any) => { const c = db.campaigns.find((k: any) => k.id === x.campaign_id); return { id: x.id, campaign_id: x.campaign_id, starts_at: x.starts_at, campaign_name: c?.name ?? '', game: c?.game ?? 'daggerheart' } }) },
