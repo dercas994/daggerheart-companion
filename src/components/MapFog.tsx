@@ -139,6 +139,8 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
   vision: { x: number; y: number }[] | null; radius: number
 }) {
   const fogEl = useRef<HTMLDivElement>(null), dimEl = useRef<HTMLDivElement>(null)
+  const k = Math.min(1, 720 / Math.max(w, h))
+  const fw = Math.round(w * k), fh = Math.round(h * k)
   const st = useRef<{ fog: Float32Array; dim: Float32Array; tf: Float32Array; td: Float32Array; pf: MaskPainter; pd: MaskPainter; raf: number; w: number; h: number } | null>(null)
 
   // bersagli: 1 = coperto
@@ -146,10 +148,10 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
   if (!st.current || st.current.fog.length !== n) {
     const fog = new Float32Array(n), dim = new Float32Array(n)
     for (let k = 0; k < n; k++) fog[k] = fogGet(bits, k) ? 0 : 1
-    st.current = { fog, dim, tf: new Float32Array(n), td: new Float32Array(n), pf: new MaskPainter(cols, rows, 8), pd: new MaskPainter(cols, rows, 6), raf: 0, w, h }
+    st.current = { fog, dim, tf: new Float32Array(n), td: new Float32Array(n), pf: new MaskPainter(cols, rows, 6), pd: new MaskPainter(cols, rows, 4), raf: 0, w, h }
   }
   const S = st.current
-  S.w = w; S.h = h
+  S.w = fw; S.h = fh
   for (let k = 0; k < n; k++) S.tf[k] = fogGet(bits, k) ? 0 : 1
   if (vision && radius > 0) {
     S.td.fill(1)
@@ -177,7 +179,7 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
         }
         return m
       }
-      const mf = ease(S.fog, S.tf, 0.12), md = ease(S.dim, S.td, 0.16)
+      const mf = ease(S.fog, S.tf, 0.2), md = ease(S.dim, S.td, 0.25)
       if (mf || !S.raf) S.pf.apply(S.fog, fogEl.current, S.w, S.h, 1)
       if (md || !S.raf) S.pd.apply(S.dim, dimEl.current, S.w, S.h, 0)
       moving = mf || md
@@ -187,11 +189,11 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
     step()
     return () => { cancelAnimationFrame(S.raf); S.raf = 0 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, visKey, radius, cols, rows, w, h, bits])
+  }, [version, visKey, radius, cols, rows, fw, fh, bits])
 
-  const tile = Math.round(Math.min(w, h) * 0.7)
+  const tile = Math.round(Math.min(fw, fh) * 0.7)
   return (
-    <>
+    <div className="map-fog-wrap" style={{ width: fw, height: fh, transform: `scale(${1 / k})` }}>
       <div ref={dimEl} className={`map-dim ${gm ? 'gm' : ''}`} aria-hidden="true" />
       <div ref={fogEl} className={`map-fog ${gm ? 'gm' : ''}`} aria-hidden="true" style={{ ['--tile' as string]: `${tile}px` }}>
         <div className="fog-veil" />
@@ -199,6 +201,6 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
         <div className="fog-cloud b" style={{ backgroundImage: `url(${cloud(23, [205, 198, 230])})`, backgroundSize: `${tile * 1.6}px ${tile * 1.6}px`, ['--tile' as string]: `${tile * 1.6}px` }} />
         <div className="fog-cloud c" style={{ backgroundImage: `url(${cloud(41, [90, 84, 120])})`, backgroundSize: `${tile * 0.6}px ${tile * 0.6}px`, ['--tile' as string]: `${tile * 0.6}px` }} />
       </div>
-    </>
+    </div>
   )
 }

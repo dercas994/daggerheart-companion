@@ -2605,7 +2605,7 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .fog-veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 35%, #1a1730 0%, #0d0c19 70%, #08070f 100%); animation: fog-breathe 9s ease-in-out infinite alternate; }
 .fog-cloud { position: absolute; left: 0; top: 0; width: calc(100% + var(--tile)); height: calc(100% + var(--tile)); background-repeat: repeat; will-change: transform; }
 .fog-cloud.a { opacity: .75; animation: fog-drift-a 70s linear infinite; }
-.fog-cloud.b { opacity: .38; mix-blend-mode: screen; animation: fog-drift-b 46s linear infinite; }
+.fog-cloud.b { opacity: .3; animation: fog-drift-b 46s linear infinite; }
 .fog-cloud.c { opacity: .6; animation: fog-drift-c 32s linear infinite; }
 @keyframes fog-drift-a { from { transform: translate(calc(var(--tile) * -1), 0); } to { transform: translate(0, calc(var(--tile) * -1)); } }
 @keyframes fog-drift-b { from { transform: translate(0, 0); } to { transform: translate(calc(var(--tile) * -1), calc(var(--tile) * -1)); } }
@@ -2648,3 +2648,5 @@ body.screen-mode { overflow: hidden; background: #07060d; }
 .screen-bar span { color: var(--muted); font-size: .9rem; margin-right: .3rem; }
 .screen-url { margin: .2rem 0 0; font-size: .95rem; word-break: break-all; color: var(--hope); }
 .screen-code { font: 700 2.6rem/1 var(--f-ui, monospace); letter-spacing: .3em; text-align: center; padding: .8rem; margin: .6rem 0; border: 1px dashed var(--line); border-radius: var(--r-m); }
+
+.map-fog-wrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; z-index: 1; }

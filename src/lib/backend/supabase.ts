@@ -683,7 +683,15 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
     },
     async updateToken(id, patch) { const { error } = await sb.from('map_tokens').update(patch).eq('id', id); fail(error) },
-    async moveToken(id, x, y) { const { error } = await sb.rpc('move_token', { p_token: id, p_x: x, p_y: y }); fail(error) },
+    async moveToken(id, x, y, path) {
+      // percorso: al massimo 60 punti, presi a intervalli regolari
+      let pts = path ?? []
+      if (pts.length > 120) { const step = pts.length / 2 / 60, out: number[] = []; for (let i = 0; i < 60; i++) { const k = Math.floor(i * step) * 2; out.push(pts[k], pts[k + 1]) } pts = out }
+      const { error } = pts.length
+        ? await sb.rpc('move_token_path', { p_token: id, p_x: x, p_y: y, p_path: pts })
+        : await sb.rpc('move_token', { p_token: id, p_x: x, p_y: y })
+      fail(error)
+    },
     async deleteToken(id) { const { error } = await sb.from('map_tokens').delete().eq('id', id); fail(error) },
     mapLive(campaignId, h) {
       const ch = sb.channel(`map:${campaignId}`, { config: { broadcast: { self: false } } })

@@ -2448,3 +2448,4 @@ create trigger session_autofix after insert or update of vote on public.session_
 -- Schermo esterno (migrazione map_screens): map_screens(campaign_id, code), screen_code() per il master,
 -- screen_state(code) leggibile senza accesso: mappa in tavola + segnalini. I movimenti in diretta passano
 -- dal canale broadcast "map:<campaign_id>".
+-- move_token_path(token, x, y, path real[]): come move_token ma svela anche lungo il percorso (visione dei PG)
