@@ -2203,3 +2203,12 @@ end $$;
 alter table public.sessions add column if not exists reminded_at timestamptz;
 -- public.session_reminders(): vedi migrazione session_reminders (notifica 'promemoria' a chi non ha risposto + riepilogo al master)
 -- select cron.schedule('session-reminders', '41 * * * *', 'select public.session_reminders()');
+
+-- Giro di benvenuto (tour): versione vista, uguale su tutti i dispositivi
+alter table public.profiles add column if not exists tour_seen int not null default 0;
+create or replace function public.set_tour_seen(p_version int) returns void
+language sql security definer set search_path = public as $$
+  update profiles set tour_seen = greatest(tour_seen, p_version) where id = auth.uid()
+$$;
+revoke all on function public.set_tour_seen(int) from public, anon;
+grant execute on function public.set_tour_seen(int) to authenticated;

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
+import { Tour } from './components/Tour'
 import type { Backend, User } from './lib/types'
 import { backend } from './lib/backend'
 import { useRoute } from './lib/router'
@@ -58,7 +59,7 @@ export function Authed({ be }: { be: Backend }) {
       <DraftPrompt />
       <PrivacyNotice />
       {googleMsg && <div className="google-msg" role="status"><span>{googleMsg}</span><button className="btn btn-ghost small" onClick={() => setGoogleMsg(null)}>Ok</button></div>}
-      {route.name === 'hub' && <Themed game={null}><HubPage /></Themed>}
+      {route.name === 'hub' && <Themed game={null}><HubPage /><Tour /></Themed>}
       {route.name === 'home' && <Themed game={route.game}><HomePage game={route.game} key={route.game} /></Themed>}
       {route.name === 'campaign' && <ByGame key={route.id} be={be} campaignId={route.id}
         dh={() => <CampaignPage id={route.id} tab={route.tab} />} ws={() => <WsCampaignPage id={route.id} tab={route.tab} />} tt={() => <TtCampaignPage id={route.id} tab={route.tab} />} />}

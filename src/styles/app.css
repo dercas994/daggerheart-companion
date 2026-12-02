@@ -2430,3 +2430,28 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 /* spunte: mai larghe come un campo di testo */
 .toggle > input[type="checkbox"], .toggle > input[type="radio"] { width: auto !important; flex: none; }
 .tt-powers .toggle { flex: 0 0 auto; width: auto; white-space: nowrap; }
+
+/* ---------- giro di benvenuto ---------- */
+.tour { position: fixed; inset: 0; z-index: 200; }
+.tour-dim { position: absolute; inset: 0; background: rgba(8, 6, 14, 0.72); animation: tour-fade 0.25s ease-out both; }
+.tour-hole { position: fixed; border-radius: 18px; box-shadow: 0 0 0 200vmax rgba(8, 6, 14, 0.72), 0 0 0 2px var(--hope), 0 0 26px 4px color-mix(in srgb, var(--hope) 45%, transparent); transition: top 0.3s ease, left 0.3s ease, width 0.3s ease, height 0.3s ease; pointer-events: none; }
+.tour-card { position: fixed; left: 50%; transform: translateX(-50%); width: min(25rem, calc(100vw - 2rem)); padding: 1rem 1.1rem 0.9rem; border-radius: var(--r-m); background: var(--dusk-2); border: 1px solid color-mix(in srgb, var(--hope) 40%, var(--line)); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5); animation: tour-in 0.28s ease-out both; outline: none; }
+.tour.centered .tour-card { top: 50%; transform: translate(-50%, -50%); animation-name: tour-in-c; }
+.tour-step { margin: 0; font-size: 0.78rem; color: var(--hope-glow); }
+.tour-card h2 { margin: 0.15rem 0 0.45rem; font-size: 1.35rem; }
+.tour-body { line-height: 1.5; font-size: 0.97rem; }
+.tour-body b { color: var(--hope-glow); font-weight: 600; }
+.tour-tabs { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem; }
+.tour-tabs li { display: grid; grid-template-columns: 6.3rem 1fr; gap: 0.6rem; align-items: baseline; }
+.tour-tabs b { color: var(--parchment); font-family: var(--f-display); font-weight: 600; font-size: 1rem; border-bottom: 2px solid var(--hope); justify-self: start; padding-bottom: 1px; }
+.tour-foot { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.9rem; }
+.tour-foot .btn-link { margin-right: auto; }
+.tour-dots { display: flex; gap: 5px; margin-right: auto; }
+.tour-foot .btn-link + .tour-dots { margin-right: auto; margin-left: 0; }
+.tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.tour-dots i.on { background: var(--hope); width: 16px; border-radius: 3px; }
+@keyframes tour-fade { from { opacity: 0 } }
+@keyframes tour-in { from { opacity: 0; transform: translate(-50%, 8px) } }
+@keyframes tour-in-c { from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) } }
+@media (prefers-reduced-motion: reduce) { .tour-dim, .tour-card { animation: none; } .tour-hole { transition: none; } }
+.tour-again { margin-top: 1.4rem; }

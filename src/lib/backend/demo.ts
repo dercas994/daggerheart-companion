@@ -21,6 +21,7 @@ export const demoBackend: Backend = {
   async getUser() { return me() },
   onAuthChange(cb) { authCbs.push(cb); return () => {} },
   async deleteMyAccount() { resetDemo() },
+  async setTourSeen(v) { const db: any = load(), u = me()!; const x = db.users.find((y: any) => y.id === u.id); x.tour_seen = Math.max(x.tour_seen ?? 0, v); save(db) },
   async acceptPrivacy(v) { const db: any = load(), u = me()!; const x = db.users.find((y: any) => y.id === u.id); x.privacy_version = v; save(db) },
   async exportMyData() { const db = load(), u = me()!; return { account: u, personaggi: db.characters.filter(c => c.owner_id === u.id) } },
   async listAppInvites() { return (load() as any).invites ?? [] },

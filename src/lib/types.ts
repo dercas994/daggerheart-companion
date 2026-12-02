@@ -3,7 +3,9 @@ export const TRAITS: TraitKey[] = ['agility', 'strength', 'finesse', 'instinct',
 
 export interface User { id: string; email: string; display_name: string; must_change_password?: boolean; admin?: boolean
   /** versione dell'informativa privacy di cui ha preso visione (vuota per chi si è registrato prima) */
-  privacy_version?: string | null }
+  privacy_version?: string | null
+  /** Ultima versione del giro di benvenuto vista; joined = quando si è iscritto. */
+  tour_seen?: number; joined?: string }
 export interface AppInvite { code: string; note: string; created_at: string; used_email: string | null; used_at: string | null }
 export interface AdminUser { id: string; display_name: string; email: string; last_sign_in_at: string | null }
 
@@ -411,6 +413,7 @@ export interface Backend {
   requestPasswordReset(email: string): Promise<void>
   updateDisplayName(name: string): Promise<void>
   /** Presa visione dell'informativa privacy (versione corrente). */
+  setTourSeen(version: number): Promise<void>
   acceptPrivacy(version: string): Promise<void>
   /** Tutti i dati dell'utente in un oggetto, da scaricare come JSON. */
   exportMyData(): Promise<unknown>

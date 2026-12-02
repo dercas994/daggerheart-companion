@@ -26,10 +26,11 @@ export function createSupabaseBackend(url: string, key: string): Backend {
   async function toUser(u: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null | undefined): Promise<User | null> {
     if (!u) return null
     const [{ data }, admin] = await Promise.all([
-      sb.from('profiles').select('display_name, must_change_password, privacy_version').eq('id', u.id).maybeSingle(),
+      sb.from('profiles').select('display_name, must_change_password, privacy_version, tour_seen, created_at').eq('id', u.id).maybeSingle(),
       sb.rpc('is_app_admin').then(r => r.data === true, () => false),
     ])
-    return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? ''), must_change_password: !!data?.must_change_password || recovering, admin, privacy_version: data ? (data as { privacy_version?: string | null }).privacy_version ?? null : undefined }
+    return { id: u.id, email: u.email ?? '', display_name: data?.display_name ?? String(u.user_metadata?.display_name ?? u.email ?? ''), must_change_password: !!data?.must_change_password || recovering, admin, privacy_version: data ? (data as { privacy_version?: string | null }).privacy_version ?? null : undefined,
+      tour_seen: (data as { tour_seen?: number } | null)?.tour_seen ?? undefined, joined: (data as { created_at?: string } | null)?.created_at }
   }
 
   /** Riallinea i calendari Google collegati: non blocca mai l'app se Google non risponde. */
@@ -60,6 +61,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return { needsConfirm: !data.session }
     },
+    async setTourSeen(version) { await sb.rpc('set_tour_seen', { p_version: version }) },
     async acceptPrivacy(version) {
       const { error } = await sb.rpc('accept_privacy', { p_version: version })
       fail(error)

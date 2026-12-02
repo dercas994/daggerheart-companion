@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { replayTour } from './Tour'
 import { useApp } from '../App'
 import type { AppInvite, DemoStatus } from '../lib/types'
 import { IS_DEMO, demoUrl } from '../lib/demoFlag'
@@ -69,6 +70,11 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
       <h3>Cambia password</h3>
       {changed ? <p className="notice">Password cambiata.</p> : <NewPasswordForm cta="Cambia password" onDone={() => { setChanged(true); toast({ text: 'Password cambiata' }) }} />}
       </>}
+      <section className="tour-again">
+        <h3>Come funziona l’app</h3>
+        <p className="hint">Il giro veloce dell’inizio: giochi, notifiche, account e campagne.</p>
+        <button type="button" className="btn btn-ghost small" onClick={() => { onClose(); replayTour() }}>Rivedi il giro</button>
+      </section>
     </Sheet>
   )
 }
