@@ -436,3 +436,39 @@ body.theme-gc .hub-hello h1 { background: linear-gradient(100deg, #F3EEE2 40%, #
 .ws-drawn { margin-top: 0.7rem; padding: 0.6rem 0.8rem; border-radius: var(--r-m); background: var(--dusk-2); animation: ws-rise 0.3s ease-out both; }
 .ws-drawn p { margin: 0 0 0.4rem; font-family: var(--f-serif); font-size: 1.1rem; }
 .ws-drawn small { color: var(--muted); font-family: var(--f-ui); font-size: 0.8rem; }
+
+/* ---------- il mare: strati, ganci, incontri ---------- */
+.ws-strata { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: var(--r-m); overflow: hidden; border: 1px solid var(--line); margin: 0.3rem 0 0.6rem; }
+.ws-stratum { border: 0; padding: 0.6rem 0.2rem; font-family: var(--f-serif); font-size: 0.98rem; color: var(--parchment); cursor: pointer; opacity: 0.62; transition: opacity 0.15s; position: relative; }
+.ws-stratum.s-cieli { background: #3C5A63; }
+.ws-stratum.s-chiome { background: #3F6B34; }
+.ws-stratum.s-groviglio { background: #27412A; }
+.ws-stratum.s-profondita { background: #121D16; }
+.ws-stratum:hover { opacity: 0.85; }
+.ws-stratum.sel { opacity: 1; box-shadow: inset 0 -3px 0 var(--hope); }
+.ws-stratum:focus-visible { outline: 2px solid var(--hope-glow); outline-offset: -2px; }
+.ws-sea-intro summary, .ws-sea-more summary { cursor: pointer; color: var(--muted); padding: 0.3rem 0; }
+.ws-sea-intro p { margin: 0.3rem 0; line-height: 1.5; }
+.ws-sea-more { border-top: 1px solid var(--line); margin-top: 0.6rem; padding-top: 0.3rem; }
+.ws-sea-more[open] summary { color: var(--parchment); }
+.ws-hook { margin-top: 0.7rem; padding: 0.7rem 0.9rem; border-radius: var(--r-m); background: var(--dusk-2); border-left: 3px solid var(--hope); animation: ws-rise 0.3s ease-out both; }
+.ws-hook.incontro { border-left-color: var(--fear); }
+.ws-hook small { color: var(--muted); font-size: 0.8rem; }
+.ws-hook p { margin: 0.2rem 0 0.3rem; font-family: var(--f-serif); font-size: 1.12rem; line-height: 1.4; }
+.ws-hook .btn-row { margin: 0; }
+.ws-sea-desc { font-family: var(--f-serif); font-style: italic; line-height: 1.5; }
+.ws-senses { display: grid; gap: 0.45rem; margin: 0.4rem 0 0.2rem; }
+.ws-senses div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.6rem; }
+.ws-senses dt { color: var(--hope-glow); font-size: 0.86rem; }
+.ws-senses dd { margin: 0; line-height: 1.45; }
+@media (max-width: 520px) { .ws-senses div { grid-template-columns: 1fr; gap: 0.1rem; } }
+.ws-places { display: grid; gap: 0.7rem; margin-top: 0.4rem; }
+.ws-place h3 { margin: 0 0 0.2rem; }
+.ws-place p { margin: 0 0 0.35rem; line-height: 1.45; font-size: 0.94rem; }
+.ws-place-res { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.15rem; font-size: 0.86rem; color: var(--muted); }
+.ws-place-res b { color: var(--parchment); font-weight: 600; margin-right: 0.3rem; }
+.ws-sea-tracks { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.6rem; }
+.ws-sea-tracks li { display: flex; gap: 0.8rem; align-items: flex-start; justify-content: space-between; }
+.ws-sea-tracks p { margin: 0.1rem 0 0; font-size: 0.9rem; color: var(--muted); line-height: 1.4; }
+.ws-sea-tracks .btn { flex: none; }
+@media (prefers-reduced-motion: reduce) { .ws-hook { animation: none; } }

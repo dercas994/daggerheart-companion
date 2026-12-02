@@ -16,7 +16,14 @@ export interface Hazard {
   id: string; name: string; size: string; subtitle: string; page: number; intro: string
   drives: Named[]; presence: Named[]; res: Record<ResKind, string[]>; aspects: Named[]; quirks: Named[]
 }
-export interface WsContent { bg: Background[]; ship: ShipPart[]; hazards: Hazard[] }
+export interface StratumPlace { name: string; text: string; res: Partial<Record<ResKind | 'carichi', string[]>> }
+export interface Stratum {
+  id: string; name: string; order: number; page: number; intro: string
+  hooks: string[]; encounters: string[]
+  describe: { mood: 'pacifico' | 'conflittuale'; intro: string; senses: Named[] }[]
+  places: StratumPlace[]; tracks: Named[]
+}
+export interface WsContent { bg: Background[]; ship: ShipPart[]; hazards: Hazard[]; strata: Stratum[] }
 
 let cache: WsContent | null = null
 let pending: Promise<WsContent> | null = null
@@ -24,13 +31,15 @@ let pending: Promise<WsContent> | null = null
 export function loadWsContent(be: Backend): Promise<WsContent> {
   if (cache) return Promise.resolve(cache)
   pending ??= be.listGameContent('wildsea').then(rows => {
-    const c: WsContent = { bg: [], ship: [], hazards: [] }
+    const c: WsContent = { bg: [], ship: [], hazards: [], strata: [] }
     for (const r of rows) {
       if (r.kind === 'bg') c.bg.push({ ...r.data, id: r.id })
       else if (r.kind === 'ship') c.ship.push({ ...r.data, id: r.id })
       else if (r.kind === 'hazard') c.hazards.push({ ...r.data, id: r.id })
+      else if (r.kind === 'stratum') c.strata.push({ ...r.data, id: r.id })
     }
     c.hazards.sort((a, b) => a.name.localeCompare(b.name, 'it'))
+    c.strata.sort((a, b) => a.order - b.order)
     cache = c
     return c
   }).finally(() => { pending = null })
@@ -39,7 +48,7 @@ export function loadWsContent(be: Backend): Promise<WsContent> {
 
 export function useWsContent(be: Backend) {
   const [c, setC] = useState<WsContent | null>(cache)
-  useEffect(() => { if (!cache) loadWsContent(be).then(setC).catch(() => setC({ bg: [], ship: [], hazards: [] })) }, [be])
+  useEffect(() => { if (!cache) loadWsContent(be).then(setC).catch(() => setC({ bg: [], ship: [], hazards: [], strata: [] })) }, [be])
   return c
 }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Backend, Character } from '../../lib/types'
 import { markOne, newId, RES_KINDS, sizeTrack, ws, type Box, type ResKind } from '../../lib/wildsea'
-import { resourcePool, useWsContent, type Hazard } from '../../lib/wsContent'
+import { resourcePool, useWsContent, type Hazard, type Stratum } from '../../lib/wsContent'
 import { Sheet, Spinner, Stepper, useToast } from '../ui'
 import { BlurArea, BlurInput } from './bits'
 import { Track } from './Track'
@@ -10,7 +10,7 @@ import { D6 } from './WsDice'
 interface JTrack { id: string; name: string; track: Box[]; hint: string }
 interface Scene { id: string; ref?: string; name: string; size: string; subtitle: string; aspects: { name: string; text: string; track: Box[] }[]; quirks: { name: string; text: string }[]; notes: string; open?: boolean }
 interface LogItem { id: string; at: string; what: string; result: string; dice: number[] }
-interface GmData { dest: string; tracks: JTrack[]; scenes: Scene[]; log: LogItem[]; chart: boolean }
+interface GmData { dest: string; tracks: JTrack[]; scenes: Scene[]; log: LogItem[]; chart: boolean; stratum?: string }
 
 const DEFAULT_TRACKS: JTrack[] = [
   { id: 'progresso', name: 'Progresso', track: Array(6).fill(0), hint: 'Pieno: siete arrivati.' },
@@ -96,6 +96,7 @@ export function LucciolaTab({ be, campaignId, characters, patchCharacter }: {
               <span className="ws-rating-name"><b>{t.name}</b><small>{t.hint}</small></span>
               <Track label={t.name} track={t.track} onChange={x => setTrack(t.id, x)} />
               <Stepper value={t.track.length} min={1} max={12} onChange={n => setTrack(t.id, sizeTrack(t.track, n))} />
+              {!DEFAULT_TRACKS.some(d => d.id === t.id) && <button type="button" className="btn-link danger" onClick={() => set({ tracks: gm.tracks.filter(x => x.id !== t.id) })}>Togli</button>}
             </li>
           ))}
         </ul>
@@ -125,6 +126,13 @@ export function LucciolaTab({ be, campaignId, characters, patchCharacter }: {
           ))}
         </ol>
       </section>
+
+      {content && content.strata.length > 0 && (
+        <SeaPanel strata={content.strata} current={gm.stratum ?? 'chiome'} onStratum={id => set({ stratum: id })}
+          onLog={(what, text) => log(what, text, [])}
+          onTrack={t => { set({ tracks: [...gm.tracks, { id: newId(), name: t.name, track: Array(4).fill(0) as Box[], hint: t.text }] }); toast({ text: `${t.name}: aggiunto ai tracciati del viaggio` }) }}
+          onScene={text => { set({ scenes: [{ id: newId(), name: 'Incontro', size: '', subtitle: '', aspects: [{ name: 'Corpo', text: '', track: [0, 0, 0] }], quirks: [], notes: text, open: true }, ...gm.scenes] }); toast({ text: 'Messo in scena: lo trovi tra i pericoli' }) }} />
+      )}
 
       <section className="ws-scenes">
         <div className="section-head">
@@ -251,6 +259,90 @@ function Loot({ content, characters, patchCharacter }: { content: NonNullable<Re
           {characters.length > 0 && <div className="btn-row"><span className="hint">Dai a:</span>{characters.map(c => <button key={c.id} className="chip" onClick={() => give(c)}>{c.name}</button>)}</div>}
         </div>
       )}
+    </section>
+  )
+}
+
+const SHORT: Record<string, string> = { cieli: 'Cieli', chiome: 'Chiome', groviglio: 'Groviglio', profondita: 'Profondità' }
+const pick = <T,>(xs: T[], not?: T) => { const pool = xs.length > 1 ? xs.filter(x => x !== not) : xs; return pool[Math.floor(Math.random() * pool.length)] }
+const RES_ALL = [...RES_KINDS.map(k => ({ id: k.id as string, name: k.name })), { id: 'carichi', name: 'Carichi' }]
+
+/** Gli strati del mare: ganci e incontri da tirare, come descrivere la scena, luoghi e tracciati pronti. */
+function SeaPanel({ strata, current, onStratum, onLog, onTrack, onScene }: {
+  strata: Stratum[]; current: string; onStratum: (id: string) => void
+  onLog: (what: string, text: string) => void; onTrack: (t: { name: string; text: string }) => void; onScene: (text: string) => void
+}) {
+  const st = strata.find(x => x.id === current) ?? strata[0]
+  const [drawn, setDrawn] = useState<{ kind: 'gancio' | 'incontro'; text: string } | null>(null)
+  const [mood, setMood] = useState<'pacifico' | 'conflittuale'>('pacifico')
+  const draw = (kind: 'gancio' | 'incontro') => {
+    const text = pick(kind === 'gancio' ? st.hooks : st.encounters, drawn?.kind === kind ? drawn.text : undefined)
+    setDrawn({ kind, text })
+    onLog(`${kind === 'gancio' ? 'Gancio' : 'Incontro'} (${SHORT[st.id] ?? st.name})`, text)
+  }
+  const desc = st.describe.find(d => d.mood === mood) ?? st.describe[0]
+  return (
+    <section className="panel ws-sea">
+      <h2>Il mare</h2>
+      <div className="ws-strata" role="tablist" aria-label="Strato del mare">
+        {strata.map(x => (
+          <button key={x.id} type="button" role="tab" aria-selected={x.id === st.id} className={`ws-stratum s-${x.id} ${x.id === st.id ? 'sel' : ''}`}
+            onClick={() => { onStratum(x.id); setDrawn(null) }}>{SHORT[x.id] ?? x.name}</button>
+        ))}
+      </div>
+      <details className="ws-sea-intro"><summary>{st.name}: com’è</summary><p>{st.intro}</p><p className="hint">Manuale, pag. {st.page}</p></details>
+      <div className="btn-row">
+        <button className="btn btn-primary small" onClick={() => draw('gancio')}>Tira un gancio</button>
+        <button className="btn btn-ghost small" onClick={() => draw('incontro')}>Tira un incontro</button>
+      </div>
+      {drawn && (
+        <div className={`ws-hook ${drawn.kind}`} aria-live="polite">
+          <small>{drawn.kind === 'gancio' ? 'Gancio' : 'Incontro'} · {SHORT[st.id] ?? st.name}</small>
+          <p>{drawn.text}</p>
+          <div className="btn-row">
+            <button className="btn-link" onClick={() => draw(drawn.kind)}>Un altro</button>
+            {drawn.kind === 'incontro' && <button className="btn-link" onClick={() => { onScene(drawn.text); setDrawn(null) }}>Metti in scena</button>}
+          </div>
+        </div>
+      )}
+
+      <details className="ws-sea-more">
+        <summary>Descrivi la scena</summary>
+        <div className="seg small" role="group" aria-label="Tono">
+          {(['pacifico', 'conflittuale'] as const).map(m => <button key={m} type="button" className={mood === m ? 'sel' : ''} aria-pressed={mood === m} onClick={() => setMood(m)}>{m === 'pacifico' ? 'Pacifica' : 'Conflittuale'}</button>)}
+        </div>
+        {desc && <>
+          <p className="ws-sea-desc">{desc.intro}</p>
+          <dl className="ws-senses">{desc.senses.map(x => <div key={x.name}><dt>{x.name}</dt><dd>{x.text}</dd></div>)}</dl>
+        </>}
+      </details>
+
+      <details className="ws-sea-more">
+        <summary>Luoghi ({st.places.length})</summary>
+        <div className="ws-places">
+          {st.places.map(pl => (
+            <article key={pl.name} className="ws-place">
+              <h3>{pl.name}</h3>
+              <p>{pl.text}</p>
+              <ul className="ws-place-res">
+                {RES_ALL.filter(k => pl.res[k.id as keyof typeof pl.res]?.length).map(k => <li key={k.id}><b>{k.name}</b> {pl.res[k.id as keyof typeof pl.res]!.join(', ')}</li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </details>
+
+      <details className="ws-sea-more">
+        <summary>Tracciati dello strato ({st.tracks.length})</summary>
+        <ul className="ws-sea-tracks">
+          {st.tracks.map(t => (
+            <li key={t.name}>
+              <div><b>{t.name}</b><p>{t.text}</p></div>
+              <button className="btn btn-ghost small" onClick={() => onTrack(t)}>Aggiungi al viaggio</button>
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
   )
 }

@@ -2198,3 +2198,8 @@ begin
   end if;
   return coalesce(new, old);
 end $$;
+
+-- Promemoria il giorno prima delle sessioni fissate (cron orario)
+alter table public.sessions add column if not exists reminded_at timestamptz;
+-- public.session_reminders(): vedi migrazione session_reminders (notifica 'promemoria' a chi non ha risposto + riepilogo al master)
+-- select cron.schedule('session-reminders', '41 * * * *', 'select public.session_reminders()');
