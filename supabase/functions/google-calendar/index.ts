@@ -132,6 +132,9 @@ Deno.serve(async req => {
     } catch { return back('errore') }
   }
 
+  // controllo pubblico: dice solo se le credenziali Google ci sono, non le mostra
+  if (path.endsWith('/health')) return json({ configured })
+
   const user = await who(req)
   if (!user) return json({ error: 'Devi essere entrato.' }, 401)
 
