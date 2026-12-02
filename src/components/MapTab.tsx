@@ -374,7 +374,15 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
           {!map.active && <span className="map-prep-tag">In preparazione: la vedi solo tu</span>}
           {!map.active && <button className="btn btn-primary small" onClick={() => be.setActiveMap(map.id).then(reloadMaps).catch(onError)}>Metti in tavola</button>}
           {map.active && <span className="map-live-tag">In tavola</span>}
-          {map.active && <button className="btn btn-ghost small" onClick={() => be.updateMap(map.id, { active: false }).then(reloadMaps).catch(onError)}>Togli dal tavolo</button>}
+          {map.active && <button className="btn btn-ghost small" title="Toglie anche i segnalini dei giocatori (i PNG restano)" onClick={async () => {
+            // via dal tavolo: i PG tornano "in mano" ai giocatori, i PNG restano dove li hai preparati
+            try {
+              const pcs = tokens.filter(t => t.character_id)
+              for (const t of pcs) await be.deleteToken(t.id)
+              setTokens(ts => ts.filter(t => !t.character_id))
+              await be.updateMap(map.id, { active: false }); reloadMaps()
+            } catch (e) { onError(e) }
+          }}>Togli dal tavolo</button>}
           {missingParty > 0 && <button className="btn btn-ghost small" onClick={() => setPcPick(true)}>Metti un PG</button>}
           <button className="btn btn-ghost small" onClick={() => setNpc(true)}>Aggiungi PNG</button>
           <button className={`btn small ${wallsOpen ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={wallsOpen} onClick={() => { setWallsOpen(o => !o); setTool(t => (t === 'muro' || t === 'gomma') ? 'move' : t) }}>Muri</button>
