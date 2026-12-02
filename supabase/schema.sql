@@ -2176,3 +2176,6 @@ grant select, insert, update, delete on public.google_links, public.google_event
 do $$ begin
   perform cron.schedule('google-oauth-states-cleanup', '23 * * * *', $c$delete from public.google_oauth_states where created_at < now() - interval '1 hour'$c$);
 exception when others then null; end $$;
+
+-- la funzione google-calendar (chiave di servizio) deve sapere chi è in una campagna
+grant select on public.campaign_members to service_role;

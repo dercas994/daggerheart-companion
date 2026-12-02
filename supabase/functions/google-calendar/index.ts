@@ -130,6 +130,8 @@ Deno.serve(async req => {
         if (!c.ok) return back('errore')
         calId = (c.data as { id: string }).id
         await db.from('google_events').delete().eq('user_id', st.user_id)
+        // un calendario appena creato a volte non accetta subito eventi: aspetto un attimo
+        await new Promise(r => setTimeout(r, 2500))
       }
       await db.from('google_links').upsert({ user_id: st.user_id, refresh_token: refresh, calendar_id: calId, google_email: email })
       await syncUser(st.user_id)

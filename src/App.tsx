@@ -43,6 +43,9 @@ export function Authed({ be }: { be: Backend }) {
     if (!m) return
     setGoogleMsg({ ok: 'Google Calendar collegato: le sessioni confermate compaiono nel calendario “GdR Companion”. Se eri nell’app, puoi tornarci.', annullato: 'Collegamento a Google annullato.', scaduto: 'Il collegamento a Google è scaduto: riprova dal tuo Account.' }[m[1]] ?? 'Non sono riuscito a collegare Google Calendar: riprova dal tuo Account.')
     history.replaceState(null, '', location.pathname + '#/')
+    // appena collegato: riallineo subito il calendario, nel caso il primo giro non sia riuscito
+    if (m[1] === 'ok') setTimeout(() => be.googleSync().catch(() => {}), 1500)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (route.name === 'privacy') return <Themed game={null}><PrivacyPage /></Themed>
