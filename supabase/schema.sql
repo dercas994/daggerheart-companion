@@ -2364,3 +2364,10 @@ begin
 end $$;
 revoke execute on function public.remove_member(uuid, uuid) from public, anon;
 grant execute on function public.remove_member(uuid, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------
+--  Notifiche sui dispositivi (web push + app Android): vedi migrazione push_notifications
+--  push_subscriptions, save_push_subscription, profiles.push_off, set_push_off,
+--  push_private (chiavi VAPID create dalla funzione "push", segreto del trigger),
+--  push_public_key(), notifications.pushed_at, trigger notifications_push (pg_net → funzione push).
+--  grant select, insert, update, delete on push_private, push_subscriptions to service_role.

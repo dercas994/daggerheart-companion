@@ -415,6 +415,13 @@ export interface Backend {
   updateDisplayName(name: string): Promise<void>
   /** Presa visione dell'informativa privacy (versione corrente). */
   setTourSeen(version: number): Promise<void>
+  /** Notifiche sui dispositivi (web push e app Android). */
+  pushPublicKey(): Promise<string | null>
+  savePushSubscription(kind: 'web' | 'fcm', endpoint: string, p256dh?: string, auth?: string, label?: string): Promise<void>
+  deletePushSubscription(endpoint: string): Promise<void>
+  getPushOff(): Promise<string[]>
+  setPushOff(kinds: string[]): Promise<void>
+  testPush(): Promise<{ sent: number; devices: number }>
   acceptPrivacy(version: string): Promise<void>
   /** Tutti i dati dell'utente in un oggetto, da scaricare come JSON. */
   exportMyData(): Promise<unknown>

@@ -62,6 +62,28 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       return { needsConfirm: !data.session }
     },
     async setTourSeen(version) { await sb.rpc('set_tour_seen', { p_version: version }) },
+    async pushPublicKey() {
+      const { data } = await sb.rpc('push_public_key')
+      if (data) return data as string
+      const r = await sb.functions.invoke('push', { method: 'POST', body: { action: 'key' } })
+      return (r.data as { key?: string } | null)?.key ?? null
+    },
+    async savePushSubscription(kind, endpoint, p256dh, auth, label) {
+      const { error } = await sb.rpc('save_push_subscription', { p_kind: kind, p_endpoint: endpoint, p_p256dh: p256dh ?? null, p_auth: auth ?? null, p_label: label ?? '' })
+      fail(error)
+    },
+    async deletePushSubscription(endpoint) { await sb.from('push_subscriptions').delete().eq('endpoint', endpoint) },
+    async getPushOff() {
+      const { data: s } = await sb.auth.getSession()
+      const { data } = await sb.from('profiles').select('push_off').eq('id', s.session?.user.id ?? '').maybeSingle()
+      return ((data as { push_off?: string[] } | null)?.push_off) ?? []
+    },
+    async setPushOff(kinds) { const { error } = await sb.rpc('set_push_off', { p_kinds: kinds }); fail(error) },
+    async testPush() {
+      const { data, error } = await sb.functions.invoke('push', { method: 'POST', body: { action: 'test' } })
+      if (error) throw new Error('Invio di prova non riuscito')
+      return data as { sent: number; devices: number }
+    },
     async acceptPrivacy(version) {
       const { error } = await sb.rpc('accept_privacy', { p_version: version })
       fail(error)

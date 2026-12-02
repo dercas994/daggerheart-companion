@@ -1,3 +1,5 @@
+import { initPush } from './lib/push'
+import { IS_DEMO } from './lib/demoFlag'
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { KbCampaignPage, KbCharacterPage, KbWizardPage } from './pages/Kob'
 import { Tour } from './components/Tour'
@@ -38,6 +40,9 @@ export function Authed({ be }: { be: Backend }) {
     be.getUser().then(setUser).catch(() => setUser(null))
     return be.onAuthChange(u => setUser(u))
   }, [be])
+  // notifiche sul dispositivo: rinnovo la registrazione e gestisco il tocco sulle notifiche
+  const uid = user?.id
+  useEffect(() => { if (uid && !IS_DEMO) initPush(be) }, [be, uid])
   // ritorno da Google Calendar (…#/?google=ok): avviso e pulisco l'indirizzo
   const [googleMsg, setGoogleMsg] = useState<string | null>(null)
   useEffect(() => {

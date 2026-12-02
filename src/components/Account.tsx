@@ -4,6 +4,7 @@ import { useApp } from '../App'
 import type { AppInvite, DemoStatus } from '../lib/types'
 import { IS_DEMO, demoUrl } from '../lib/demoFlag'
 import { CalendarLink } from './CalendarLink'
+import { PushSettings } from './PushSettings'
 import { MyData } from './Privacy'
 import { ErrorLine, Sheet, Spinner, useAsync, useToast } from './ui'
 import { Emblem } from './Emblem'
@@ -63,6 +64,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
       {IS_DEMO ? <p className="hint">Sei nella demo: niente account, quello che fai resta solo in questo browser. Con “Ricomincia” in basso a sinistra torni all’inizio.</p> : <p className="hint">{user.email}</p>}
       <NicknameForm />
       {!IS_DEMO && <>
+      <PushSettings />
       <CalendarLink />
       {user.admin && <AppInvites />}
       {user.admin && <DemoAdmin />}

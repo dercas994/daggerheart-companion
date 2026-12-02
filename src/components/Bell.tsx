@@ -1,3 +1,6 @@
+import { enablePush, pushState, type PushState } from '../lib/push'
+import { APK_URL } from './AppDownload'
+import { IS_DEMO } from '../lib/demoFlag'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AppNotification, UpcomingSession } from '../lib/types'
@@ -114,10 +117,33 @@ export function Bell() {
             ))}
             {!items.length && !soon.length && <li className="bell-empty">Nessuna notifica. Qui ti avvisiamo quando il master ti manda qualcosa, propone una data o esce un resoconto.</li>}
           </ul>
+          <PushNudge />
           {items.length > 0 && <div className="bell-foot"><button className="btn-link" onClick={clear}>Cancella tutte</button></div>}
         </div>,
         document.body,
       )}
+    </div>
+  )
+}
+
+/** Nella campanella: invito ad attivare le notifiche sul dispositivo, finché non lo fai o lo chiudi. */
+function PushNudge() {
+  const { be } = useApp()
+  const [st, setSt] = useState<PushState | null>(null)
+  const [hide, setHide] = useState(() => { try { return localStorage.getItem('gc:push-nudge') === 'no' } catch { return false } })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => { if (!IS_DEMO) pushState().then(setSt).catch(() => {}) }, [])
+  if (hide || !st || !['off', 'ios-install', 'app-update'].includes(st)) return null
+  const no = () => { setHide(true); try { localStorage.setItem('gc:push-nudge', 'no') } catch { /* ignore */ } }
+  return (
+    <div className="bell-nudge">
+      <span>{st === 'off' ? 'Ricevi questi avvisi anche ad app chiusa.' : st === 'ios-install' ? 'Su iPhone: aggiungi l’app alla schermata Home (Condividi, Aggiungi alla schermata Home) per ricevere le notifiche.' : 'Con la versione nuova dell’app ricevi le notifiche sul telefono.'}{err && <small className="error"> {err}</small>}</span>
+      <div>
+        {st === 'off' && <button className="btn btn-primary small" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await enablePush(be); setSt(await pushState()) } catch (e) { setErr((e as Error).message) } finally { setBusy(false) } }}>{busy ? 'Attivo…' : 'Attiva'}</button>}
+        {st === 'app-update' && <a className="btn btn-primary small" href={APK_URL}>Scarica</a>}
+        <button className="btn-link" onClick={no}>Non ora</button>
+      </div>
     </div>
   )
 }

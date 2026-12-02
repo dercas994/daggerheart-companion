@@ -49,6 +49,12 @@ export const demoBackend: Backend = {
     db.members = db.members.filter((m: any) => !(m.campaign_id === id && m.user_id === u.id && m.role === 'player')); save(db); return n },
   async removeMember(cid, userId) { const db = load(); const k = db.campaigns.find((c: Campaign) => c.id === cid)!; const moved = db.characters.filter((c: Character) => c.campaign_id === cid && c.owner_id === userId); for (const ch of moved) ch.owner_id = k.gm_id
     db.members = db.members.filter((m: any) => !(m.campaign_id === cid && m.user_id === userId && m.role === 'player')); save(db); emit({ t: 'members', cid }); moved.forEach((c: Character) => emit({ t: 'char', cid, c })); return 0 },
+  async pushPublicKey() { return null },
+  async savePushSubscription() {},
+  async deletePushSubscription() {},
+  async getPushOff() { const db: any = load(); return db.pushOff ?? [] },
+  async setPushOff(k) { const db: any = load(); db.pushOff = k; save(db) },
+  async testPush() { return { sent: 0, devices: 0 } },
   async listDrafts() { const db: any = load(), u = me()!; const now = new Date().toISOString(); return (db.drafts ?? []).filter((d: any) => d.user_id === u.id && d.expires_at > now).map((d: any) => { const k = db.campaigns.find((c: any) => c.id === d.campaign_id); return { ...d, campaign_name: k?.name, solo: k?.solo } }) },
   async getDraft(kid) { const db: any = load(), u = me()!; return (db.drafts ?? []).find((d: any) => d.user_id === u.id && d.campaign_id === kid && d.expires_at > new Date().toISOString()) ?? null },
   async saveDraft(kid, game, name, state) { const db: any = load(), u = me()!; db.drafts = (db.drafts ?? []).filter((d: any) => !(d.user_id === u.id && d.campaign_id === kid)); const now = Date.now(); db.drafts.push({ user_id: u.id, campaign_id: kid, game, name, state, updated_at: new Date(now).toISOString(), expires_at: new Date(now + 7 * 864e5).toISOString() }); save(db) },
