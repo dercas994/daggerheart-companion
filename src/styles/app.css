@@ -2519,3 +2519,20 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 @keyframes egg-letter-fail { 0% { opacity: 0; transform: translateY(-30px); } 60% { opacity: 1; transform: translateY(6px) rotate(4deg); } 100% { opacity: 1; transform: translateY(2px) rotate(-2deg); } }
 @keyframes egg-sub { from { opacity: 0; transform: translateY(8px); } to { opacity: .92; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .d20-text h2 span, .d20-text p { animation-duration: .01s; } .hub-logo:hover { transform: none; } }
+
+/* Fantasmino di mezzanotte */
+.mn-ghost { display: inline-block; position: relative; vertical-align: middle; margin-left: .45rem; transition: transform .45s cubic-bezier(.2,.9,.3,1.2), opacity .6s; z-index: 50; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.mn-float { display: block; animation: mn-float 2.6s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(210, 200, 255, .55)); opacity: .92; }
+.mn-float svg { display: block; }
+@keyframes mn-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-7px) rotate(4deg); } }
+.mn-ghost.scared .mn-float { animation: mn-shiver .5s linear; }
+@keyframes mn-shiver { 0% { transform: scale(1.25, .8); opacity: .4; } 30% { transform: scale(.9, 1.15) translateX(-2px); opacity: 1; } 50% { transform: translateX(2px); } 70% { transform: translateX(-2px); } 100% { transform: none; } }
+.mn-ghost.bye { animation: mn-bye 2.6s ease-in forwards; cursor: default; }
+@keyframes mn-bye { 0%, 55% { opacity: 1; } 100% { opacity: 0; filter: blur(4px); } }
+.mn-bubble { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; font: italic 500 .85rem/1.2 var(--f-serif); color: #1E1B33; background: #F3EEFF; padding: .3rem .55rem; border-radius: 10px; -webkit-text-fill-color: #1E1B33; animation: mn-pop .3s ease-out; }
+.mn-bubble::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #F3EEFF; }
+@keyframes mn-pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mn-float, .mn-ghost.scared .mn-float { animation: none; } }
+.hub-hello { z-index: 2; }
+.mn-bubble.r { left: auto; right: -4px; transform: none; animation: none; } .mn-bubble.r::after { left: auto; right: 16px; }
+.mn-bubble.l { left: -4px; transform: none; animation: none; } .mn-bubble.l::after { left: 16px; }

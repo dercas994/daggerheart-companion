@@ -5,6 +5,9 @@ import './styles/app.css'
 import './styles/wildsea.css'
 import './styles/totem.css'
 import './styles/kob.css'
+import './styles/eightbit.css'
+import { initEightBit } from './lib/eightbit'
+initEightBit()
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
 

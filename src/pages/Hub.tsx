@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { D20Egg } from '../components/D20Egg'
+import { MidnightGhost } from '../components/MidnightGhost'
 import { KbEmblem } from '../components/kob/KbEmblem'
 import { useApp } from '../App'
 import { TopBar } from '../components/TopBar'
@@ -42,7 +43,7 @@ export function HubPage() {
           <img ref={logoRef} className="hub-logo" src="./logo.svg" alt="Tira il d20" role="button" tabIndex={0} draggable={false}
             onClick={() => setEgg(true)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEgg(true) } }} />
           {egg && logoRef.current && <D20Egg logo={logoRef.current} onDone={() => setEgg(false)} />}
-          <h1>Ciao, {user.display_name}</h1>
+          <h1>Ciao, {user.display_name}<MidnightGhost /></h1>
           <p>A cosa giochiamo?</p>
         </section>
 

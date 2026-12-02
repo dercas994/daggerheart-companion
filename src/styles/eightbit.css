@@ -1,0 +1,74 @@
+/* Modalità 8 bit (easter egg: 5 tocchi sul titolo in alto) */
+
+html.eightbit body {
+  --f-display: 'Press Start 2P', 'Courier New', monospace;
+  --f-serif: 'VT323', 'Courier New', monospace;
+  --f-ui: 'VT323', 'Courier New', monospace;
+  --f-hand: 'VT323', 'Courier New', monospace;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+html.eightbit body :is(p, span, a, button, input, textarea, select, option, label, li, small, b, strong, em, i, div, td, th, dd, dt, summary, time) {
+  font-family: 'VT323', 'Courier New', monospace !important;
+  font-size-adjust: 0.62;
+  letter-spacing: 0.02em;
+}
+html.eightbit body :is(h1, h2, h3, h4, .brand, .game-go, .btn-primary, [role=tab][aria-selected=true]) {
+  font-family: 'Press Start 2P', 'Courier New', monospace !important;
+  font-size-adjust: 0.4;
+  letter-spacing: 0;
+  line-height: 1.45;
+  font-weight: 400 !important;
+}
+html.eightbit body h1 { text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55); }
+
+/* niente curve: è tutto a quadretti */
+html.eightbit body *, html.eightbit body *::before, html.eightbit body *::after { border-radius: 0 !important; }
+html.eightbit body :is(.btn, .icon-btn, .game-go, .chip, .seg button) { border-width: 3px !important; border-style: solid !important; }
+html.eightbit body :is(.btn, .game-go) { box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.7) !important; }
+html.eightbit body :is(.btn, .game-go):active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7) !important; }
+html.eightbit body :is(.panel, .game-card, .party-card, .mine-item, .roll-item, .sheet-panel, .tt-card, .ws-card, .kb-card) {
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.55) !important;
+  border-width: 3px !important;
+}
+
+/* immagini, ritratti e stemmi pixellati */
+html.eightbit body :is(img, .game-card svg, .topbar a svg, .avatar, .hub-logo) { filter: url(#eb-pixel) !important; image-rendering: pixelated; }
+
+/* movimento a scatti, come sulle vecchie console */
+html.eightbit body *, html.eightbit body *::before, html.eightbit body *::after {
+  animation-timing-function: steps(4, end) !important;
+  transition-timing-function: steps(3, end) !important;
+}
+
+/* righe del televisore a tubo */
+html.eightbit body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45) 100%);
+}
+
+/* il titolo trema quando ci sei quasi */
+.eb-wiggle { animation: eb-wiggle .3s steps(3, end); }
+@keyframes eb-wiggle { 0%, 100% { transform: none; } 33% { transform: translateX(-3px) rotate(-1deg); } 66% { transform: translateX(3px) rotate(1deg); } }
+
+/* schermata di accensione e di spegnimento */
+.eb-screen { position: fixed; inset: 0; z-index: 10001; pointer-events: none; display: grid; place-items: center; background: #000; overflow: hidden; }
+.eb-screen::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: #fff; box-shadow: 0 0 30px 8px rgba(255, 255, 255, 0.7); }
+.eb-screen-text { position: relative; font-family: 'Press Start 2P', 'Courier New', monospace; font-size: clamp(1.1rem, 5.5vw, 2.4rem); line-height: 1.6; text-align: center; color: #fff; opacity: 0; text-shadow: 4px 4px 0 #E8705A; }
+.eb-screen.on { animation: eb-on 1.7s linear forwards; }
+.eb-screen.on::before { animation: eb-line-on 1.7s steps(12, end) forwards; }
+.eb-screen.on .eb-screen-text { animation: eb-text-on 1.7s steps(1, end) forwards; }
+@keyframes eb-on { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes eb-line-on { 0% { transform: scaleX(0); } 18% { transform: scaleX(1); height: 4px; } 30% { transform: scaleX(1); height: 100vh; top: 0; margin-top: 0; opacity: 1; } 36%, 100% { opacity: 0; height: 100vh; top: 0; margin-top: 0; } }
+@keyframes eb-text-on {
+  0%, 36% { opacity: 0; } 38% { opacity: 1; color: #F7C95C; } 46% { color: #7FC25A; } 54% { opacity: 1; color: #5F9ADF; } 58% { opacity: 0; } 62% { opacity: 1; color: #B957C9; } 70% { color: #fff; } 80%, 100% { opacity: 1; }
+}
+.eb-screen.off { background: transparent; animation: eb-off-bg 1.3s linear forwards; }
+.eb-screen.off .eb-screen-text { color: #E8705A; text-shadow: 4px 4px 0 #3A1414; animation: eb-text-off 1.3s steps(1, end) forwards; }
+.eb-screen.off::before { animation: eb-line-off 1.3s steps(10, end) forwards; opacity: 0; }
+@keyframes eb-off-bg { 0% { background: rgba(0, 0, 0, 0); } 10%, 70% { background: #000; } 100% { background: rgba(0, 0, 0, 0); } }
+@keyframes eb-text-off { 0%, 8% { opacity: 0; } 10%, 48% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes eb-line-off { 0%, 50% { opacity: 0; transform: scaleX(1); } 52% { opacity: 1; transform: scaleX(1); } 66% { opacity: 1; transform: scaleX(0.01); } 70%, 100% { opacity: 0; transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .eb-screen { display: none; } }
