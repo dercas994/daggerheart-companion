@@ -86,7 +86,7 @@ export function HubPage() {
               <span className="game-text">
                 <span className="game-name">Kids on Brooms</span>
                 <span className="game-tag">Una scuola di magia da inventare insieme, scope e un d20</span>
-                {meta('kob') && <span className="game-meta">{meta('kob')}</span>}
+                {(() => { const n = list?.filter(c => !c.solo && c.game === 'kob').length ?? 0; return list && <span className="game-meta">{n === 0 ? 'Nessuna serata magica ancora' : `${n} ${n === 1 ? 'serata magica' : 'serate magiche'}`}</span> })()}
               </span>
               <span className="game-go">Vola</span>
             </button>
