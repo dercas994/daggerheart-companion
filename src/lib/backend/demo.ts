@@ -144,7 +144,9 @@ export const demoBackend: Backend = {
   async listSessions(cid) { const db = load() as any; const from = Date.now() - 6 * 3600e3
     return (db.sessions ?? []).filter((x: any) => x.campaign_id === cid && Date.parse(x.starts_at) >= from).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))
       .map((x: any) => ({ ...x, votes: (db.svotes ?? []).filter((v: any) => v.session_id === x.id).map((v: any) => ({ user_id: v.user_id, vote: v.vote })) })) },
-  async proposeSession(cid, startsAt) { const db = load() as any; db.sessions ??= []; db.sessions.push({ id: uid(), campaign_id: cid, starts_at: startsAt, confirmed: false, note: '', created_at: new Date().toISOString() }); save(db); emit({ t: 'sessions', cid }) },
+  async proposeSession(cid, startsAt) { const db = load() as any; db.sessions ??= []; const u = me()!.id, id = uid(); db.sessions.push({ id, campaign_id: cid, starts_at: startsAt, confirmed: false, note: '', proposed_by: u, created_at: new Date().toISOString() })
+    if (db.campaigns.find((c: any) => c.id === cid)?.gm_id !== u) { db.svotes ??= []; db.svotes.push({ session_id: id, user_id: u, vote: 'si' }) }
+    save(db); emit({ t: 'sessions', cid }) },
   async fixSession(cid, startsAt) { const db = load() as any; db.sessions ??= []; db.sessions.push({ id: uid(), campaign_id: cid, starts_at: startsAt, confirmed: true, note: '', created_at: new Date().toISOString() }); save(db); emit({ t: 'sessions', cid }) },
   async confirmSession(s) { const db = load() as any; const from = Date.now() - 6 * 3600e3
     db.sessions = (db.sessions ?? []).filter((x: any) => x.id === s.id || x.confirmed || x.campaign_id !== s.campaign_id || Date.parse(x.starts_at) < from).map((x: any) => (x.id === s.id ? { ...x, confirmed: true } : x)); save(db); emit({ t: 'sessions', cid: s.campaign_id }) },

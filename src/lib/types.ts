@@ -381,7 +381,7 @@ export interface Handout { id: string; campaign_id: string; title: string; body:
 export interface AppNotification { id: string; campaign_id: string | null; kind: string; title: string; body: string; link: string; created_at: string; read_at: string | null }
 export type SessionVote = 'si' | 'forse' | 'no'
 /** Una data proposta (o confermata) per la prossima sessione, con chi ci sarà. */
-export interface GameSession { id: string; campaign_id: string; starts_at: string; confirmed: boolean; note: string; votes: { user_id: string; vote: SessionVote }[] }
+export interface GameSession { id: string; campaign_id: string; starts_at: string; confirmed: boolean; note: string; proposed_by?: string | null; votes: { user_id: string; vote: SessionVote }[] }
 /** Sessione confermata in arrivo, per la home e per i promemoria sul telefono. */
 export interface UpcomingSession { id: string; campaign_id: string; starts_at: string; campaign_name: string; game: string }
 /** Riflettore di Daggerheart: id = id del PG, 'gm' = il master, null = nessuno. */

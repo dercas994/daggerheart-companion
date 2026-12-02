@@ -2559,3 +2559,4 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .push-banner span { color: var(--muted); font-size: .9rem; }
 .push-banner.out { opacity: 0; transform: translateY(-10px); transition: opacity .3s, transform .3s; }
 @keyframes push-in { from { opacity: 0; transform: translateY(-14px); } }
+.ns-by { margin: -.1rem 0 .35rem; font-size: .85rem; color: var(--muted); font-style: italic; }

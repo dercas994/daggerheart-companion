@@ -2371,3 +2371,41 @@ grant execute on function public.remove_member(uuid, uuid) to authenticated;
 --  push_private (chiavi VAPID create dalla funzione "push", segreto del trigger),
 --  push_public_key(), notifications.pushed_at, trigger notifications_push (pg_net → funzione push).
 --  grant select, insert, update, delete on push_private, push_subscriptions to service_role.
+
+-- ---------------------------------------------------------------------
+-- I giocatori possono proporre date (fissare e annullare restano del master)
+alter table public.sessions add column if not exists proposed_by uuid references auth.users(id) on delete set null default auth.uid();
+drop policy if exists "sessions propose" on public.sessions;
+create policy "sessions propose" on public.sessions for insert to authenticated
+  with check (is_member(campaign_id) and not confirmed and proposed_by = auth.uid());
+drop policy if exists "sessions withdraw" on public.sessions;
+create policy "sessions withdraw" on public.sessions for delete to authenticated
+  using (proposed_by = auth.uid() and not confirmed);
+grant insert, delete on public.sessions to authenticated;
+
+create or replace function public.trg_notify_session() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare gm uuid; who text;
+begin
+  if tg_op = 'INSERT' and not new.confirmed then
+    select gm_id into gm from campaigns where id = new.campaign_id;
+    if new.proposed_by is not null and new.proposed_by <> gm then
+      -- proposta di un giocatore: lui ci sta di sicuro, avviso tutti gli altri (master compreso)
+      insert into session_votes(session_id, user_id, vote) values (new.id, new.proposed_by, 'si') on conflict do nothing;
+      select coalesce(display_name, 'Un giocatore') into who from profiles where id = new.proposed_by;
+      perform notify_members(new.campaign_id, null, new.proposed_by, 'data', coalesce(who, 'Un giocatore') || ' propone una data: ci sei?', it_when(new.starts_at), '#/c/' || new.campaign_id || '/calendario', new.id::text);
+    else
+      perform notify_members(new.campaign_id, 'player', null, 'data', 'Nuova data proposta: ci sei?', it_when(new.starts_at), '#/c/' || new.campaign_id || '/calendario', new.id::text);
+    end if;
+  elsif tg_op = 'INSERT' and new.confirmed then
+    perform notify_members(new.campaign_id, 'player', null, 'sessione', 'Si gioca ' || it_when(new.starts_at), '', '#/c/' || new.campaign_id || '/calendario', new.id::text);
+  elsif tg_op = 'UPDATE' and new.confirmed and not old.confirmed then
+    delete from notifications n where n.campaign_id = new.campaign_id and n.kind = 'data' and n.read_at is null;
+    perform notify_members(new.campaign_id, 'player', null, 'sessione', 'Si gioca ' || it_when(new.starts_at), '', '#/c/' || new.campaign_id || '/calendario', new.id::text);
+  elsif tg_op = 'DELETE' and old.confirmed and old.starts_at > now() then
+    perform notify_members(old.campaign_id, 'player', null, 'annullata', 'Sessione annullata', 'Era ' || it_when(old.starts_at), '#/c/' || old.campaign_id || '/calendario', old.id::text);
+  elsif tg_op = 'DELETE' then
+    delete from notifications n where n.ref = old.id::text and n.kind = 'data';
+  end if;
+  return coalesce(new, old);
+end $$;
