@@ -653,14 +653,20 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     async listMaps(campaignId) {
       const { data, error } = await sb.from('maps').select('*').eq('campaign_id', campaignId).order('created_at')
       fail(error)
-      return (data ?? []) as GameMap[]
+      // bytea arriva come "\\x0a1b…": tengo solo l'esadecimale
+      return ((data ?? []) as GameMap[]).map(m => ({ ...m, fog: typeof m.fog === 'string' ? m.fog.replace(/^\\x/, '') : null }))
     },
     async addMap(campaignId, title, imageUrl) {
       const { data, error } = await sb.from('maps').insert({ campaign_id: campaignId, title, image_url: imageUrl }).select().single()
       fail(error)
-      return data as GameMap
+      return { ...(data as GameMap), fog: null }
     },
-    async updateMap(id, patch) { const { error } = await sb.from('maps').update(patch).eq('id', id); fail(error) },
+    async updateMap(id, patch) {
+      const p: Record<string, unknown> = { ...patch }
+      if (typeof patch.fog === 'string') p.fog = '\\x' + patch.fog
+      const { error } = await sb.from('maps').update(p).eq('id', id)
+      fail(error)
+    },
     async setActiveMap(id) { const { error } = await sb.rpc('set_active_map', { p_map: id }); fail(error) },
     async deleteMap(m) {
       const { error } = await sb.from('maps').delete().eq('id', m.id)
@@ -679,12 +685,14 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     async updateToken(id, patch) { const { error } = await sb.from('map_tokens').update(patch).eq('id', id); fail(error) },
     async moveToken(id, x, y) { const { error } = await sb.rpc('move_token', { p_token: id, p_x: x, p_y: y }); fail(error) },
     async deleteToken(id) { const { error } = await sb.from('map_tokens').delete().eq('id', id); fail(error) },
-    mapLive(campaignId, onMove) {
+    mapLive(campaignId, h) {
       const ch = sb.channel(`map:${campaignId}`, { config: { broadcast: { self: false } } })
-        .on('broadcast', { event: 'move' }, (p: any) => { const m = p.payload; if (m?.id) onMove(m.id, m.x, m.y) })
+        .on('broadcast', { event: 'move' }, (p: any) => { const m = p.payload; if (m?.id) h.onMove(m.id, m.x, m.y) })
+        .on('broadcast', { event: 'fog' }, (p: any) => { const m = p.payload; if (m?.map) h.onFog?.(m.map, m.hex) })
         .subscribe()
       return {
         send(id, x, y) { void ch.send({ type: 'broadcast', event: 'move', payload: { id, x, y } }) },
+        sendFog(map, hex) { void ch.send({ type: 'broadcast', event: 'fog', payload: { map, hex } }) },
         close() { sb.removeChannel(ch) },
       }
     },

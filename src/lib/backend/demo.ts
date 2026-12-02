@@ -238,7 +238,7 @@ export const demoBackend: Backend = {
     save(db); emit({ t: 'recaps', cid }); return x },
   async deleteRecap(id) { const db = load(); const x = db.recaps?.find(y => y.id === id); db.recaps = (db.recaps ?? []).filter(y => y.id !== id); save(db); if (x) emit({ t: 'recaps', cid: x.campaign_id }) },
   async listMaps(cid) { return ((load() as any).maps ?? []).filter((m: any) => m.campaign_id === cid) },
-  async addMap(cid, title, image_url) { const db = load() as any; db.maps ??= []; const m = { id: uid(), campaign_id: cid, title, image_url, active: !db.maps.some((x: any) => x.campaign_id === cid), locked: false, created_at: new Date().toISOString() }; db.maps.push(m); save(db); emit({ t: 'maps', cid }); return m },
+  async addMap(cid, title, image_url) { const db = load() as any; db.maps ??= []; const m = { id: uid(), campaign_id: cid, title, image_url, active: !db.maps.some((x: any) => x.campaign_id === cid), locked: false, fog_on: false, fog: null, fog_cols: 64, fog_rows: 40, fog_auto: 0, created_at: new Date().toISOString() }; db.maps.push(m); save(db); emit({ t: 'maps', cid }); return m },
   async updateMap(id, patch) { const db = load() as any; const m = db.maps.find((x: any) => x.id === id); Object.assign(m, patch); save(db); emit({ t: 'maps', cid: m.campaign_id }) },
   async setActiveMap(id) { const db = load() as any; const m = db.maps.find((x: any) => x.id === id); db.maps.forEach((x: any) => { if (x.campaign_id === m.campaign_id) x.active = x.id === id }); save(db); emit({ t: 'maps', cid: m.campaign_id }) },
   async deleteMap(m) { const db = load() as any; db.maps = db.maps.filter((x: any) => x.id !== m.id); db.mapTokens = (db.mapTokens ?? []).filter((t: any) => t.map_id !== m.id); save(db); emit({ t: 'maps', cid: m.campaign_id }) },
@@ -247,10 +247,14 @@ export const demoBackend: Backend = {
   async updateToken(id, patch) { const db = load() as any; const t = db.mapTokens.find((x: any) => x.id === id); Object.assign(t, patch); save(db); emit({ t: 'tok', cid: t.campaign_id, tok: t }) },
   async moveToken(id, x, y) { const db = load() as any; const t = db.mapTokens.find((z: any) => z.id === id); const m = db.maps.find((z: any) => z.id === t.map_id); const k = db.campaigns.find((c: any) => c.id === t.campaign_id)
     if (k.gm_id !== me()!.id) { const ch = db.characters.find((c: any) => c.id === t.character_id); if (!ch || ch.owner_id !== me()!.id) throw new Error('Puoi muovere solo il tuo personaggio'); if (m.locked) throw new Error('Il master ha bloccato i movimenti') }
-    t.x = Math.min(1, Math.max(0, x)); t.y = Math.min(1, Math.max(0, y)); save(db); emit({ t: 'tok', cid: t.campaign_id, tok: t }) },
+    t.x = Math.min(1, Math.max(0, x)); t.y = Math.min(1, Math.max(0, y))
+    if (m.fog_on && m.fog_auto > 0 && t.character_id) { const n = m.fog_cols * m.fog_rows, bytes = new Uint8Array(Math.ceil(n / 8)); const hx = m.fog ?? ''; for (let i = 0; i < bytes.length && i * 2 < hx.length; i++) bytes[i] = parseInt(hx.slice(i * 2, i * 2 + 2), 16)
+      const cx = t.x * m.fog_cols, cy = t.y * m.fog_rows, r = m.fog_auto; for (let j = Math.max(0, Math.floor(cy - r)); j <= Math.min(m.fog_rows - 1, Math.ceil(cy + r)); j++) for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(m.fog_cols - 1, Math.ceil(cx + r)); i++) if ((i + .5 - cx) ** 2 + (j + .5 - cy) ** 2 <= r * r) { const k = j * m.fog_cols + i; bytes[k >> 3] |= 1 << (k & 7) }
+      m.fog = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''); emit({ t: 'maps', cid: m.campaign_id }) }
+    save(db); emit({ t: 'tok', cid: t.campaign_id, tok: t }) },
   async deleteToken(id) { const db = load() as any; const t = db.mapTokens.find((x: any) => x.id === id); db.mapTokens = db.mapTokens.filter((x: any) => x.id !== id); save(db); emit({ t: 'tokdel', cid: t?.campaign_id, id }) },
-  mapLive(cid, onMove) { const me_ = Math.random().toString(36); const f = (e: MessageEvent) => { const m = e.data; if (m.t === 'mapmove' && m.cid === cid && m.from !== me_) onMove(m.id, m.x, m.y) }
-    bc.addEventListener('message', f); return { send(id, x, y) { bc.postMessage({ t: 'mapmove', cid, id, x, y, from: me_ }) }, close() { bc.removeEventListener('message', f) } } },
+  mapLive(cid, h) { const me_ = Math.random().toString(36); const f = (e: MessageEvent) => { const m = e.data; if (m.cid !== cid || m.from === me_) return; if (m.t === 'mapmove') h.onMove(m.id, m.x, m.y); if (m.t === 'mapfog') h.onFog?.(m.map, m.hex) }
+    bc.addEventListener('message', f); return { send(id, x, y) { bc.postMessage({ t: 'mapmove', cid, id, x, y, from: me_ }) }, sendFog(map, hex) { bc.postMessage({ t: 'mapfog', cid, map, hex, from: me_ }) }, close() { bc.removeEventListener('message', f) } } },
   async listMedia(cid) { return (load().media ?? []).filter(m => m.campaign_id === cid).sort((a, b) => a.sort - b.sort) },
   async addMedia(cid, items) { const db = load(); db.media ??= []; const out = items.map(i => ({ id: uid(), campaign_id: cid, url: null, drive_id: null, sort: 0, created_by: me()!.id, created_at: new Date().toISOString(), ...i })); db.media.push(...out); save(db); emit({ t: 'media', cid }); return out },
   async updateMedia(id, patch) { const db = load(); const m = db.media!.find(x => x.id === id); Object.assign(m, patch); save(db); emit({ t: 'media', cid: m.campaign_id }) },

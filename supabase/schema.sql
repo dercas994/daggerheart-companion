@@ -2441,3 +2441,6 @@ create trigger session_autofix after insert or update of vote on public.session_
 --  Mappe condivise (migrazione "maps"): tabelle maps e map_tokens (lettura ai membri,
 --  scrittura al master), move_token() per i giocatori (solo il proprio PG, mappa non bloccata),
 --  set_active_map() (una sola mappa in tavola), realtime su entrambe le tabelle.
+
+-- Nebbia sulle mappe (migrazione map_fog): maps.fog_on, fog (bytea, 1 bit per cella = svelato),
+-- fog_cols, fog_rows, fog_auto (raggio della visione dei PG); move_token svela il cerchio intorno al PG.

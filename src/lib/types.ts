@@ -379,12 +379,17 @@ export interface RealtimeHandlers {
 }
 
 /** Mappa condivisa: una sola è "in tavola" (active) per campagna. */
-export interface GameMap { id: string; campaign_id: string; title: string; image_url: string; active: boolean; locked: boolean; created_at: string }
+export interface GameMap {
+  id: string; campaign_id: string; title: string; image_url: string; active: boolean; locked: boolean; created_at: string
+  /** Nebbia: griglia fog_cols × fog_rows di bit (1 = svelato) in esadecimale; fog_auto = raggio della visione dei PG in celle (0 = spenta). */
+  fog_on: boolean; fog: string | null; fog_cols: number; fog_rows: number; fog_auto: number
+}
 /** Segnalino sulla mappa: x/y da 0 a 1 rispetto all'immagine; character_id = PG del giocatore che lo muove. */
 export interface MapToken { id: string; map_id: string; campaign_id: string; character_id: string | null; label: string; color: string; image_url: string | null; x: number; y: number; size: number; updated_at?: string }
 export type NewMapToken = Omit<MapToken, 'id' | 'map_id' | 'campaign_id' | 'updated_at'>
 /** Canale in diretta per vedere i segnalini scivolare mentre qualcuno li trascina. */
-export interface MapLive { send(id: string, x: number, y: number): void; close(): void }
+export interface MapLive { send(id: string, x: number, y: number): void; sendFog(mapId: string, hex: string): void; close(): void }
+export interface MapLiveHandlers { onMove(id: string, x: number, y: number): void; onFog?(mapId: string, hex: string): void }
 
 /** Materiale mandato dal master: recipients vuoto = tutto il tavolo; sent_at null = bozza. */
 export interface Handout { id: string; campaign_id: string; title: string; body: string; image_url: string | null; recipients: string[]; revealed: boolean; sent_at: string | null; created_at: string; updated_at: string }
@@ -566,7 +571,7 @@ export interface Backend {
 
   listMaps(campaignId: string): Promise<GameMap[]>
   addMap(campaignId: string, title: string, imageUrl: string): Promise<GameMap>
-  updateMap(id: string, patch: Partial<Pick<GameMap, 'title' | 'locked'>>): Promise<void>
+  updateMap(id: string, patch: Partial<Pick<GameMap, 'title' | 'locked' | 'fog_on' | 'fog' | 'fog_cols' | 'fog_rows' | 'fog_auto'>>): Promise<void>
   setActiveMap(id: string): Promise<void>
   deleteMap(m: GameMap): Promise<void>
   listTokens(mapId: string): Promise<MapToken[]>
@@ -574,7 +579,7 @@ export interface Backend {
   updateToken(id: string, patch: Partial<Pick<MapToken, 'label' | 'color' | 'size' | 'image_url'>>): Promise<void>
   moveToken(id: string, x: number, y: number): Promise<void>
   deleteToken(id: string): Promise<void>
-  mapLive(campaignId: string, onMove: (id: string, x: number, y: number) => void): MapLive
+  mapLive(campaignId: string, h: MapLiveHandlers): MapLive
   listMedia(campaignId: string): Promise<Media[]>
   addMedia(campaignId: string, items: NewMedia[]): Promise<Media[]>
   updateMedia(id: string, patch: Partial<Pick<Media, 'title' | 'album' | 'sort'>>): Promise<void>
