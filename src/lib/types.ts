@@ -576,7 +576,7 @@ export interface Backend {
 
   listMaps(campaignId: string): Promise<GameMap[]>
   addMap(campaignId: string, title: string, imageUrl: string): Promise<GameMap>
-  updateMap(id: string, patch: Partial<Pick<GameMap, 'title' | 'locked' | 'fog_on' | 'fog' | 'fog_cols' | 'fog_rows' | 'fog_auto' | 'walls' | 'wall_cols' | 'wall_rows'>>): Promise<void>
+  updateMap(id: string, patch: Partial<Pick<GameMap, 'title' | 'locked' | 'active' | 'fog_on' | 'fog' | 'fog_cols' | 'fog_rows' | 'fog_auto' | 'walls' | 'wall_cols' | 'wall_rows'>>): Promise<void>
   setActiveMap(id: string): Promise<void>
   deleteMap(m: GameMap): Promise<void>
   listTokens(mapId: string): Promise<MapToken[]>

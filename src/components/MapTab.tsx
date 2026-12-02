@@ -6,7 +6,7 @@ import { imageSrc } from '../lib/drive'
 import type { Character, GameMap, MapToken, MapLive } from '../lib/types'
 import { MediaImg } from './Gallery'
 import { FogLayer, fogBytes, fogHex, fogPaint, fogRevealed, fogSee } from './MapFog'
-import { detectWalls, reach, wallBytes, wallHex, wallPaint, type Walls } from '../lib/mapWalls'
+import { detectBuilding, detectWalls, reach, wallBytes, wallHex, wallPaint, type Walls } from '../lib/mapWalls'
 import { ErrorLine, Sheet, Stepper, useAsync, useToast } from './ui'
 
 /*
@@ -374,6 +374,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
           {!map.active && <span className="map-prep-tag">In preparazione: la vedi solo tu</span>}
           {!map.active && <button className="btn btn-primary small" onClick={() => be.setActiveMap(map.id).then(reloadMaps).catch(onError)}>Metti in tavola</button>}
           {map.active && <span className="map-live-tag">In tavola</span>}
+          {map.active && <button className="btn btn-ghost small" onClick={() => be.updateMap(map.id, { active: false }).then(reloadMaps).catch(onError)}>Togli dal tavolo</button>}
           {missingParty > 0 && <button className="btn btn-ghost small" onClick={() => setPcPick(true)}>Metti un PG</button>}
           <button className="btn btn-ghost small" onClick={() => setNpc(true)}>Aggiungi PNG</button>
           <button className={`btn small ${wallsOpen ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={wallsOpen} onClick={() => { setWallsOpen(o => !o); setTool(t => (t === 'muro' || t === 'gomma') ? 'move' : t) }}>Muri</button>
@@ -396,15 +397,15 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
       )}
       {isGm && wallsOpen && (
         <div className="map-fogbar">
-          <span className="map-hint">I muri fermano i giocatori e la loro vista. Li vedi in rosso solo tu.</span>
+          <span className="map-hint">I muri fermano i giocatori e la loro vista; li vedi in rosso solo tu. Dopo il rilevamento ritocca con Disegna muro e Gomma (porte, scale, passaggi).</span>
           <div className="seg" role="group" aria-label="Rileva i muri">
-            {([[1, 'Rileva: netti'], [2, 'medi'], [3, 'tanti']] as const).map(([lv, l]) => (
-              <button key={lv} disabled={detecting || !nat} onClick={async () => {
+            {([['b', 1, 'Rileva l’edificio'], ['b', 2, 'Più muri'], ['b', 3, 'Ancora di più'], ['l', 1, 'Solo linee scure']] as const).map(([kind, lv, l]) => (
+              <button key={kind + lv} disabled={detecting || !nat} onClick={async () => {
                 if (!nat) return
                 setDetecting(true)
                 try {
                   const cols = 160, rows = Math.max(16, Math.round(160 * nat.h / nat.w))
-                  const b = await detectWalls(map.image_url, cols, rows, lv)
+                  const b = kind === 'b' ? await detectBuilding(map.image_url, cols, rows, lv) : await detectWalls(map.image_url, cols, rows, 2)
                   walls.current = { b, cols, rows }; setWallVer(v => v + 1)
                   await be.updateMap(map.id, { walls: wallHex(b), wall_cols: cols, wall_rows: rows })
                 } catch (e) { onError(e) } finally { setDetecting(false) }

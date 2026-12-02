@@ -107,3 +107,83 @@ export async function detectWalls(url: string, cols: number, rows: number, level
   }
   return out
 }
+
+/**
+ * Rileva l'edificio: lo "sfondo" (roccia, terra, vuoti neri) è la parte più scura della mappa.
+ * Soglia automatica (metodo di Otsu) sulla luminosità; diventa muro lo sfondo collegato al bordo
+ * dell'immagine e le sacche molto scure chiuse dentro l'edificio. Il contorno si allarga di una
+ * cella verso l'interno, così i segnalini si fermano sul muro e non sulla roccia.
+ */
+export async function detectBuilding(url: string, cols: number, rows: number, strength: 1 | 2 | 3 = 2): Promise<Uint8Array> {
+  const img = new Image()
+  img.crossOrigin = 'anonymous'
+  img.referrerPolicy = 'no-referrer'
+  const fail = () => new Error('Non riesco a leggere l’immagine: caricala dal telefono o dal computer invece che da un link.')
+  await new Promise<void>((ok, ko) => { img.onload = () => ok(); img.onerror = () => ko(fail()); img.src = url })
+  const S = 2, W = cols * S, H = rows * S
+  const c = document.createElement('canvas'); c.width = W; c.height = H
+  const ctx = c.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, W, H)
+  let d: Uint8ClampedArray
+  try { d = ctx.getImageData(0, 0, W, H).data } catch { throw fail() }
+  const N = W * H
+  const lum = new Float32Array(N)
+  for (let i = 0; i < N; i++) lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]
+  // soglia di Otsu
+  const hist = new Float64Array(256)
+  for (let i = 0; i < N; i++) hist[Math.min(255, lum[i] | 0)]++
+  let total = 0; for (let t = 0; t < 256; t++) total += t * hist[t]
+  let w0 = 0, s0 = 0, best = 0, otsu = 80
+  for (let t = 0; t < 256; t++) {
+    w0 += hist[t]; if (!w0) continue
+    const w1 = N - w0; if (!w1) break
+    s0 += t * hist[t]
+    const m0 = s0 / w0, m1 = (total - s0) / w1, v = w0 * w1 * (m0 - m1) ** 2
+    if (v > best) { best = v; otsu = t }
+  }
+  const thr = otsu + [0, -14, -8, -2][strength]
+  const bg = new Uint8Array(N)
+  for (let i = 0; i < N; i++) if (lum[i] < thr) bg[i] = 1
+  // componenti scure: quelle che toccano il bordo sono fuori; dentro, solo i vuoti molto scuri e grandi
+  const out = new Uint8Array(N)
+  const comp = new Int32Array(N).fill(-1)
+  const stack: number[] = []
+  const members: number[] = []
+  for (let s = 0; s < N; s++) {
+    if (!bg[s] || comp[s] >= 0) continue
+    members.length = 0
+    let edge = false, sum = 0
+    stack.push(s); comp[s] = s
+    while (stack.length) {
+      const i = stack.pop()!, x = i % W, y = (i / W) | 0
+      members.push(i); sum += lum[i]
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge = true
+      if (x > 0 && bg[i - 1] && comp[i - 1] < 0) { comp[i - 1] = s; stack.push(i - 1) }
+      if (x < W - 1 && bg[i + 1] && comp[i + 1] < 0) { comp[i + 1] = s; stack.push(i + 1) }
+      if (y > 0 && bg[i - W] && comp[i - W] < 0) { comp[i - W] = s; stack.push(i - W) }
+      if (y < H - 1 && bg[i + W] && comp[i + W] < 0) { comp[i + W] = s; stack.push(i + W) }
+    }
+    const keep = edge || (members.length > N * 0.002 && sum / members.length < thr * 0.78)
+    if (keep) for (const i of members) out[i] = 1
+  }
+  // griglia: muro se la cella è almeno per metà sfondo
+  const g = new Uint8Array(cols * rows)
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    let n = 0
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) n += out[(j * S + y) * W + i * S + x]
+    if (n >= 2) g[j * cols + i] = 1
+  }
+  // allargo di una cella verso l'interno (bordo del muro)
+  const res = new Uint8Array(Math.ceil((cols * rows) / 8))
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    let hit = false
+    for (let dy = -1; dy <= 1 && !hit; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = i + dx, y = j + dy
+      if (x >= 0 && y >= 0 && x < cols && y < rows && g[y * cols + x]) { hit = true; break }
+    }
+    const k = j * cols + i
+    if (hit) res[k >> 3] |= 1 << (k & 7)
+  }
+  return res
+}
