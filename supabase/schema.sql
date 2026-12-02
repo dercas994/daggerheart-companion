@@ -2456,3 +2456,5 @@ create trigger session_autofix after insert or update of vote on public.session_
 
 -- Stanze (migrazioni map_rooms, map_rooms_manual, map_dim_explored): maps.rooms (un byte per cella della
 -- nebbia = numero della stanza), room_reveal, rooms_manual, dim_explored; move_token_path svela la stanza intera.
+
+-- campaigns.hidden_tabs (migrazione campaign_hidden_tabs): schede extra spente dal master

@@ -51,6 +51,8 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
 
   if (live.loading) return <div className="center-screen"><Spinner /></div>
   if (!campaign) return <div className="center-screen"><ErrorLine error={live.error ?? 'Campagna non trovata.'} /><a href="#/ws">Torna alla home</a></div>
+  // scheda spenta dal master: torno al tavolo
+  if ((campaign.hidden_tabs ?? []).includes(tab)) { location.hash = `#/c/${id}`; return null }
   if (campaign.solo) { location.hash = '#/ws'; return null }
 
   const mine = characters.filter(c => c.owner_id === user.id)
@@ -66,7 +68,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
     <>
       <TopBar game="wildsea" title={campaign.name} back="#/ws" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
       <TabsNav active={tab}>
-        {(Object.keys(TAB_LABEL) as WsTab[]).filter(t => t !== 'lucciola' || isGm).map(t => (
+        {(Object.keys(TAB_LABEL) as WsTab[]).filter(t => !(campaign.hidden_tabs ?? []).includes(t)).filter(t => t !== 'lucciola' || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
@@ -144,7 +146,8 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       )}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id} home="/ws"
         name={campaign.name} description={campaign.description} members={members} inviteCode={campaign.invite_code} game="wildsea"
-        logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
+        logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at}
+        hiddenTabs={campaign.hidden_tabs ?? []} tabs={Object.keys(TAB_LABEL) as CampaignTab[]} />}
     </>
   )
 }

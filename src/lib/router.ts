@@ -45,3 +45,14 @@ export function useRoute() {
   }, [])
   return route
 }
+
+/** Schede che il master può spegnere per una campagna, dalla finestra "Gestisci". */
+export const OPTIONAL_TABS: { id: CampaignTab; label: string; what: string }[] = [
+  { id: 'mappa', label: 'Mappa', what: 'mappe con segnalini, nebbia e muri' },
+  { id: 'galleria', label: 'Galleria', what: 'immagini della campagna' },
+  { id: 'musica', label: 'Musica', what: 'brani e atmosfere da far partire al tavolo' },
+  { id: 'materiali', label: 'Materiali', what: 'lettere, indizi e oggetti da consegnare' },
+  { id: 'storia', label: 'Storia', what: 'resoconti delle sessioni' },
+  { id: 'appunti', label: 'Appunti', what: 'note del master e dei giocatori' },
+  { id: 'calendario', label: 'Calendario', what: 'date proposte e sessioni fissate' },
+]

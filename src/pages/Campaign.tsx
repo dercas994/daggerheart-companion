@@ -1,3 +1,4 @@
+import { OPTIONAL_TABS } from '../lib/router'
 import { CAMPAIGN_THEMES, useCampaignTheme } from '../lib/campaignTheme'
 import { TabsNav } from '../components/TabsNav'
 import { useEffect, useState } from 'react'
@@ -62,6 +63,8 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
 
   if (live.loading) return <div className="center-screen"><Spinner /></div>
   if (!campaign) return <div className="center-screen"><ErrorLine error={live.error ?? 'Campagna non trovata.'} /><a href="#/dh">Torna alla home</a></div>
+  // scheda spenta dal master: torno al tavolo
+  if ((campaign.hidden_tabs ?? []).includes(tab)) { location.hash = `#/c/${id}`; return null }
 
   if (campaign.solo) { location.hash = '#/dh'; return null }
   const mine = characters.filter(c => c.owner_id === user.id)
@@ -71,7 +74,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
     <>
       <TopBar title={campaign.name} back="#/dh" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
       <TabsNav active={tab}>
-        {(Object.keys(TAB_LABEL) as CampaignTab[]).filter(t => !GM_TABS.includes(t) || isGm).map(t => (
+        {(Object.keys(TAB_LABEL) as CampaignTab[]).filter(t => !(campaign.hidden_tabs ?? []).includes(t)).filter(t => !GM_TABS.includes(t) || isGm).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
@@ -175,7 +178,8 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
       }} />}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id}
         name={campaign.name} description={campaign.description} members={members} inviteCode={campaign.invite_code} game="daggerheart"
-        logo={campaign.logo_url} theme={campaign.theme ?? ''} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
+        logo={campaign.logo_url} theme={campaign.theme ?? ''} patchCampaign={live.patchCampaign} archived={campaign.archived_at}
+        hiddenTabs={campaign.hidden_tabs ?? []} tabs={Object.keys(TAB_LABEL) as CampaignTab[]} />}
     </>
   )
 }
@@ -197,7 +201,8 @@ export function InviteCode({ code, game }: { code: string; game?: string }) {
   )
 }
 
-export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh', archived, theme, inviteCode, game }: {
+export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh', archived, theme, inviteCode, game, hiddenTabs = [], tabs = [] }: {
+  hiddenTabs?: string[]; tabs?: CampaignTab[]
   theme?: string; archived?: string | null; home?: string; open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: Member[]
   inviteCode: string; game?: string
   logo?: string | null; patchCampaign: (p: Partial<Campaign>) => Promise<void>
@@ -248,6 +253,22 @@ export function CampaignSettings({ open, onClose, campaignId, name, description,
         </ul>
       )}
       <hr />
+      {tabs.some(t => OPTIONAL_TABS.some(o => o.id === t)) && <>
+        <p className="field-title">Schede della campagna</p>
+        <p className="hint">Accendi solo quelle che usate: le altre spariscono per tutti, ma quello che contengono resta salvato.</p>
+        <div className="tab-toggles">
+          {OPTIONAL_TABS.filter(o => tabs.includes(o.id)).map(o => {
+            const on = !hiddenTabs.includes(o.id)
+            return (
+              <label key={o.id} className="check">
+                <input type="checkbox" checked={on} onChange={() => patchCampaign({ hidden_tabs: on ? [...hiddenTabs, o.id] : hiddenTabs.filter(x => x !== o.id) }).catch(e => toast({ text: e.message, tone: 'error' }))} />
+                <span><b>{o.label}</b> <small className="hint">{o.what}</small></span>
+              </label>
+            )
+          })}
+        </div>
+        <hr />
+      </>}
       <label className="field"><span>Nome</span><input value={n} onChange={e => setN(e.target.value)} /></label>
       <label className="field"><span>Premessa</span><textarea rows={3} value={d} onChange={e => setD(e.target.value)} /></label>
       <button className="btn btn-primary" disabled={save.busy} onClick={async () => { await save.run(() => be.updateCampaign(campaignId, { name: n.trim(), description: d.trim() })); onClose() }}>Salva</button>

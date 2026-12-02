@@ -19,6 +19,8 @@ export interface Campaign {
   created_at: string
   /** Campagna nascosta che raccoglie le schede personali (fuori da ogni campagna). */
   solo?: boolean
+  /** Schede extra spente dal master per questa campagna (mappa, galleria, musica…). */
+  hidden_tabs?: string[]
   /** Logo caricato dal master; senza, si usa lo stemma generato dal nome. */
   logo_url?: string | null
   /** Archiviata dal master: resta visibile ma fuori dalle campagne attive. */

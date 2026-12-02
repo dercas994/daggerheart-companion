@@ -49,6 +49,8 @@ export function KbCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
 
   if (live.loading) return <div className="center-screen"><Spinner /></div>
   if (!campaign) return <div className="center-screen"><ErrorLine error={live.error ?? 'Campagna non trovata.'} /><a href="#/kob">Torna alla home</a></div>
+  // scheda spenta dal master: torno al tavolo
+  if ((campaign.hidden_tabs ?? []).includes(tab)) { location.hash = `#/c/${id}`; return null }
   const mine = characters.filter(c => c.owner_id === user.id)
 
   async function rollNpc(req: KobRollReq) {
@@ -61,7 +63,7 @@ export function KbCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
     <>
       <TopBar game="kob" title={campaign.name} back="#/kob" right={isGm && <button className="btn btn-ghost small" onClick={() => setSettings(true)}>Gestisci</button>} />
       <TabsNav active={tab}>
-        {(Object.keys(TAB_LABEL) as KbTab[]).map(t => (
+        {(Object.keys(TAB_LABEL) as KbTab[]).filter(t => !(campaign.hidden_tabs ?? []).includes(t)).map(t => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'sel' : ''}
             onClick={() => go(t === 'tavolo' ? `/c/${id}` : `/c/${id}/${t}`)}>{TAB_LABEL[t]}</button>
         ))}
@@ -128,7 +130,8 @@ export function KbCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
       )}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id} home="/kob"
         name={campaign.name} description={campaign.description} members={members} inviteCode={campaign.invite_code} game="kob"
-        logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
+        logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at}
+        hiddenTabs={campaign.hidden_tabs ?? []} tabs={Object.keys(TAB_LABEL) as CampaignTab[]} />}
     </>
   )
 }
