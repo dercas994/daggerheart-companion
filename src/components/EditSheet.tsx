@@ -8,8 +8,10 @@ import { AccentPicker, PortraitPicker } from './Portrait'
 import { useApp } from '../App'
 
 /** Modifica libera della scheda: per correzioni, oggetti trovati, regole della casa. */
-export function EditSheet({ open, onClose, c, patch, onDelete }: {
+export function EditSheet({ open, onClose, c, patch, onDelete, gearLocked = false }: {
   open: boolean; onClose: () => void; c: Character; patch: (p: Partial<Character>) => void; onDelete: () => Promise<void>
+  /** Giocatore in una campagna: dopo la creazione l'equipaggiamento nuovo lo assegna il master. */
+  gearLocked?: boolean
 }) {
   const [name, setName] = useState(c.name)
   const [level, setLevel] = useState(c.level)
@@ -53,6 +55,13 @@ export function EditSheet({ open, onClose, c, patch, onDelete }: {
       {ARMOR.filter(a => a.tier === t).sort(byName).map(a => <option key={a.id} value={a.id}>{a.name}, soglie {a.thresholds.join('/')}, punteggio {a.score}</option>)}
     </optgroup>
   ))
+  /** Per il giocatore: solo l'oggetto che ha già (oltre a Nessuno e agli homebrew del master). */
+  const current = (id: string, kind: 'weapon' | 'armor') => {
+    if (!id || id.startsWith(HB)) return null
+    const name = kind === 'armor' ? ARMOR.find(a => a.id === id)?.name : WEAPONS.find(w => w.id === id)?.name
+    return name ? <optgroup label="In uso"><option value={id}>{name}</option></optgroup> : null
+  }
+  const orig = c.data
   const hb = (kind: 'weapon' | 'armor', cat?: 'primary' | 'secondary') => (d.homebrew ?? [])
     .filter(h => h.kind === kind && (!cat || (h.category ?? 'primary') === cat))
     .map(h => <option key={h.id} value={HB + h.id}>★ {h.name} (homebrew)</option>)
@@ -100,12 +109,13 @@ export function EditSheet({ open, onClose, c, patch, onDelete }: {
         ))}
       </div>
 
-      <p className="field-title">Equipaggiamento <small>(rango {tier}: puoi scegliere fino a questo)</small></p>
+      <p className="field-title">Equipaggiamento {gearLocked ? <small>(lo assegna il master)</small> : <small>(rango {tier}: puoi scegliere fino a questo)</small>}</p>
+      {gearLocked && <p className="hint">Armi e armature nuove te le dà il master durante il gioco. Qui puoi tenere quello che hai, toglierlo o usare un oggetto homebrew che ti ha assegnato.</p>}
       <label className="field"><span>Arma primaria</span>
         <select value={d.primary_weapon_id} onChange={e => set({ primary_weapon_id: e.target.value })}>
           <option value="">Nessuna</option>
           {hb('weapon', 'primary').length > 0 && <optgroup label="Homebrew">{hb('weapon', 'primary')}</optgroup>}
-          {weaponGroups('primary')}
+          {gearLocked ? current(orig.primary_weapon_id, 'weapon') : weaponGroups('primary')}
         </select>
       </label>
       <WeaponPreview id={d.primary_weapon_id} d={d} />
@@ -113,7 +123,7 @@ export function EditSheet({ open, onClose, c, patch, onDelete }: {
         <select value={d.secondary_weapon_id} onChange={e => set({ secondary_weapon_id: e.target.value })}>
           <option value="">Nessuna</option>
           {hb('weapon', 'secondary').length > 0 && <optgroup label="Homebrew">{hb('weapon', 'secondary')}</optgroup>}
-          {weaponGroups('secondary')}
+          {gearLocked ? current(orig.secondary_weapon_id, 'weapon') : weaponGroups('secondary')}
         </select>
       </label>
       <WeaponPreview id={d.secondary_weapon_id} d={d} />
@@ -121,7 +131,7 @@ export function EditSheet({ open, onClose, c, patch, onDelete }: {
         <select value={d.armor_id} onChange={e => set({ armor_id: e.target.value })}>
           <option value="">Nessuna</option>
           {hb('armor').length > 0 && <optgroup label="Homebrew">{hb('armor')}</optgroup>}
-          {armorGroups()}
+          {gearLocked ? current(orig.armor_id, 'armor') : armorGroups()}
         </select>
       </label>
       <ArmorPreview d={d} level={level} />

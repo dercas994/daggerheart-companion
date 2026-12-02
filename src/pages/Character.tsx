@@ -427,6 +427,7 @@ export function CharacterPage({ id }: { id: string }) {
       <LongRestSky run={restRun} onDone={() => { setRestRun(0); setDawn(true); setTimeout(() => setDawn(false), 1600) }} />
       {sheet === 'level' && <LevelUpSheet open onClose={() => setSheet(null)} c={c} patch={patch} />}
       {sheet === 'edit' && <EditSheet open onClose={() => setSheet(null)} c={c} patch={patch}
+        gearLocked={!solo && live.campaign.gm_id !== user.id}
         onDelete={async () => { await be.deleteCharacter(c.id); location.hash = solo ? "#/dh" : `#/c/${c.campaign_id}` }} />}
     </div>
   )
