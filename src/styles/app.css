@@ -2622,3 +2622,7 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .map-brush { position: absolute; border: 2px dashed rgba(255, 244, 220, .85); border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); z-index: 3; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
 .map-brush.copri { border-color: rgba(185, 166, 255, .9); }
 @media (prefers-reduced-motion: reduce) { .fog-cloud, .fog-veil { animation: none; } }
+/* penombra: zone già esplorate che ora nessun PG vede */
+.map-dim { position: absolute; inset: 0; pointer-events: none; z-index: 1; background: rgba(7, 6, 16, .62); mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
+.map-dim.gm { background: rgba(7, 6, 16, .3); }
+.map-fog.gm { opacity: .6; }

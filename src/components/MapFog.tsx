@@ -85,90 +85,120 @@ function edgeNoise(W: number, H: number, seed = 5) {
 
 const PAD = 3 // celle di nebbia piena oltre il bordo, così la sfumatura non si "apre" ai lati
 
-export function FogLayer({ bits, version, cols, rows, w, h, gm }: { bits: Uint8Array; version: number; cols: number; rows: number; w: number; h: number; gm: boolean }) {
-  const el = useRef<HTMLDivElement>(null)
-  const alpha = useRef<Float32Array | null>(null)
-  const raf = useRef(0)
-  const small = useRef<HTMLCanvasElement | null>(null)
-  const big = useRef<HTMLCanvasElement | null>(null)
+const noiseCache: Record<string, Float32Array> = {}
+
+/** Disegna una maschera sfumata e sfrangiata da una griglia di valori 0..1 (1 = coperto). */
+class MaskPainter {
+  sc = document.createElement('canvas'); bc = document.createElement('canvas'); K: number
+  constructor(public cols: number, public rows: number, K: number) {
+    this.K = K
+    const W = cols + PAD * 2, H = rows + PAD * 2
+    this.sc.width = W; this.sc.height = H; this.bc.width = W * K; this.bc.height = H * K
+  }
+  apply(a: Float32Array, el: HTMLElement | null, w: number, h: number, outside: number) {
+    const { cols, rows, K, sc, bc } = this
+    const W = cols + PAD * 2, H = rows + PAD * 2
+    const sctx = sc.getContext('2d')!, bctx = bc.getContext('2d', { willReadFrequently: true })!
+    const img = sctx.createImageData(W, H)
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const ci = i - PAD, cj = j - PAD
+      const v = ci < 0 || cj < 0 || ci >= cols || cj >= rows ? outside : a[cj * cols + ci]
+      img.data[(j * W + i) * 4 + 3] = Math.round(v * 255)
+    }
+    sctx.putImageData(img, 0, 0)
+    bctx.clearRect(0, 0, bc.width, bc.height)
+    bctx.imageSmoothingEnabled = true
+    bctx.filter = `blur(${K * 1.1}px)`
+    bctx.drawImage(sc, 0, 0, bc.width, bc.height)
+    bctx.filter = 'none'
+    const key = bc.width + 'x' + bc.height
+    const noise = (noiseCache[key] ??= edgeNoise(bc.width, bc.height))
+    const im = bctx.getImageData(0, 0, bc.width, bc.height), d = im.data
+    for (let q = 3, n = 0; q < d.length; q += 4, n++) {
+      const x = d[q] / 255
+      if (x <= 0.001 || x >= 0.999) continue
+      d[q] = Math.round(Math.max(0, Math.min(1, (x - 0.5 + (noise[n] - 0.5) * 0.7) * 1.45 + 0.5)) * 255)
+    }
+    bctx.putImageData(im, 0, 0)
+    const st = el?.style
+    if (!st) return
+    const url = `url(${bc.toDataURL('image/png')})`
+    const size = `${(w * W) / cols}px ${(h * H) / rows}px`, pos = `${(-w * PAD) / cols}px ${(-h * PAD) / rows}px`
+    st.setProperty('mask-image', url); st.setProperty('-webkit-mask-image', url)
+    st.setProperty('mask-size', size); st.setProperty('-webkit-mask-size', size)
+    st.setProperty('mask-position', pos); st.setProperty('-webkit-mask-position', pos)
+  }
+}
+
+/**
+ * Nebbia vera e propria (zone mai viste) e, con la visione dei PG, una penombra sulle zone
+ * già esplorate che in questo momento nessun personaggio vede. Tutto si muove con i segnalini.
+ */
+export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }: {
+  bits: Uint8Array; version: number; cols: number; rows: number; w: number; h: number; gm: boolean
+  vision: { x: number; y: number }[] | null; radius: number
+}) {
+  const fogEl = useRef<HTMLDivElement>(null), dimEl = useRef<HTMLDivElement>(null)
+  const st = useRef<{ fog: Float32Array; dim: Float32Array; tf: Float32Array; td: Float32Array; pf: MaskPainter; pd: MaskPainter; raf: number; w: number; h: number } | null>(null)
+
+  // bersagli: 1 = coperto
+  const n = cols * rows
+  if (!st.current || st.current.fog.length !== n) {
+    const fog = new Float32Array(n), dim = new Float32Array(n)
+    for (let k = 0; k < n; k++) fog[k] = fogGet(bits, k) ? 0 : 1
+    st.current = { fog, dim, tf: new Float32Array(n), td: new Float32Array(n), pf: new MaskPainter(cols, rows, 8), pd: new MaskPainter(cols, rows, 6), raf: 0, w, h }
+  }
+  const S = st.current
+  S.w = w; S.h = h
+  for (let k = 0; k < n; k++) S.tf[k] = fogGet(bits, k) ? 0 : 1
+  if (vision && radius > 0) {
+    S.td.fill(1)
+    const r2 = radius * radius
+    for (const v of vision) {
+      const cx = v.x * cols, cy = v.y * rows
+      for (let j = Math.max(0, Math.floor(cy - radius)); j <= Math.min(rows - 1, Math.ceil(cy + radius)); j++)
+        for (let i = Math.max(0, Math.floor(cx - radius)); i <= Math.min(cols - 1, Math.ceil(cx + radius)); i++)
+          if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= r2) S.td[j * cols + i] = 0
+    }
+    for (let k = 0; k < n; k++) if (S.tf[k]) S.td[k] = 0 // dove c'è nebbia piena la penombra non serve
+  } else S.td.fill(0)
+  const visKey = vision ? vision.map(v => v.x.toFixed(3) + ',' + v.y.toFixed(3)).join(';') : ''
 
   useEffect(() => {
-    const W = cols + PAD * 2, H = rows + PAD * 2
-    if (!alpha.current || alpha.current.length !== cols * rows) {
-      alpha.current = new Float32Array(cols * rows)
-      for (let k = 0; k < cols * rows; k++) alpha.current[k] = fogGet(bits, k) ? 0 : 1
-    }
-    small.current ??= document.createElement('canvas')
-    big.current ??= document.createElement('canvas')
-    const sc = small.current, bc = big.current
-    sc.width = W; sc.height = H
-    const K = 8
-    bc.width = W * K; bc.height = H * K
-    const sctx = sc.getContext('2d')!, bctx = bc.getContext('2d')!
-    const img = sctx.createImageData(W, H)
-    const noise = edgeNoise(bc.width, bc.height)
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    const draw = () => {
-      const a = alpha.current!
-      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-        const ci = i - PAD, cj = j - PAD
-        const v = ci < 0 || cj < 0 || ci >= cols || cj >= rows ? 1 : a[cj * cols + ci]
-        const p = (j * W + i) * 4
-        img.data[p] = img.data[p + 1] = img.data[p + 2] = 0
-        img.data[p + 3] = Math.round(v * 255)
-      }
-      sctx.putImageData(img, 0, 0)
-      bctx.clearRect(0, 0, bc.width, bc.height)
-      bctx.imageSmoothingEnabled = true
-      bctx.filter = `blur(${K * 1.1}px)`
-      bctx.drawImage(sc, 0, 0, bc.width, bc.height)
-      bctx.filter = 'none'
-      // bordo sfrangiato: il rumore decide dove la nebbia arriva prima o dopo
-      const im = bctx.getImageData(0, 0, bc.width, bc.height), d = im.data
-      for (let q = 0, n = 0; q < d.length; q += 4, n++) {
-        const a = d[q + 3] / 255
-        if (a <= 0.001 || a >= 0.999) continue
-        const v = (a - 0.5 + (noise[n] - 0.5) * 0.7) * 1.45 + 0.5
-        d[q + 3] = Math.round(Math.max(0, Math.min(1, v)) * 255)
-      }
-      bctx.putImageData(im, 0, 0)
-      const url = `url(${bc.toDataURL('image/png')})`
-      const s = el.current?.style
-      if (s) {
-        s.setProperty('mask-image', url); s.setProperty('-webkit-mask-image', url)
-        const size = `${(w * W) / cols}px ${(h * H) / rows}px`, pos = `${(-w * PAD) / cols}px ${(-h * PAD) / rows}px`
-        s.setProperty('mask-size', size); s.setProperty('-webkit-mask-size', size)
-        s.setProperty('mask-position', pos); s.setProperty('-webkit-mask-position', pos)
-      }
-    }
-    // la nebbia si dirada (o si richiude) un po' alla volta
     const step = () => {
-      const a = alpha.current!
       let moving = false
-      for (let k = 0; k < a.length; k++) {
-        const target = fogGet(bits, k) ? 0 : 1
-        if (a[k] !== target) {
-          const d = target - a[k]
-          a[k] = reduce || Math.abs(d) < 0.03 ? target : a[k] + d * 0.12
-          moving = true
+      const ease = (a: Float32Array, t: Float32Array, speed: number) => {
+        let m = false
+        for (let k = 0; k < a.length; k++) if (a[k] !== t[k]) {
+          const d = t[k] - a[k]
+          a[k] = reduce || Math.abs(d) < 0.03 ? t[k] : a[k] + d * speed
+          m = true
         }
+        return m
       }
-      draw()
-      if (moving) raf.current = requestAnimationFrame(step)
+      const mf = ease(S.fog, S.tf, 0.12), md = ease(S.dim, S.td, 0.16)
+      if (mf || !S.raf) S.pf.apply(S.fog, fogEl.current, S.w, S.h, 1)
+      if (md || !S.raf) S.pd.apply(S.dim, dimEl.current, S.w, S.h, 0)
+      moving = mf || md
+      S.raf = moving ? requestAnimationFrame(step) : 0
     }
-    cancelAnimationFrame(raf.current)
+    cancelAnimationFrame(S.raf); S.raf = 0
     step()
-    return () => cancelAnimationFrame(raf.current)
-  }, [bits, version, cols, rows, w, h])
+    return () => { cancelAnimationFrame(S.raf); S.raf = 0 }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version, visKey, radius, cols, rows, w, h, bits])
 
   const tile = Math.round(Math.min(w, h) * 0.7)
   return (
-    <div ref={el} className={`map-fog ${gm ? 'gm' : ''}`} aria-hidden="true" style={{ ['--tile' as string]: `${tile}px` }}>
-      <div className="fog-veil" />
-      <div className="fog-cloud a" style={{ backgroundImage: `url(${cloud(7, [150, 142, 186])})`, backgroundSize: `${tile}px ${tile}px` }} />
-      <div className="fog-cloud b" style={{ backgroundImage: `url(${cloud(23, [205, 198, 230])})`, backgroundSize: `${tile * 1.6}px ${tile * 1.6}px`, ['--tile' as string]: `${tile * 1.6}px` }} />
-      <div className="fog-cloud c" style={{ backgroundImage: `url(${cloud(41, [90, 84, 120])})`, backgroundSize: `${tile * 0.6}px ${tile * 0.6}px`, ['--tile' as string]: `${tile * 0.6}px` }} />
-    </div>
+    <>
+      <div ref={dimEl} className={`map-dim ${gm ? 'gm' : ''}`} aria-hidden="true" />
+      <div ref={fogEl} className={`map-fog ${gm ? 'gm' : ''}`} aria-hidden="true" style={{ ['--tile' as string]: `${tile}px` }}>
+        <div className="fog-veil" />
+        <div className="fog-cloud a" style={{ backgroundImage: `url(${cloud(7, [150, 142, 186])})`, backgroundSize: `${tile}px ${tile}px` }} />
+        <div className="fog-cloud b" style={{ backgroundImage: `url(${cloud(23, [205, 198, 230])})`, backgroundSize: `${tile * 1.6}px ${tile * 1.6}px`, ['--tile' as string]: `${tile * 1.6}px` }} />
+        <div className="fog-cloud c" style={{ backgroundImage: `url(${cloud(41, [90, 84, 120])})`, backgroundSize: `${tile * 0.6}px ${tile * 0.6}px`, ['--tile' as string]: `${tile * 0.6}px` }} />
+      </div>
+    </>
   )
 }

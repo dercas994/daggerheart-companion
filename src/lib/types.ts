@@ -577,7 +577,8 @@ export interface Backend {
   listTokens(mapId: string): Promise<MapToken[]>
   addTokens(map: GameMap, tokens: NewMapToken[]): Promise<void>
   updateToken(id: string, patch: Partial<Pick<MapToken, 'label' | 'color' | 'size' | 'image_url'>>): Promise<void>
-  moveToken(id: string, x: number, y: number): Promise<void>
+  /** path: punti intermedi [x1, y1, x2, y2…] per svelare la strada con la visione dei PG. */
+  moveToken(id: string, x: number, y: number, path?: number[]): Promise<void>
   deleteToken(id: string): Promise<void>
   mapLive(campaignId: string, h: MapLiveHandlers): MapLive
   listMedia(campaignId: string): Promise<Media[]>

@@ -110,14 +110,16 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   const [npc, setNpc] = useState(false)
   const [confirmDel, setConfirmDel] = useState(false)
   const viewRef = useRef<HTMLDivElement>(null)
-  const dragging = useRef<{ id: string; pid: number; sx: number; sy: number; moved: boolean; last: number } | null>(null)
+  const dragging = useRef<{ id: string; pid: number; sx: number; sy: number; moved: boolean; last: number; path: number[] } | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ d: number; mx: number; my: number; view: typeof view } | null>(null)
   const live = useRef<MapLive | null>(null)
   const viewNow = useRef(view); viewNow.current = view
+  const mapRef = useRef(map); mapRef.current = map
   // nebbia
   const [tool, setTool] = useState<'move' | 'svela' | 'copri'>('move')
   const [brush, setBrush] = useState(3)
+  const [asPlayers, setAsPlayers] = useState(false)
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null)
   const bits = useRef<Uint8Array>(fogBytes(map.fog_cols, map.fog_rows, map.fog))
   const [fogVer, setFogVer] = useState(0)
@@ -141,7 +143,12 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     live.current = be.mapLive(map.campaign_id, {
       onMove: (id, x, y) => {
         if (dragging.current?.id === id) return
-        setTokens(ts => ts.map(t => t.id === id ? { ...t, x, y } : t))
+        setTokens(ts => {
+          const t = ts.find(z => z.id === id)
+          const m = mapRef.current
+          if (t?.character_id && m.fog_on && m.fog_auto > 0 && fogPaint(bits.current, m.fog_cols, m.fog_rows, x, y, m.fog_auto, true)) setFogVer(v => v + 1)
+          return ts.map(z => z.id === id ? { ...z, x, y } : z)
+        })
       },
       onFog: (mapId, hex) => {
         if (mapId !== map.id || painting.current) return
@@ -195,7 +202,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     const tokId = (e.target as HTMLElement).closest<HTMLElement>('[data-token]')?.dataset.token
     const tok = tokId ? tokens.find(t => t.id === tokId) : null
     if (tok && pointers.current.size === 1 && (canMove(tok) || isGm)) {
-      dragging.current = { id: tok.id, pid: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, last: 0 }
+      dragging.current = { id: tok.id, pid: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, last: 0, path: [] }
       return
     }
     if (pointers.current.size === 2) {
@@ -235,6 +242,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
       if (!tok || !canMove(tok)) return
       d.moved = true
       const p = toMap(e.clientX, e.clientY)
+      if (fogOn && map.fog_auto > 0 && tok.character_id && fogPaint(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, true)) { setFogVer(v => v + 1); d.path.push(p.x, p.y) }
       setTokens(ts => ts.map(t => t.id === d.id ? { ...t, x: p.x, y: p.y } : t))
       const now = performance.now()
       if (now - d.last > 70) { d.last = now; live.current?.send(d.id, p.x, p.y) }
@@ -265,7 +273,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     const p = toMap(e.clientX, e.clientY)
     live.current?.send(tok.id, p.x, p.y)
     if (fogOn && map.fog_auto > 0 && tok.character_id && fogPaint(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, true)) setFogVer(v => v + 1)
-    be.moveToken(tok.id, p.x, p.y).catch(er => { onError(er); be.listTokens(map.id).then(setTokens).catch(() => {}) })
+    be.moveToken(tok.id, p.x, p.y, d.path).catch(er => { onError(er); be.listTokens(map.id).then(setTokens).catch(() => {}) })
   }
   function wheel(e: React.WheelEvent) {
     const r = viewRef.current!.getBoundingClientRect()
@@ -289,6 +297,8 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   const missingParty = characters.filter(c => !tokens.some(t => t.character_id === c.id)).length
   const mine = tokens.find(t => t.character_id && characters.some(c => c.id === t.character_id && c.owner_id === userId))
 
+  // con la visione dei PG, un PNG si vede solo se qualche personaggio gli è abbastanza vicino
+  const seen = (t: MapToken) => tokens.some(p => p.character_id && ((p.x - t.x) * map.fog_cols) ** 2 + ((p.y - t.y) * map.fog_rows) ** 2 <= map.fog_auto ** 2)
   const ordered = useMemo(() => [...tokens].sort((a, b) => b.size - a.size), [tokens])
 
   async function toggleFog() {
@@ -340,6 +350,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
           </div>}
           <button className="btn btn-ghost small" onClick={() => fillFog(true)}>Svela tutto</button>
           <button className="btn btn-ghost small" onClick={() => fillFog(false)}>Copri tutto</button>
+          <button className={`btn small ${asPlayers ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={asPlayers} onClick={() => setAsPlayers(v => !v)} title="Guarda la nebbia come la vedono i giocatori">{asPlayers ? 'Vista giocatori' : 'Vedi come i giocatori'}</button>
           <button className={`btn small ${map.fog_auto > 0 ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={map.fog_auto > 0} onClick={toggleVision} title="I personaggi svelano da soli la zona intorno a sé mentre si muovono">{map.fog_auto > 0 ? 'Visione dei PG accesa' : 'Visione dei PG'}</button>
         </div>
       )}
@@ -357,7 +368,8 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
         <div className="map-stage" style={{ width: nat?.w ?? 0, height: nat?.h ?? 0, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           <img src={map.image_url} alt={map.title} draggable={false} referrerPolicy="no-referrer"
             onLoad={e => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
-          {nat && fogOn && <FogLayer bits={bits.current} version={fogVer} cols={map.fog_cols} rows={map.fog_rows} w={nat.w} h={nat.h} gm={isGm} />}
+          {nat && fogOn && <FogLayer bits={bits.current} version={fogVer} cols={map.fog_cols} rows={map.fog_rows} w={nat.w} h={nat.h} gm={isGm && !asPlayers}
+            vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto} />}
           {nat && cursor && painter && <div className={`map-brush ${tool}`} style={{ left: cursor.x * nat.w, top: cursor.y * nat.h, width: (brush * 2 / map.fog_cols) * nat.w, height: (brush * 2 / map.fog_cols) * nat.w }} />}
           {nat && ordered.map(t => {
             // mai più piccolo di ~28 px sullo schermo, anche a mappa rimpicciolita
@@ -365,7 +377,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
             const movable = canMove(t)
             const me = mine?.id === t.id
             // i PNG nella nebbia i giocatori non li vedono
-            const hidden = !isGm && fogOn && !t.character_id && !fogRevealed(bits.current, map.fog_cols, map.fog_rows, t.x, t.y)
+            const hidden = !isGm && fogOn && !t.character_id && (!fogRevealed(bits.current, map.fog_cols, map.fog_rows, t.x, t.y) || (map.fog_auto > 0 && !seen(t)))
             return (
               <div key={t.id} data-token={t.id} className={`map-token ${movable ? 'movable' : ''} ${me ? 'mine' : ''} ${hidden ? 'fogged' : ''} ${dragging.current?.id === t.id ? 'drag' : ''}`}
                 style={{ left: t.x * nat.w, top: t.y * nat.h, width: d, height: d, ['--tok' as string]: t.color, fontSize: d * 0.36 }}
