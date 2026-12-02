@@ -434,6 +434,8 @@ export interface Backend {
   /** Il giocatore lascia la campagna (i suoi personaggi restano al master). */
   /** Lascia la campagna: i PG tornano tra le schede personali (ne restituisce quanti), al master resta una copia come PNG. */
   leaveCampaign(id: string): Promise<number>
+  /** Il master toglie un giocatore: le sue schede restano al master come PNG. */
+  removeMember(campaignId: string, userId: string): Promise<number>
   /** Porta una scheda personale in una campagna di cui si fa parte. */
   moveCharacter(characterId: string, campaignId: string): Promise<Character>
 

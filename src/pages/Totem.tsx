@@ -11,7 +11,7 @@ import { AccentPicker, Avatar, PortraitPicker, accentVars } from '../components/
 import { useLiveList } from '../lib/liveList'
 import { Gallery } from '../components/Gallery'
 import { MiniPlayer, Music, usePlayer } from '../components/Music'
-import { CampaignSettings, InviteCode } from './Campaign'
+import { CampaignSettings } from './Campaign'
 import { ARCHETIPI, archetipo, FASI, FINALI, maxTraumi, STATUS_LABEL, tt, coinText, type ArchetipoId, type CercStatus, type TtSheet } from '../lib/totem'
 import { CoinLog, CoinOverlay, CoinSheet, Coin } from '../components/totem/Coin'
 import { SpiritBoard } from '../components/totem/Board'
@@ -92,12 +92,6 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
               </section>
             )}
             {campaign.description && <p className="premise">{campaign.description}</p>}
-            {isGm && (
-              <section className="panel invite">
-                <p>Codice per i Cercatori</p>
-                <InviteCode code={campaign.invite_code} game="totem" />
-              </section>
-            )}
             {isGm && <PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} />}
             {!isGm && (
               <section>
@@ -148,7 +142,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         </Sheet>
       )}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id} home="/tt"
-        name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
+        name={campaign.name} description={campaign.description} members={members} inviteCode={campaign.invite_code} game="totem"
         logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
     </>
   )

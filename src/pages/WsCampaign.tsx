@@ -11,7 +11,7 @@ import { useLiveList } from '../lib/liveList'
 import { Chronicle } from '../components/Chronicle'
 import { Gallery } from '../components/Gallery'
 import { MiniPlayer, Music, usePlayer } from '../components/Music'
-import { CampaignSettings, InviteCode } from './Campaign'
+import { CampaignSettings } from './Campaign'
 import type { Character, Roll } from '../lib/types'
 import { marks, poolText, ws } from '../lib/wildsea'
 import { WsDiceOverlay, WsRollLog } from '../components/ws/WsDice'
@@ -85,12 +85,6 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         {tab === 'tavolo' && (
           <div className={isGm ? 'gm-grid ws-gm' : ''}>
             {campaign.description && <p className="premise">{campaign.description}</p>}
-            {isGm && (
-              <section className="panel invite">
-                <p>Codice invito per la ciurma</p>
-                <InviteCode code={campaign.invite_code} game="wildsea" />
-              </section>
-            )}
             {isGm && <PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} />}
             {!isGm && (
               <section>
@@ -147,7 +141,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         </Sheet>
       )}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id} home="/ws"
-        name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
+        name={campaign.name} description={campaign.description} members={members} inviteCode={campaign.invite_code} game="wildsea"
         logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
     </>
   )

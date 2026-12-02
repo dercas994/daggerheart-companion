@@ -194,6 +194,11 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return (data as number) ?? 0
     },
+    async removeMember(campaignId, userId) {
+      const { data, error } = await sb.rpc('remove_member', { p_campaign: campaignId, p_user: userId })
+      fail(error)
+      return (data as number) ?? 0
+    },
     async listDrafts() {
       const { data, error } = await sb.from('character_drafts').select('campaign_id, game, name, state, updated_at, expires_at, campaigns(name, solo)').gt('expires_at', new Date().toISOString()).order('updated_at', { ascending: false })
       fail(error)

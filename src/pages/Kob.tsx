@@ -11,7 +11,7 @@ import { AccentPicker, Avatar, PortraitPicker, accentVars } from '../components/
 import { useLiveList } from '../lib/liveList'
 import { Gallery } from '../components/Gallery'
 import { MiniPlayer, Music, usePlayer } from '../components/Music'
-import { CampaignSettings, InviteCode } from './Campaign'
+import { CampaignSettings } from './Campaign'
 import { BlurArea, BlurInput } from '../components/ws/bits'
 import { GmNotes, PinnedNotes } from '../components/GmNotes'
 import { HandoutInbox, HandoutsTab } from '../components/Handouts'
@@ -79,12 +79,6 @@ export function KbCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
           <div className="kb-table">
             {campaign.description && <p className="premise">{campaign.description}</p>}
             <SchoolCard campaignId={id} href={`#/c/${id}/scuola`} />
-            {isGm && (
-              <section className="panel invite">
-                <p>Codice invito per i giocatori</p>
-                <InviteCode code={campaign.invite_code} game="kob" />
-              </section>
-            )}
             {isGm && <PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} />}
             {!isGm && (
               <section>
@@ -131,7 +125,7 @@ export function KbCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
         </Sheet>
       )}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id} home="/kob"
-        name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
+        name={campaign.name} description={campaign.description} members={members} inviteCode={campaign.invite_code} game="kob"
         logo={campaign.logo_url} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
     </>
   )

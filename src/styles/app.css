@@ -2536,3 +2536,11 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .hub-hello { z-index: 2; }
 .mn-bubble.r { left: auto; right: -4px; transform: none; animation: none; } .mn-bubble.r::after { left: auto; right: 16px; }
 .mn-bubble.l { left: -4px; transform: none; animation: none; } .mn-bubble.l::after { left: 16px; }
+
+/* Gestisci campagna: giocatori */
+.member-list { list-style: none; margin: .2rem 0 .6rem; padding: 0; display: grid; gap: .4rem; }
+.member-list li { display: flex; align-items: center; gap: .6rem; padding: .45rem .55rem .45rem .8rem; border: 1px solid var(--line); border-radius: var(--r-m); background: rgba(255,255,255,.02); }
+.member-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-confirm { flex: 1; }
+.member-confirm p { margin: .1rem 0 .5rem; font-size: .92rem; }
+.member-confirm .btn-row { margin: 0; }

@@ -2333,3 +2333,34 @@ end $$;
 revoke all on function public.import_game_content(text, text) from public;
 grant execute on function public.import_game_content(text, text) to anon, authenticated;
 
+
+-- ---------------------------------------------------------------------
+-- Il master toglie un giocatore: le schede del giocatore restano al master come PNG
+-- e, se il giocatore ha spazio tra le schede personali, ne riceve una copia.
+create or replace function public.remove_member(p_campaign uuid, p_user uuid)
+returns int language plpgsql security definer set search_path = public as $$
+declare k campaigns; s campaigns; ch characters; n int := 0;
+begin
+  if auth.uid() is null then raise exception 'Devi essere autenticato'; end if;
+  select * into k from campaigns where id = p_campaign;
+  if not found or k.gm_id <> auth.uid() then raise exception 'Solo il master può togliere i giocatori'; end if;
+  if p_user = k.gm_id then raise exception 'Il master non può togliere sé stesso'; end if;
+  if not exists (select 1 from campaign_members where campaign_id = p_campaign and user_id = p_user and role = 'player') then
+    raise exception 'Questa persona non fa parte della campagna';
+  end if;
+  for ch in select * from characters where campaign_id = p_campaign and owner_id = p_user loop
+    if k.game in ('daggerheart','wildsea') then
+      select * into s from campaigns where gm_id = p_user and solo and coalesce(game,'daggerheart') = k.game limit 1;
+      if found and (select count(*) from characters where campaign_id = s.id) < 5 then
+        insert into characters (campaign_id, owner_id, name, level, hp_max, hp_marked, stress_max, stress_marked, hope, armor_max, armor_marked, data)
+        values (s.id, p_user, ch.name, ch.level, ch.hp_max, ch.hp_marked, ch.stress_max, ch.stress_marked, ch.hope, ch.armor_max, ch.armor_marked, ch.data);
+        n := n + 1;
+      end if;
+    end if;
+    update characters set owner_id = k.gm_id where id = ch.id;
+  end loop;
+  delete from campaign_members where campaign_id = p_campaign and user_id = p_user and role = 'player';
+  return n;
+end $$;
+revoke execute on function public.remove_member(uuid, uuid) from public, anon;
+grant execute on function public.remove_member(uuid, uuid) to authenticated;

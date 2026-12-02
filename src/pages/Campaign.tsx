@@ -94,10 +94,6 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
             </section>
             <SpotlightBar campaignId={id} characters={characters} gmId={campaign.gm_id} isGm state={spot} />
             <div className="panel cd-panel"><Countdowns campaignId={id} isGm /></div>
-            <section className="panel invite">
-              <p>Codice invito per i giocatori</p>
-              <InviteCode code={campaign.invite_code} />
-            </section>
             <div className="gn-pin-area"><PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} /></div>
             <ReadyEncounters campaignId={id} />
             <section className="gm-party">
@@ -176,7 +172,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
         catch (e) { toast({ text: e instanceof Error ? e.message : String(e), tone: 'error' }) }
       }} />}
       {isGm && <CampaignSettings open={settings} onClose={() => setSettings(false)} campaignId={id}
-        name={campaign.name} description={campaign.description} members={members.filter(m => m.role === 'player').map(m => m.display_name)}
+        name={campaign.name} description={campaign.description} members={members} inviteCode={campaign.invite_code} game="daggerheart"
         logo={campaign.logo_url} theme={campaign.theme ?? ''} patchCampaign={live.patchCampaign} archived={campaign.archived_at} />}
     </>
   )
@@ -199,8 +195,9 @@ export function InviteCode({ code, game }: { code: string; game?: string }) {
   )
 }
 
-export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh', archived, theme }: {
-  theme?: string; archived?: string | null; home?: string; open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: string[]
+export function CampaignSettings({ open, onClose, campaignId, name, description, members, logo, patchCampaign, home = '/dh', archived, theme, inviteCode, game }: {
+  theme?: string; archived?: string | null; home?: string; open: boolean; onClose: () => void; campaignId: string; name: string; description: string; members: Member[]
+  inviteCode: string; game?: string
   logo?: string | null; patchCampaign: (p: Partial<Campaign>) => Promise<void>
 }) {
   const { be } = useApp()
@@ -208,8 +205,47 @@ export function CampaignSettings({ open, onClose, campaignId, name, description,
   const [d, setD] = useState(description)
   const [confirm, setConfirm] = useState('')
   const save = useAsync()
+  const toast = useToast()
+  const [removing, setRemoving] = useState<Member | null>(null)
+  const rm = useAsync()
+  const players = members.filter(m => m.role === 'player')
+  const who = game === 'totem' ? 'Cercatori' : game === 'wildsea' ? 'Ciurma' : 'Giocatori'
+  async function removePlayer(m: Member) {
+    const n = await rm.run(() => be.removeMember(campaignId, m.user_id))
+    if (n === undefined) return
+    setRemoving(null)
+    toast({ text: `${m.display_name} non fa più parte della campagna` })
+  }
   return (
-    <Sheet open={open} onClose={onClose} title="Gestisci campagna">
+    <Sheet open={open} onClose={onClose} title={game === 'totem' || game === 'kob' ? 'Gestisci la serata' : 'Gestisci campagna'}>
+      <p className="field-title">Codice invito</p>
+      <p className="hint">Condividilo con chi deve entrare: lo inserisce nella schermata iniziale.</p>
+      <InviteCode code={inviteCode} game={game} />
+      <p className="field-title">{who} ({players.length})</p>
+      {players.length === 0 ? <p className="hint">Nessuno ancora.</p> : (
+        <ul className="member-list">
+          {players.map(m => (
+            <li key={m.user_id}>
+              {removing?.user_id === m.user_id ? (
+                <div className="member-confirm">
+                  <p>Togli <b>{m.display_name}</b>? I suoi personaggi restano a te come PNG{game === 'daggerheart' || game === 'wildsea' || !game ? ' e, se ha spazio, ne riceve una copia tra le sue schede personali' : ''}. Potrà rientrare solo con il codice invito.</p>
+                  <ErrorLine error={rm.error} />
+                  <div className="btn-row">
+                    <button className="btn btn-danger small" disabled={rm.busy} onClick={() => removePlayer(m)}>{rm.busy ? 'Tolgo…' : 'Togli dalla campagna'}</button>
+                    <button className="btn btn-ghost small" disabled={rm.busy} onClick={() => setRemoving(null)}>Annulla</button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <span className="member-name">{m.display_name}</span>
+                  <button className="btn btn-ghost small" onClick={() => setRemoving(m)}>Togli</button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <hr />
       <label className="field"><span>Nome</span><input value={n} onChange={e => setN(e.target.value)} /></label>
       <label className="field"><span>Premessa</span><textarea rows={3} value={d} onChange={e => setD(e.target.value)} /></label>
       <button className="btn btn-primary" disabled={save.busy} onClick={async () => { await save.run(() => be.updateCampaign(campaignId, { name: n.trim(), description: d.trim() })); onClose() }}>Salva</button>
@@ -225,8 +261,6 @@ export function CampaignSettings({ open, onClose, campaignId, name, description,
           ))}
         </div>
       </>}
-      <p className="field-title">Giocatori ({members.length})</p>
-      <p>{members.join(', ') || 'Nessuno ancora'}</p>
       <hr />
       <p className="field-title">{archived ? 'Campagna archiviata' : 'Archivia'}</p>
       <p className="hint">{archived ? 'È fuori dalle campagne attive, ma tutti possono ancora consultarla.' : 'Finita la campagna o la one-shot, archiviala: resta consultabile da tutti, ma esce dalle campagne attive.'}</p>
