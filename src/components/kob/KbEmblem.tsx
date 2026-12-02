@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 /**
  * Logo di Kids on Brooms: una scopa che taglia il cielo davanti a una falce di luna,
- * con una scia di scintille che si disegna dietro di lei e qualche stella che pulsa.
+ * con una scia di scintille che si accendono dietro di lei e qualche stella che pulsa.
  */
 export function KbEmblem({ size = 72, className = '' }: { size?: number; className?: string }) {
   const uid = useId().replace(/:/g, '')
@@ -44,7 +44,12 @@ export function KbEmblem({ size = 72, className = '' }: { size?: number; classNa
       </g>
       {/* la scopa con la sua scia */}
       <g className="kb-flight">
-        <path className="kb-trail" d="M8 66 C 22 66, 26 58, 36 56" fill="none" stroke="#FFE7A6" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="1.5 4" />
+        {/* scia di scintille: si accendono una dopo l'altra, dalla scopa all'indietro */}
+        {[[33, 57.2, 1.5], [28, 60, 1.25], [23, 62.6, 1.05], [18, 64.4, 0.85], [13, 65.5, 0.7], [8.5, 66, 0.55]].map(([x, y, r], i) => (
+          <circle key={i} className="kb-spark" cx={x} cy={y} r={r} fill="#FFE7A6" style={{ animationDelay: `${i * 0.16}s` }} />
+        ))}
+        <path className="kb-spark" d="M25 55.6 l.7 1.7 1.7.7 -1.7.7 -.7 1.7 -.7 -1.7 -1.7 -.7 1.7 -.7z" fill="#FFF6DE" style={{ animationDelay: '.35s' }} />
+        <path className="kb-spark" d="M15 69 l.6 1.4 1.4.6 -1.4.6 -.6 1.4 -.6 -1.4 -1.4 -.6 1.4 -.6z" fill="#FFF6DE" style={{ animationDelay: '.75s' }} />
         <g transform="rotate(-24 50 54)">
           <rect x="34" y="52.8" width="40" height="2.6" rx="1.3" fill="#8A5A2E" />
           <rect x="34" y="52.8" width="40" height="1" rx=".5" fill="#B57D46" />

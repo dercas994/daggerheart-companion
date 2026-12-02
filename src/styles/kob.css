@@ -17,19 +17,21 @@ body.theme-kb {
   --fear-glow: #EE8B79;
   --fear-deep: #6B2318;
   --wax: #B5473A;
-  --f-display: 'Fraunces', 'Alegreya SC', Georgia, serif;
-  --f-serif: 'Fraunces', 'Alegreya', Georgia, serif;
+  --f-display: 'Henny Penny', 'Alegreya SC', Georgia, serif;
+  --f-serif: 'Almendra', 'Alegreya', Georgia, serif;
   --f-hand: 'Kalam', 'Comic Neue', 'Segoe Print', cursive;
   background:
     radial-gradient(900px 520px at 85% -10%, rgba(226, 178, 84, 0.12), transparent 60%),
     radial-gradient(800px 600px at 0% 110%, rgba(84, 118, 200, 0.16), transparent 60%),
     var(--night);
   background-attachment: fixed;
+  /* niente grassetti e corsivi finti: il carattere magico ha un solo peso */
+  font-synthesis: none;
 }
 body.theme-kb .topbar { background: rgba(11, 18, 34, 0.88); }
 body.theme-kb .tabs { background: rgba(11, 18, 34, 0.92); }
 body.theme-kb .btn-primary { color: #1E1606; }
-body.theme-kb h1, body.theme-kb h2, body.theme-kb h3 { font-weight: 600; letter-spacing: -0.005em; }
+body.theme-kb h1, body.theme-kb h2, body.theme-kb h3 { font-weight: 400; letter-spacing: 0.01em; }
 body.theme-kb .dice-overlay { background: rgba(7, 11, 22, 0.95); }
 
 /* ---------- logo ---------- */
@@ -42,8 +44,8 @@ body.theme-kb .dice-overlay { background: rgba(7, 11, 22, 0.95); }
 @keyframes kb-moon { 0%, 100% { filter: drop-shadow(0 0 2px rgba(246, 213, 138, 0.4)); } 50% { filter: drop-shadow(0 0 6px rgba(246, 213, 138, 0.8)); } }
 .kb-flight { transform-origin: 50px 54px; animation: kb-bob 3.4s ease-in-out infinite; }
 @keyframes kb-bob { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(1.5px, -3px) rotate(-2deg); } }
-.kb-trail { animation: kb-trail 1.4s linear infinite; }
-@keyframes kb-trail { to { stroke-dashoffset: -11; } }
+.kb-spark { transform-box: fill-box; transform-origin: center; animation: kb-spark-trail 1.6s ease-in-out infinite; }
+@keyframes kb-spark-trail { 0%, 100% { opacity: 0.15; transform: scale(0.5); } 40% { opacity: 1; transform: scale(1.15); } }
 .kb-cape { transform-origin: 60px 52px; animation: kb-cape 0.9s ease-in-out infinite alternate; }
 @keyframes kb-cape { from { transform: skewX(0); } to { transform: skewX(-9deg) scaleY(1.06); } }
 .kb-window { animation: kb-window 5s steps(1) infinite; }
@@ -54,12 +56,11 @@ body.theme-kb .dice-overlay { background: rgba(7, 11, 22, 0.95); }
 .game-card.kb { cursor: pointer; min-height: 9.5rem; border-color: rgba(226, 178, 84, 0.35);
   background: radial-gradient(80% 140% at 0% 50%, rgba(84, 118, 200, 0.24), transparent 60%), radial-gradient(60% 100% at 100% 0%, rgba(226, 178, 84, 0.12), transparent 60%), #0D1528;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s; }
-.game-card.kb .game-name { font-family: 'Fraunces', var(--f-display); font-weight: 600; font-style: italic; }
-.game-card.kb .game-tag { font-family: 'Fraunces', var(--f-serif); color: #A3AECB; }
+.game-card.kb .game-name { font-family: 'Henny Penny', var(--f-display); font-weight: 400; }
+.game-card.kb .game-tag { font-family: 'Almendra', var(--f-serif); font-size: 1.05rem; color: #A3AECB; }
 .game-card.kb .game-meta { color: #F6D58A; }
 .game-card.kb .game-go { background: #E2B254; color: #1E1606; }
-.game-card.kb::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #E2B254 20%, transparent 22%, transparent 40%, #F6D58A 42%, transparent 44%, transparent 64%, #E2B254 66%, transparent 68%); background-size: 200% 100%; animation: kb-sparkline 4s linear infinite; }
-@keyframes kb-sparkline { from { background-position: 0 0; } to { background-position: -200% 0; } }
+.game-card.kb::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; }
 .game-card.kb:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); border-color: #E2B254; }
 .game-kb-mark { width: 6.4rem; height: 6.4rem; filter: drop-shadow(0 0 16px rgba(226, 178, 84, 0.3)); }
 @media (max-width: 480px) { .game-kb-mark { width: 5rem; height: 5rem; } }
@@ -69,7 +70,7 @@ body.theme-kb .dice-overlay { background: rgba(7, 11, 22, 0.95); }
 @keyframes kb-portal-in { from { transform: scale(0.4) rotate(0); } to { transform: scale(7) rotate(-12deg); } }
 @keyframes kb-portal-bg { from { background-color: rgba(11, 18, 34, 0); } to { background-color: rgba(11, 18, 34, 1); } }
 .kb-home .home-hero { background: radial-gradient(120% 140% at 50% 0%, rgba(84, 118, 200, 0.22), transparent 55%), var(--dusk); }
-.kb-home .home-hero::after { background: linear-gradient(90deg, transparent, #E2B254 30%, #F6D58A 50%, #E2B254 70%, transparent); }
+
 .kb-home-mark { filter: drop-shadow(0 0 22px rgba(226, 178, 84, 0.3)); }
 
 /* ---------- dadi ---------- */
@@ -85,11 +86,11 @@ body.theme-kb .dice-overlay { background: rgba(7, 11, 22, 0.95); }
 .kb-table > section > h2:first-child, .kb-table .section-head h2 { margin-top: 0.4rem; }
 .kb-school-card { display: flex; gap: 0.9rem; align-items: center; text-decoration: none; color: inherit; border-color: color-mix(in srgb, var(--hope) 35%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, var(--hope) 8%, var(--dusk)), var(--dusk)); }
 .kb-school-card > div { display: grid; gap: 0.15rem; min-width: 0; }
-.kb-school-card b { font-family: var(--f-display); font-size: 1.35rem; font-style: italic; }
+.kb-school-card b { font-family: var(--f-display); font-size: 1.35rem; }
 .kb-school-card span { color: var(--muted); font-size: 0.92rem; }
 .kb-school-card.empty-card { display: grid; border-style: dashed; }
 .kb-school-card.empty-card b { font-size: 1.1rem; }
-.kb-crest { flex: none; width: 3.4rem; height: 3.9rem; display: grid; place-items: center; font-family: var(--f-display); font-size: 1.8rem; font-weight: 700; color: #1E1606;
+.kb-crest { flex: none; width: 3.4rem; height: 3.9rem; display: grid; place-items: center; font-family: var(--f-display); font-size: 2rem; color: #2A1B04; text-shadow: 0 1px 0 rgba(255, 246, 214, 0.5);
   background: linear-gradient(160deg, var(--hope-glow), var(--hope)); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
 .kb-party { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
 .kb-card { position: relative; display: flex; align-items: center; gap: 0.8rem; padding: 0.75rem 0.9rem; border-radius: var(--r-m); background: var(--dusk); border: 1px solid var(--line); border-left: 3px solid var(--accent, var(--hope)); text-decoration: none; color: inherit; }
@@ -146,7 +147,7 @@ body.theme-kb .dice-overlay { background: rgba(7, 11, 22, 0.95); }
 /* ---------- scheda ---------- */
 .kb-sheet { display: grid; gap: 1.1rem; }
 .kb-sheet-head { display: flex; align-items: center; gap: 1rem; }
-.kb-sheet-head .char-name { font-family: var(--f-display); font-style: italic; }
+.kb-sheet-head .char-name { font-family: var(--f-display); font-weight: 400; }
 .kb-tokens-bar { display: grid; gap: 0.6rem; }
 @media (min-width: 760px) { .kb-tokens-bar { grid-template-columns: 1.2fr 1fr; } }
 .kb-tokens { display: flex; align-items: center; gap: 0.9rem; padding: 0.8rem 1rem; border-radius: var(--r-m); background: radial-gradient(120% 160% at 0% 50%, rgba(226, 178, 84, 0.16), transparent 60%), var(--dusk); border: 1px solid color-mix(in srgb, var(--hope) 40%, var(--line)); }
@@ -185,7 +186,7 @@ body.theme-kb .dice-overlay { background: rgba(7, 11, 22, 0.95); }
 .kb-traits b { color: var(--hope-glow); font-weight: 600; }
 .kb-traits b small { color: var(--muted); font-weight: 400; }
 .kb-traits span { font-size: 0.92rem; line-height: 1.45; }
-.kb-flaws { font-family: var(--f-display); font-style: italic; font-size: 1.1rem; }
+.kb-flaws { font-family: var(--f-serif); font-style: italic; font-size: 1.15rem; }
 .kb-type-qs .field span { font-family: var(--f-serif); font-style: italic; }
 .kb-bonds ul, .kb-rel-card ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
 .kb-bonds li, .kb-rel-card li { display: grid; gap: 0.1rem; padding-left: 0.7rem; border-left: 2px solid var(--muted); }
@@ -248,7 +249,7 @@ li.l-unk, .kb-ans.l-unk { border-left-color: #7C93D6; }
 
 /* ---------- prima di giocare (la scuola) ---------- */
 .kb-school { display: grid; gap: 0.2rem; }
-.kb-school-head h2 { font-style: italic; }
+.kb-school-head h2 { font-size: 1.6rem; }
 .kb-school-head p { color: var(--muted); max-width: 46rem; }
 .kb-step { position: relative; display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.8rem; padding: 0.9rem 0; }
 .kb-step::before { content: ''; position: absolute; left: 1.2rem; top: 3.4rem; bottom: -0.6rem; width: 2px; background: repeating-linear-gradient(var(--line) 0 6px, transparent 6px 11px); }
@@ -316,7 +317,7 @@ li.l-unk, .kb-ans.l-unk { border-left-color: #7C93D6; }
 .kb-rel-card header b { font-family: var(--f-display); font-size: 1.1rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .kb-star, .kb-star-big, .kb-moon, .kb-flight, .kb-trail, .kb-cape, .kb-window, .game-card.kb::after, .kb-draw { animation: none !important; }
+  .kb-star, .kb-star-big, .kb-moon, .kb-flight, .kb-spark, .kb-cape, .kb-window, .game-card.kb::after, .kb-home .home-hero::after, .kb-draw { animation: none !important; }
 }
 .kb-int-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.35rem 0; border-bottom: 1px dashed var(--line); }
 .kb-int-row select { flex: 0 1 14rem; width: auto; }
@@ -325,3 +326,20 @@ li.l-unk, .kb-ans.l-unk { border-left-color: #7C93D6; }
 .kb-int-legend dt { color: var(--parchment); }
 .kb-int-legend dd { margin: 0; }
 @media (max-width: 520px) { .kb-int-legend div { grid-template-columns: 1fr; gap: 0; } }
+
+/* ---------- l'incantesimo che serpeggia (fondo della carta e della home) ---------- */
+.game-card.kb::after, .kb-home .home-hero::after {
+  height: 14px; bottom: -1px;
+  background:
+    radial-gradient(closest-side, rgba(255, 246, 214, 0.95), rgba(246, 213, 138, 0.35) 55%, transparent) -40% 50% / 26% 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='14' viewBox='0 0 80 14'%3E%3Cpath d='M0 7 C10 1 30 1 40 7 S70 13 80 7' fill='none' stroke='%23E2B254' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M0 7 C10 13 30 13 40 7 S70 1 80 7' fill='none' stroke='%237C93D6' stroke-opacity='.55' stroke-width='1'/%3E%3Ccircle cx='20' cy='3' r='.9' fill='%23FFF6DE'/%3E%3Ccircle cx='61' cy='11' r='.7' fill='%23FFF6DE'/%3E%3C/svg%3E") 0 50% / 80px 14px repeat-x;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+  animation: kb-spell 5s linear infinite;
+}
+@keyframes kb-spell {
+  from { background-position: -40% 50%, 0 50%; }
+  to { background-position: 140% 50%, -160px 50%; }
+}
+/* i codici invito restano leggibili */
+.kb-home .code-input, .kb-page .invite-code { font-family: var(--f-serif); letter-spacing: 0.14em; }
+.kb-school-card .kb-crest { color: #2A1B04; }
