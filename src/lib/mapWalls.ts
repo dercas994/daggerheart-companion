@@ -35,12 +35,27 @@ export function reach(w: Walls | null, ax: number, ay: number, bx: number, by: n
   if (!w) return { x: bx, y: by }
   const n = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax) * w.cols, Math.abs(by - ay) * w.rows) * 3))
   const dx = (bx - ax) / n, dy = (by - ay) / n
+  const cell = (x: number, y: number) => Math.min(w.cols - 1, Math.max(0, Math.floor(x * w.cols))) + Math.min(w.rows - 1, Math.max(0, Math.floor(y * w.rows))) * w.cols
   let x = ax, y = ay
-  // se per qualche motivo parto dentro un muro, lascio muovere liberamente fino a uscirne
-  const stuck = wallAt(w, ax, ay)
+  // se parto dentro un muro (segnalino messo sopra il bordo) posso solo uscirne, non attraversarlo
+  let stuck = wallAt(w, ax, ay)
+  const free = (fx: number, fy: number) => {
+    if (wallAt(w, fx, fy)) return false
+    // niente passaggi in diagonale tra due blocchi di muro che si toccano per lo spigolo
+    const c0 = cell(x, y), c1 = cell(fx, fy)
+    if (c0 !== c1 && c0 % w.cols !== c1 % w.cols && Math.floor(c0 / w.cols) !== Math.floor(c1 / w.cols))
+      if (wallAt(w, fx, y) && wallAt(w, x, fy)) return false
+    return true
+  }
   for (let s = 0; s < n; s++) {
     const nx = x + dx, ny = y + dy
-    if (stuck || !wallAt(w, nx, ny)) { x = nx; y = ny; continue }
+    if (stuck) {
+      x = nx; y = ny
+      if (!wallAt(w, x, y)) stuck = false
+      else if (s > n / 2 && wallAt(w, bx, by)) break
+      continue
+    }
+    if (free(nx, ny)) { x = nx; y = ny; continue }
     // scivola lungo il muro
     if (dx && !wallAt(w, nx, y)) { x = nx; continue }
     if (dy && !wallAt(w, x, ny)) { y = ny; continue }

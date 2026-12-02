@@ -481,7 +481,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
         </div>
         {!nat && <p className="map-loading">Carico la mappa…</p>}
       </div>
-      {isGm && <TokenSheet token={editing} pcs={tokens.filter(t => t.character_id)} onClose={() => setEditing(null)} onError={onError} />}
+      {isGm && <TokenSheet token={editing} pcs={tokens.filter(t => t.character_id)} onClose={() => setEditing(null)} onError={onError} onSaved={() => be.listTokens(map.id).then(setTokens).catch(() => {})} />}
       {isGm && <NpcSheet open={npc} onClose={() => setNpc(false)} onPlace={(label, color, size) => setPlacing({ kind: 'npc', label, color, size })} />}
       {isGm && (
         <Sheet open={pcPick} onClose={() => setPcPick(false)} title="Metti un personaggio">
@@ -498,7 +498,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   )
 }
 
-function TokenSheet({ token, pcs, onClose, onError }: { token: MapToken | null; pcs: MapToken[]; onClose: () => void; onError: (e: unknown) => void }) {
+function TokenSheet({ token, pcs, onClose, onError, onSaved }: { token: MapToken | null; pcs: MapToken[]; onClose: () => void; onError: (e: unknown) => void; onSaved: () => void }) {
   const { be } = useApp()
   const [label, setLabel] = useState('')
   const [size, setSize] = useState(1)
@@ -510,7 +510,7 @@ function TokenSheet({ token, pcs, onClose, onError }: { token: MapToken | null; 
     try {
       await be.updateToken(token.id, { label: label.trim() || token.label, size, color })
       if (token.character_id) for (const t of pcs) if (t.id !== token.id && t.size !== size) await be.updateToken(t.id, { size })
-      onClose()
+      onSaved(); onClose()
     } catch (e) { onError(e) }
   }
   return (
@@ -522,7 +522,7 @@ function TokenSheet({ token, pcs, onClose, onError }: { token: MapToken | null; 
       </div>
       <div className="btn-row">
         <button className="btn btn-primary small" onClick={save}>Salva</button>
-        <button className="btn btn-ghost small danger-text" onClick={() => be.deleteToken(token.id).then(onClose).catch(onError)}>Togli dalla mappa</button>
+        <button className="btn btn-ghost small danger-text" onClick={() => be.deleteToken(token.id).then(() => { onSaved(); onClose() }).catch(onError)}>Togli dalla mappa</button>
       </div>
     </Sheet>
   )
