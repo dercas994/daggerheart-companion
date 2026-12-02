@@ -2658,3 +2658,4 @@ body.screen-mode { overflow: hidden; background: #07060d; }
 .map-brush.muro { border-color: rgba(240, 90, 70, .95); }
 .map-brush.gomma { border-color: rgba(255, 255, 255, .6); border-style: dotted; }
 .map-view.placing { cursor: copy; }
+.map-prep-tag { font-size: .78rem; padding: .15rem .55rem; border-radius: 999px; color: var(--muted); border: 1px dashed var(--line); }

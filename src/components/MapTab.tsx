@@ -47,29 +47,26 @@ export function MapTab({ campaignId, isGm, characters }: { campaignId: string; i
         </div>
       )}
       {!map && (isGm
-        ? <div className="map-empty"><p>Carica l’immagine di un luogo (una taverna, un dungeon, il ponte della nave) e mettila in tavola: i giocatori la vedono subito e muovono i loro segnalini.</p><button className="btn btn-primary" onClick={() => setAdding(true)}>Carica una mappa</button></div>
+        ? <div className="map-empty"><p>Carica l’immagine di un luogo (una taverna, un dungeon, il ponte della nave). Resta in preparazione, visibile solo a te: quando sei pronto la metti in tavola e i giocatori la vedono.</p><button className="btn btn-primary" onClick={() => setAdding(true)}>Carica una mappa</button></div>
         : <p className="empty">Il master non ha ancora messo una mappa in tavola. Quando lo fa, la vedi qui e puoi muovere il tuo personaggio.</p>)}
       {map && <MapBoard key={map.id} map={map} isGm={isGm} characters={characters} userId={user.id}
         onError={e => toast({ text: err(e), tone: 'error' })} reloadMaps={maps.reload} />}
       {isGm && <ScreenSheet open={screen} onClose={() => setScreen(false)} campaignId={campaignId} />}
-      {isGm && <NewMapSheet open={adding} onClose={() => setAdding(false)} campaignId={campaignId} first={maps.items.length === 0}
+      {isGm && <NewMapSheet open={adding} onClose={() => setAdding(false)} campaignId={campaignId}
         onAdded={m => { setPickedId(m.id); maps.reload() }} />}
     </section>
   )
 }
 
-function NewMapSheet({ open, onClose, campaignId, first, onAdded }: { open: boolean; onClose: () => void; campaignId: string; first: boolean; onAdded: (m: GameMap) => void }) {
+function NewMapSheet({ open, onClose, campaignId, onAdded }: { open: boolean; onClose: () => void; campaignId: string; onAdded: (m: GameMap) => void }) {
   const { be } = useApp()
   const media = useLiveList(be, campaignId, id => be.listMedia(id), 'onMedia')
   const images = media.items.filter(m => m.kind === 'image')
   const [title, setTitle] = useState('')
   const act = useAsync()
   async function create(url: string, t: string) {
-    const m = await act.run(async () => {
-      const made = await be.addMap(campaignId, t.trim() || 'Mappa', url)
-      if (first) await be.setActiveMap(made.id)
-      return made
-    })
+    // la mappa nuova resta in preparazione: in tavola la mette il master quando vuole
+    const m = await act.run(() => be.addMap(campaignId, t.trim() || 'Mappa', url))
     if (m) { onAdded(m); setTitle(''); onClose() }
   }
   async function upload(f: File | undefined) {
@@ -374,6 +371,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     <>
       <div className="map-tools">
         {isGm ? <>
+          {!map.active && <span className="map-prep-tag">In preparazione: la vedi solo tu</span>}
           {!map.active && <button className="btn btn-primary small" onClick={() => be.setActiveMap(map.id).then(reloadMaps).catch(onError)}>Metti in tavola</button>}
           {map.active && <span className="map-live-tag">In tavola</span>}
           {missingParty > 0 && <button className="btn btn-ghost small" onClick={() => setPcPick(true)}>Metti un PG</button>}
