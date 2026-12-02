@@ -8,6 +8,8 @@ import type { Backend } from './types'
  */
 
 const KEY = 'gc:push'
+/** Diventa true quando l'APK con Firebase è pubblicato: prima di allora nell'app non proponiamo l'aggiornamento. */
+const ANDROID_PUSH_READY = false
 const cap = () => (window as any).Capacitor
 export const inApp = () => !!cap()?.isNativePlatform?.()
 const native = () => {
@@ -27,7 +29,7 @@ export type PushState = 'unsupported' | 'ios-install' | 'app-update' | 'denied' 
 export async function pushState(): Promise<PushState> {
   if (inApp()) {
     const p = native()
-    if (!p) return 'app-update'
+    if (!p) return ANDROID_PUSH_READY ? 'app-update' : 'unsupported'
     const s = await p.checkPermissions()
     if (s.receive === 'denied') return 'denied'
     return s.receive === 'granted' && localStorage.getItem(KEY) === 'on' ? 'on' : 'off'

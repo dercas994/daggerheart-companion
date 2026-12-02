@@ -46,7 +46,7 @@ export function PushSettings() {
           </ol>
         </div>
       )}
-      {st === 'unsupported' && <p className="hint">{isIOS() ? 'Serve iOS 16.4 o più recente.' : 'Questo browser non supporta le notifiche. Prova con Chrome, Edge, Firefox o Safari.'}</p>}
+      {st === 'unsupported' && <p className="hint">{inApp() ? 'Nell’app Android le notifiche arrivano con il prossimo aggiornamento. Intanto puoi attivarle dal sito, aperto in Chrome.' : isIOS() ? 'Serve iOS 16.4 o più recente.' : 'Questo browser non supporta le notifiche. Prova con Chrome, Edge, Firefox o Safari.'}</p>}
       {st === 'app-update' && <p className="hint">Per le notifiche nell’app serve l’ultima versione: <a href={APK_URL}>scarica l’aggiornamento</a> e installalo sopra quella che hai.</p>}
       <ErrorLine error={act.error} />
       <div className="btn-row">
