@@ -179,6 +179,7 @@ export async function initPush(be: Backend) {
 export const PUSH_KINDS: { k: string; label: string }[] = [
   { k: 'sessione', label: 'Sessione fissata' },
   { k: 'data', label: 'Nuove date proposte' },
+  { k: 'voto', label: 'Chi risponde alle date (per il master)' },
   { k: 'promemoria', label: 'Promemoria prima di giocare' },
   { k: 'annullata', label: 'Sessione annullata' },
   { k: 'materiale', label: 'Nuovo materiale condiviso' },

@@ -2433,3 +2433,6 @@ begin
 end $$;
 drop trigger if exists session_autofix on public.session_votes;
 create trigger session_autofix after insert or update of vote on public.session_votes for each row execute function public.trg_session_autofix();
+
+-- trg_notify_vote: niente avviso "X ci sarà" per chi ha proposto la data (ci sta di sicuro)
+-- né quando con quel voto la data si fissa da sola (il master riceve già "Ci sono tutti"): vedi migrazione vote_notify_no_doubles
