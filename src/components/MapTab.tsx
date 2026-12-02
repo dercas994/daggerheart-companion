@@ -473,7 +473,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
         </div>
         {!nat && <p className="map-loading">Carico la mappa…</p>}
       </div>
-      {isGm && <TokenSheet token={editing} onClose={() => setEditing(null)} onError={onError} />}
+      {isGm && <TokenSheet token={editing} pcs={tokens.filter(t => t.character_id)} onClose={() => setEditing(null)} onError={onError} />}
       {isGm && <NpcSheet open={npc} onClose={() => setNpc(false)} onPlace={(label, color, size) => setPlacing({ kind: 'npc', label, color, size })} />}
       {isGm && (
         <Sheet open={pcPick} onClose={() => setPcPick(false)} title="Metti un personaggio">
@@ -490,18 +490,25 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   )
 }
 
-function TokenSheet({ token, onClose, onError }: { token: MapToken | null; onClose: () => void; onError: (e: unknown) => void }) {
+function TokenSheet({ token, pcs, onClose, onError }: { token: MapToken | null; pcs: MapToken[]; onClose: () => void; onError: (e: unknown) => void }) {
   const { be } = useApp()
   const [label, setLabel] = useState('')
   const [size, setSize] = useState(1)
   const [color, setColor] = useState(COLORS[0])
   useEffect(() => { if (token) { setLabel(token.label); setSize(token.size); setColor(token.color) } }, [token])
   if (!token) return null
-  const save = () => be.updateToken(token.id, { label: label.trim() || token.label, size, color }).then(onClose).catch(onError)
+  // la grandezza dei PG è una sola: cambiandone uno si adeguano tutti
+  const save = async () => {
+    try {
+      await be.updateToken(token.id, { label: label.trim() || token.label, size, color })
+      if (token.character_id) for (const t of pcs) if (t.id !== token.id && t.size !== size) await be.updateToken(t.id, { size })
+      onClose()
+    } catch (e) { onError(e) }
+  }
   return (
     <Sheet open={!!token} onClose={onClose} title={token.label}>
       {!token.character_id && <label className="field"><span>Nome</span><input value={label} onChange={e => setLabel(e.target.value)} /></label>}
-      <div className="field"><span>Grandezza</span><Stepper value={Math.round(size * 2)} min={1} max={8} onChange={n => setSize(n / 2)} /><small className="hint"> {size === 1 ? 'normale' : size < 1 ? 'piccolo' : `${size}×`}</small></div>
+      <div className="field"><span>Grandezza</span><Stepper value={Math.round(size * 2)} min={1} max={8} onChange={n => setSize(n / 2)} /><small className="hint"> {size === 1 ? 'normale' : size < 1 ? 'piccolo' : `${size}×`}{token.character_id ? ', vale per tutti i PG' : ''}</small></div>
       <div className="field"><span>Colore</span>
         <div className="map-colors">{COLORS.map(c => <button key={c} type="button" aria-label={c} aria-pressed={color === c} className={color === c ? 'sel' : ''} style={{ background: c }} onClick={() => setColor(c)} />)}</div>
       </div>

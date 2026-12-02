@@ -47,6 +47,8 @@ export const fogRevealed = (b: Uint8Array, cols: number, rows: number, x: number
 
 /* --- texture delle nuvole: rumore frattale ripetibile, generato una volta --- */
 const cloudCache: Record<string, string> = {}
+const cloudCanvas: Record<string, HTMLCanvasElement> = {}
+function cloudTex(seed: number, tint: [number, number, number]) { cloud(seed, tint); return cloudCanvas[seed + ':' + tint.join(',')] }
 function cloud(seed: number, tint: [number, number, number]) {
   const key = seed + ':' + tint.join(',')
   if (cloudCache[key]) return cloudCache[key]
@@ -76,6 +78,7 @@ function cloud(seed: number, tint: [number, number, number]) {
     img.data[p] = tint[0]; img.data[p + 1] = tint[1]; img.data[p + 2] = tint[2]; img.data[p + 3] = Math.round(a * 255)
   }
   ctx.putImageData(img, 0, 0)
+  cloudCanvas[key] = c
   return (cloudCache[key] = c.toDataURL('image/png'))
 }
 
@@ -111,6 +114,10 @@ class MaskPainter {
     this.sc.width = W; this.sc.height = H; this.bc.width = W * K; this.bc.height = H * K
   }
   apply(a: Float32Array, el: HTMLElement | null, w: number, h: number, outside: number) {
+    this.render(a, outside)
+    this.css(el, w, h)
+  }
+  render(a: Float32Array, outside: number) {
     const { cols, rows, K, sc, bc } = this
     const W = cols + PAD * 2, H = rows + PAD * 2
     const sctx = sc.getContext('2d')!, bctx = bc.getContext('2d', { willReadFrequently: true })!
@@ -135,6 +142,15 @@ class MaskPainter {
       d[q] = Math.round(Math.max(0, Math.min(1, (x - 0.5 + (noise[n] - 0.5) * 0.6) * 1.2 + 0.5)) * 255)
     }
     bctx.putImageData(im, 0, 0)
+  }
+  /** Disegna la maschera su un canvas grande w × h (per la versione telefono). */
+  drawOn(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    const { cols, rows, bc } = this
+    ctx.drawImage(bc, (-w * PAD) / cols, (-h * PAD) / rows, (w * (cols + PAD * 2)) / cols, (h * (rows + PAD * 2)) / rows)
+  }
+  css(el: HTMLElement | null, w: number, h: number) {
+    const { cols, rows, bc } = this
+    const W = cols + PAD * 2, H = rows + PAD * 2
     const st = el?.style
     if (!st) return
     const data = bc.toDataURL('image/png')
@@ -171,6 +187,8 @@ export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h
   px?: number
 }) {
   const fogEl = useRef<HTMLDivElement>(null), dimEl = useRef<HTMLDivElement>(null)
+  const cvEl = useRef<HTMLCanvasElement>(null)
+  const layers = useRef<{ w: number; h: number; clouds: HTMLCanvasElement; tmp: HTMLCanvasElement } | null>(null)
   // definizione della nebbia: quella dello schermo, ma con un tetto (i telefoni hanno poca memoria)
   const mobile = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
   const cap = mobile ? 1100 : 2400
@@ -204,6 +222,42 @@ export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0, pf = false, pd = false
+    const compose = () => {
+      const cv = cvEl.current
+      if (!cv) return
+      const W = S.w, H = S.h
+      if (!layers.current || layers.current.w !== W || layers.current.h !== H) {
+        const clouds = document.createElement('canvas'); clouds.width = W; clouds.height = H
+        const c = clouds.getContext('2d')!
+        const g = c.createRadialGradient(W * 0.4, H * 0.35, 0, W * 0.4, H * 0.35, Math.max(W, H) * 0.8)
+        g.addColorStop(0, '#1a1730'); g.addColorStop(0.7, '#0d0c19'); g.addColorStop(1, '#08070f')
+        c.fillStyle = g; c.fillRect(0, 0, W, H)
+        const tile = Math.round(Math.min(W, H) * 0.7)
+        for (const [seed, tint, scale, alpha] of [[7, [150, 142, 186], 1, 0.75], [23, [205, 198, 230], 1.6, 0.3], [41, [90, 84, 120], 0.6, 0.6]] as [number, [number, number, number], number, number][]) {
+          const t = cloudTex(seed, tint), size = tile * scale
+          c.globalAlpha = alpha
+          for (let y = 0; y < H; y += size) for (let x = 0; x < W; x += size) c.drawImage(t, x, y, size, size)
+        }
+        c.globalAlpha = 1
+        const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H
+        layers.current = { w: W, h: H, clouds, tmp }
+        cv.width = W; cv.height = H
+      }
+      const L = layers.current, ctx = cv.getContext('2d')!, t = L.tmp.getContext('2d')!
+      ctx.clearRect(0, 0, W, H)
+      // penombra
+      t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H)
+      t.fillStyle = gm ? 'rgba(7, 6, 16, .3)' : 'rgba(7, 6, 16, .62)'; t.fillRect(0, 0, W, H)
+      t.globalCompositeOperation = 'destination-in'; S.pd.drawOn(t, W, H)
+      ctx.drawImage(L.tmp, 0, 0)
+      // nebbia
+      t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H)
+      t.drawImage(L.clouds, 0, 0)
+      t.globalCompositeOperation = 'destination-in'; S.pf.drawOn(t, W, H)
+      ctx.globalAlpha = gm ? 0.6 : 1
+      ctx.drawImage(L.tmp, 0, 0)
+      ctx.globalAlpha = 1
+    }
     const step = () => {
       let moving = false
       const ease = (a: Float32Array, t: Float32Array, speed: number) => {
@@ -221,8 +275,17 @@ export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h
       const draw = !S.raf || !mobile || frame % 2 === 0 || !(mf || md)
       if (mf) pf = true
       if (md) pd = true
-      if (draw && (pf || !S.raf)) { S.pf.apply(S.fog, fogEl.current, S.w, S.h, 1); pf = false }
-      if (draw && (pd || !S.raf)) { S.pd.apply(S.dim, dimEl.current, S.w, S.h, 0); pd = false }
+      if (mobile) {
+        // telefono: un solo canvas, niente maschere CSS (più leggero, niente sfarfallii)
+        if (draw && (pf || pd || !S.raf)) {
+          if (pf || !S.raf) S.pf.render(S.fog, 1)
+          if (pd || !S.raf) S.pd.render(S.dim, 0)
+          compose(); pf = pd = false
+        }
+      } else {
+        if (draw && (pf || !S.raf)) { S.pf.apply(S.fog, fogEl.current, S.w, S.h, 1); pf = false }
+        if (draw && (pd || !S.raf)) { S.pd.apply(S.dim, dimEl.current, S.w, S.h, 0); pd = false }
+      }
       moving = mf || md
       S.raf = moving ? requestAnimationFrame(step) : 0
     }
@@ -230,9 +293,14 @@ export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h
     step()
     return () => { cancelAnimationFrame(S.raf); S.raf = 0 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, visKey, radius, cols, rows, fw, fh, bits, wallsVer])
+  }, [version, visKey, radius, cols, rows, fw, fh, bits, wallsVer, gm])
 
   const tile = Math.round(Math.min(fw, fh) * 0.7)
+  if (mobile) return (
+    <div className="map-fog-wrap" style={{ width: fw, height: fh, transform: `scale(${1 / k})` }}>
+      <canvas ref={cvEl} className="map-fog-canvas" style={{ width: fw, height: fh }} aria-hidden="true" />
+    </div>
+  )
   return (
     <div className={`map-fog-wrap ${mobile ? 'still' : ''}`} style={{ width: fw, height: fh, transform: `scale(${1 / k})` }}>
       <div ref={dimEl} className={`map-dim ${gm ? 'gm' : ''}`} aria-hidden="true" />
