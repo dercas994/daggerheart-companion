@@ -24,7 +24,7 @@ export function HubPage() {
   const meta = (game: string) => {
     if (!list) return ''
     const n = list.filter(c => !c.solo && (c.game ?? 'daggerheart') === game).length
-    return n === 0 ? 'Nessuna campagna ancora' : `${n} ${n === 1 ? 'campagna' : 'campagne'}`
+    return n === 0 ? 'Nessuna campagna' : `${n} ${n === 1 ? 'campagna' : 'campagne'}`
   }
 
   function enter(to: 'dh' | 'ws' | 'tt' | 'kob') {
@@ -76,7 +76,7 @@ export function HubPage() {
               <span className="game-text">
                 <span className="game-name">Totem</span>
                 <span className="game-tag">Case infestate, una moneta e tre Nodi da sciogliere</span>
-                {(() => { const n = list?.filter(c => !c.solo && c.game === 'totem').length ?? 0; return list && <span className="game-meta">{n === 0 ? 'Nessuna serata ancora' : `${n} ${n === 1 ? 'serata' : 'serate'}`}</span> })()}
+                {(() => { const n = list?.filter(c => !c.solo && c.game === 'totem').length ?? 0; return list && <span className="game-meta">{n === 0 ? 'Nessuna serata' : `${n} ${n === 1 ? 'serata' : 'serate'}`}</span> })()}
               </span>
               <span className="game-go">Evoca</span>
             </button>
@@ -87,7 +87,7 @@ export function HubPage() {
               <span className="game-text">
                 <span className="game-name">Kids on Brooms</span>
                 <span className="game-tag">Una scuola di magia da inventare insieme, scope e un d20</span>
-                {(() => { const n = list?.filter(c => !c.solo && c.game === 'kob').length ?? 0; return list && <span className="game-meta">{n === 0 ? 'Nessuna serata magica ancora' : `${n} ${n === 1 ? 'serata magica' : 'serate magiche'}`}</span> })()}
+                {(() => { const n = list?.filter(c => !c.solo && c.game === 'kob').length ?? 0; return list && <span className="game-meta">{n === 0 ? 'Nessuna serata magica' : `${n} ${n === 1 ? 'serata magica' : 'serate magiche'}`}</span> })()}
               </span>
               <span className="game-go">Vola</span>
             </button>
