@@ -385,6 +385,10 @@ export interface GameMap {
   fog_on: boolean; fog: string | null; fog_cols: number; fog_rows: number; fog_auto: number
   /** Muri: griglia wall_cols × wall_rows di bit (1 = muro) in esadecimale. */
   walls?: string | null; wall_cols?: number; wall_rows?: number
+  /** Stanze alla risoluzione della nebbia (un byte per cella) e se entrarci le svela tutte. */
+  rooms?: string | null; room_reveal?: boolean; rooms_manual?: boolean
+  /** penombra sulle zone esplorate dove ora non c'è nessuno */
+  dim_explored?: boolean
 }
 /** Segnalino sulla mappa: x/y da 0 a 1 rispetto all'immagine; character_id = PG del giocatore che lo muove. */
 export interface MapToken { id: string; map_id: string; campaign_id: string; character_id: string | null; label: string; color: string; image_url: string | null; x: number; y: number; size: number; updated_at?: string }
@@ -576,7 +580,7 @@ export interface Backend {
 
   listMaps(campaignId: string): Promise<GameMap[]>
   addMap(campaignId: string, title: string, imageUrl: string): Promise<GameMap>
-  updateMap(id: string, patch: Partial<Pick<GameMap, 'title' | 'locked' | 'active' | 'fog_on' | 'fog' | 'fog_cols' | 'fog_rows' | 'fog_auto' | 'walls' | 'wall_cols' | 'wall_rows'>>): Promise<void>
+  updateMap(id: string, patch: Partial<Pick<GameMap, 'title' | 'locked' | 'active' | 'fog_on' | 'fog' | 'fog_cols' | 'fog_rows' | 'fog_auto' | 'walls' | 'wall_cols' | 'wall_rows' | 'rooms' | 'room_reveal' | 'rooms_manual' | 'dim_explored'>>): Promise<void>
   setActiveMap(id: string): Promise<void>
   deleteMap(m: GameMap): Promise<void>
   listTokens(mapId: string): Promise<MapToken[]>

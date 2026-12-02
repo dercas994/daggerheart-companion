@@ -71,6 +71,13 @@ function ScreenMap({ be, st, onExit }: { be: Backend; st: ScreenState; onExit: (
   const mapRef = useRef(map); mapRef.current = map
   const walls: Walls | null = useMemo(() => map?.walls ? { b: wallBytes(map.wall_cols ?? 160, map.wall_rows ?? 100, map.walls), cols: map.wall_cols ?? 160, rows: map.wall_rows ?? 100 } : null, [map?.walls, map?.wall_cols, map?.wall_rows])
   const wallsRef = useRef(walls); wallsRef.current = walls
+  const rooms = useMemo(() => {
+    if (!map?.rooms || map.room_reveal === false) return null
+    const b = new Uint8Array(map.fog_cols * map.fog_rows)
+    for (let i = 0; i < b.length && i * 2 < map.rooms.length; i++) b[i] = parseInt(map.rooms.slice(i * 2, i * 2 + 2), 16) || 0
+    return b
+  }, [map?.rooms, map?.room_reveal, map?.fog_cols, map?.fog_rows])
+  const roomsRef = useRef(rooms); roomsRef.current = rooms
 
   // stato salvato (polling): i segnalini mossi in diretta da poco restano dove li ha portati il canale
   const liveAt = useRef(new Map<string, number>())
@@ -93,7 +100,7 @@ function ScreenMap({ be, st, onExit }: { be: Backend; st: ScreenState; onExit: (
       onMove: (id, x, y) => setTokens(ts => {
         liveAt.current.set(id, Date.now())
         const t = ts.find(z => z.id === id), m = mapRef.current
-        if (t?.character_id && m?.fog_on && m.fog_auto > 0 && fogSee(bits.current, m.fog_cols, m.fog_rows, x, y, m.fog_auto, wallsRef.current)) setFogVer(v => v + 1)
+        if (t?.character_id && m?.fog_on && m.fog_auto > 0 && fogSee(bits.current, m.fog_cols, m.fog_rows, x, y, m.fog_auto, wallsRef.current, roomsRef.current)) setFogVer(v => v + 1)
         return ts.map(z => z.id === id ? { ...z, x, y } : z)
       }),
       onFog: (mapId, hex) => {
@@ -154,11 +161,11 @@ function ScreenMap({ be, st, onExit }: { be: Backend; st: ScreenState; onExit: (
             <img key={map.image_url} src={map.image_url} alt={map.title} draggable={false} referrerPolicy="no-referrer"
               onLoad={e => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
             {nat && fogOn && <FogLayer bits={bits.current} version={fogVer} cols={map.fog_cols} rows={map.fog_rows} w={nat.w} h={nat.h} gm={false}
-              vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto} walls={walls} wallsVer={map.walls?.length ?? 0}
+              vision={map.fog_auto > 0 && map.dim_explored !== false ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto} walls={walls} wallsVer={map.walls?.length ?? 0} rooms={rooms}
               px={Math.round(nat.w * view.s * (window.devicePixelRatio || 1) / 200) * 200} />}
             {nat && [...tokens].sort((a, b) => b.size - a.size).map(t => {
               const d = Math.max(short * BASE, 40 / view.s) * t.size
-              const hidden = fogOn && !t.character_id && (!fogRevealed(bits.current, map.fog_cols, map.fog_rows, t.x, t.y) || (map.fog_auto > 0 && !seen(t)))
+              const hidden = fogOn && !t.character_id && (!fogRevealed(bits.current, map.fog_cols, map.fog_rows, t.x, t.y) || (map.fog_auto > 0 && map.dim_explored !== false && !seen(t)))
               return (
                 <div key={t.id} className={`map-token screen-token ${hidden ? 'fogged' : ''}`}
                   style={{ left: t.x * nat.w, top: t.y * nat.h, width: d, height: d, ['--tok' as string]: t.color, fontSize: d * 0.36 }}>

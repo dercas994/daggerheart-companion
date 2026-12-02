@@ -2453,3 +2453,6 @@ create trigger session_autofix after insert or update of vote on public.session_
 -- Muri (migrazione map_walls): maps.walls (bytea, 1 bit per cella = muro), wall_cols, wall_rows;
 -- wall_line_free() e move_token_path() con linea di vista (la visione non passa i muri);
 -- screen_state include i muri (migrazione screen_state_walls).
+
+-- Stanze (migrazioni map_rooms, map_rooms_manual, map_dim_explored): maps.rooms (un byte per cella della
+-- nebbia = numero della stanza), room_reveal, rooms_manual, dim_explored; move_token_path svela la stanza intera.

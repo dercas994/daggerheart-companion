@@ -654,7 +654,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const { data, error } = await sb.from('maps').select('*').eq('campaign_id', campaignId).order('created_at')
       fail(error)
       // bytea arriva come "\\x0a1b…": tengo solo l'esadecimale
-      return ((data ?? []) as GameMap[]).map(m => ({ ...m, fog: typeof m.fog === 'string' ? m.fog.replace(/^\\x/, '') : null, walls: typeof m.walls === 'string' ? m.walls.replace(/^\\x/, '') : null }))
+      return ((data ?? []) as GameMap[]).map(m => ({ ...m, fog: typeof m.fog === 'string' ? m.fog.replace(/^\\x/, '') : null, walls: typeof m.walls === 'string' ? m.walls.replace(/^\\x/, '') : null, rooms: typeof m.rooms === 'string' ? m.rooms.replace(/^\\x/, '') : null }))
     },
     async addMap(campaignId, title, imageUrl) {
       const { data, error } = await sb.from('maps').insert({ campaign_id: campaignId, title, image_url: imageUrl }).select().single()
@@ -665,6 +665,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const p: Record<string, unknown> = { ...patch }
       if (typeof patch.fog === 'string') p.fog = '\\x' + patch.fog
       if (typeof patch.walls === 'string') p.walls = '\\x' + patch.walls
+      if (typeof patch.rooms === 'string') p.rooms = '\\x' + patch.rooms
       const { error } = await sb.from('maps').update(p).eq('id', id)
       fail(error)
     },
@@ -713,7 +714,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       if (!data) return null
       const st = data as ScreenState
-      if (st.map) { st.map.fog = st.map.fog || null; st.map.walls = st.map.walls || null }
+      if (st.map) { st.map.fog = st.map.fog || null; st.map.walls = st.map.walls || null; st.map.rooms = st.map.rooms || null }
       return st
     },
     async addMedia(campaignId, items) {

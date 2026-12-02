@@ -6,7 +6,7 @@ import { imageSrc } from '../lib/drive'
 import type { Character, GameMap, MapToken, MapLive } from '../lib/types'
 import { MediaImg } from './Gallery'
 import { FogLayer, fogBytes, fogHex, fogPaint, fogRevealed, fogSee } from './MapFog'
-import { detectBuilding, detectWalls, reach, wallBytes, wallHex, wallPaint, type Walls } from '../lib/mapWalls'
+import { computeRooms, roomsForFog, detectBuilding, detectWalls, reach, wallBytes, wallHex, wallPaint, type Walls } from '../lib/mapWalls'
 import { ErrorLine, Sheet, Stepper, useAsync, useToast } from './ui'
 
 /*
@@ -130,7 +130,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   useEffect(() => { viewNow.current = view }, [view])
   const mapRef = useRef(map); mapRef.current = map
   // nebbia
-  const [tool, setTool] = useState<'move' | 'svela' | 'copri' | 'muro' | 'gomma'>('move')
+  const [tool, setTool] = useState<'move' | 'svela' | 'copri' | 'muro' | 'gomma' | 'stanza' | 'nostanza'>('move')
   const [wallsOpen, setWallsOpen] = useState(false)
   const walls = useRef<Walls | null>(null)
   const [wallVer, setWallVer] = useState(0)
@@ -139,6 +139,32 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     walls.current = map.walls ? { b: wallBytes(map.wall_cols ?? 160, map.wall_rows ?? 100, map.walls), cols: map.wall_cols ?? 160, rows: map.wall_rows ?? 100 } : null
     setWallVer(v => v + 1)
   }, [map.walls, map.wall_cols, map.wall_rows]) // eslint-disable-line react-hooks/exhaustive-deps
+  // stanze: il master le calcola dai muri e le salva; i giocatori le leggono dalla mappa
+  const roomsWall = useMemo(() => (isGm && walls.current ? computeRooms(walls.current) : null), [isGm, wallVer]) // eslint-disable-line react-hooks/exhaustive-deps
+  // stanze ritoccate a mano: le tengo in un array modificabile (si ridisegna con roomVer)
+  const manualRooms = useRef<Uint8Array | null>(null)
+  const [roomVer, setRoomVer] = useState(0)
+  useEffect(() => {
+    if (painting.current && (tool === 'stanza' || tool === 'nostanza')) return
+    const b = new Uint8Array(map.fog_cols * map.fog_rows)
+    if (map.rooms) for (let i = 0; i < b.length && i * 2 < map.rooms.length; i++) b[i] = parseInt(map.rooms.slice(i * 2, i * 2 + 2), 16) || 0
+    manualRooms.current = b
+    setRoomVer(v => v + 1)
+  }, [map.rooms, map.fog_cols, map.fog_rows]) // eslint-disable-line react-hooks/exhaustive-deps
+  const allRooms = useMemo<Uint8Array | null>(() => {
+    if (isGm && !map.rooms_manual) return roomsWall && walls.current ? roomsForFog(roomsWall.labels, walls.current, map.fog_cols, map.fog_rows) : null
+    return map.rooms || map.rooms_manual ? manualRooms.current : null
+  }, [isGm, roomsWall, map.rooms, map.rooms_manual, map.fog_cols, map.fog_rows, roomVer]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rooms = map.room_reveal === false ? null : allRooms
+  const roomsRef = useRef(rooms); roomsRef.current = rooms
+  useEffect(() => {
+    if (!isGm || !map.fog_on || map.rooms_manual) return
+    const hex = rooms ? Array.from(rooms, x => x.toString(16).padStart(2, '0')).join('') : null
+    if (!rooms && map.room_reveal === false) return
+    if ((hex ?? null) === (map.rooms ?? null)) return
+    const t = setTimeout(() => be.updateMap(map.id, { rooms: hex }).catch(() => {}), 900)
+    return () => clearTimeout(t)
+  }, [isGm, rooms, map.fog_on, map.id, map.rooms, map.room_reveal, map.rooms_manual]) // eslint-disable-line react-hooks/exhaustive-deps
   const [placing, setPlacing] = useState<null | { kind: 'pc'; c: Character } | { kind: 'npc'; label: string; color: string; size: number }>(null)
   const [brush, setBrush] = useState(3)
   const [asPlayers, setAsPlayers] = useState(false)
@@ -146,13 +172,16 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   const bits = useRef<Uint8Array>(fogBytes(map.fog_cols, map.fog_rows, map.fog))
   const [fogVer, setFogVer] = useState(0)
   const painting = useRef<{ pid: number; last: number } | null>(null)
+  const paintRoom = useRef<number | null>(null)
+  const manualDirty = useRef(false)
   useEffect(() => {
     if (painting.current) return
     bits.current = fogBytes(map.fog_cols, map.fog_rows, map.fog)
     setFogVer(v => v + 1)
   }, [map.fog, map.fog_cols, map.fog_rows])
   const fogOn = map.fog_on
-  const wallTool = tool === 'muro' || tool === 'gomma'
+  const roomTool = tool === 'stanza' || tool === 'nostanza'
+  const wallTool = tool === 'muro' || tool === 'gomma' || roomTool
   const painter = isGm && ((fogOn && (tool === 'svela' || tool === 'copri')) || (wallsOpen && wallTool))
 
   // segnalini + aggiornamenti dal database + canale in diretta
@@ -169,7 +198,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
         setTokens(ts => {
           const t = ts.find(z => z.id === id)
           const m = mapRef.current
-          if (t?.character_id && m.fog_on && m.fog_auto > 0 && fogSee(bits.current, m.fog_cols, m.fog_rows, x, y, m.fog_auto, walls.current)) setFogVer(v => v + 1)
+          if (t?.character_id && m.fog_on && m.fog_auto > 0 && fogSee(bits.current, m.fog_cols, m.fog_rows, x, y, m.fog_auto, walls.current, roomsRef.current)) setFogVer(v => v + 1)
           return ts.map(z => z.id === id ? { ...z, x, y } : z)
         })
       },
@@ -248,6 +277,22 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   }
   function paintAt(cx: number, cy: number) {
     const p = toMap(cx, cy)
+    if (roomTool) {
+      const R = manualRooms.current ?? (manualRooms.current = new Uint8Array(map.fog_cols * map.fog_rows))
+      // al primo tocco del tratto: se parto dentro una stanza la allargo, altrimenti ne creo una nuova
+      if (paintRoom.current === null) {
+        if (!map.rooms_manual && allRooms) R.set(allRooms)
+        const here = R[Math.min(map.fog_rows - 1, Math.floor(p.y * map.fog_rows)) * map.fog_cols + Math.min(map.fog_cols - 1, Math.floor(p.x * map.fog_cols))]
+        paintRoom.current = tool === 'nostanza' ? 0 : here || Math.min(255, Math.max(0, ...R) + 1)
+      }
+      const r = Math.max(1, brush * 0.6), cx = p.x * map.fog_cols, cy = p.y * map.fog_rows
+      let changed = false
+      for (let j = Math.max(0, Math.floor(cy - r)); j <= Math.min(map.fog_rows - 1, Math.ceil(cy + r)); j++)
+        for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(map.fog_cols - 1, Math.ceil(cx + r)); i++)
+          if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= r * r && R[j * map.fog_cols + i] !== paintRoom.current) { R[j * map.fog_cols + i] = paintRoom.current; changed = true }
+      if (changed) { manualDirty.current = true; setRoomVer(v => v + 1) }
+      return
+    }
     if (wallTool) {
       if (!walls.current && nat) { const cols = 160, rows = Math.max(16, Math.round(160 * nat.h / nat.w)); walls.current = { b: wallBytes(cols, rows, null), cols, rows } }
       if (walls.current && wallPaint(walls.current, p.x, p.y, brush * 0.8, tool === 'muro')) setWallVer(v => v + 1)
@@ -260,6 +305,15 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     }
   }
   function savePaint() {
+    if (roomTool) {
+      paintRoom.current = null
+      const R = manualRooms.current
+      if (R && manualDirty.current) {
+        manualDirty.current = false
+        be.updateMap(map.id, { rooms: Array.from(R, x => x.toString(16).padStart(2, '0')).join(''), rooms_manual: true }).then(reloadMaps).catch(onError)
+      }
+      return
+    }
     if (!wallTool) return saveFog()
     const w = walls.current
     if (w) be.updateMap(map.id, { walls: wallHex(w.b), wall_cols: w.cols, wall_rows: w.rows }).catch(onError)
@@ -288,7 +342,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
       const want = toMap(e.clientX, e.clientY)
       const p = isGm ? want : reach(walls.current, tok.x, tok.y, want.x, want.y)
       d.cx = p.x; d.cy = p.y
-      if (fogOn && map.fog_auto > 0 && tok.character_id && fogSee(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, walls.current)) { setFogVer(v => v + 1); d.path.push(p.x, p.y) }
+      if (fogOn && map.fog_auto > 0 && tok.character_id && fogSee(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, walls.current, rooms)) { setFogVer(v => v + 1); d.path.push(p.x, p.y) }
       setTokens(ts => ts.map(t => t.id === d.id ? { ...t, x: p.x, y: p.y } : t))
       const now = performance.now()
       if (now - d.last > 70) { d.last = now; live.current?.send(d.id, p.x, p.y) }
@@ -318,7 +372,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     if (!d.moved) { if (isGm) setEditing(tok); return }
     const p = d.cx !== undefined ? { x: d.cx, y: d.cy! } : toMap(e.clientX, e.clientY)
     live.current?.send(tok.id, p.x, p.y)
-    if (fogOn && map.fog_auto > 0 && tok.character_id && fogSee(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, walls.current)) setFogVer(v => v + 1)
+    if (fogOn && map.fog_auto > 0 && tok.character_id && fogSee(bits.current, map.fog_cols, map.fog_rows, p.x, p.y, map.fog_auto, walls.current, rooms)) setFogVer(v => v + 1)
     be.moveToken(tok.id, p.x, p.y, d.path).catch(er => { onError(er); be.listTokens(map.id).then(setTokens).catch(() => {}) })
   }
   function wheel(e: React.WheelEvent) {
@@ -362,7 +416,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   }
   async function toggleVision() {
     const r = map.fog_auto > 0 ? 0 : 6
-    if (r) for (const t of tokens) if (t.character_id) fogSee(bits.current, map.fog_cols, map.fog_rows, t.x, t.y, r, walls.current)
+    if (r) for (const t of tokens) if (t.character_id) fogSee(bits.current, map.fog_cols, map.fog_rows, t.x, t.y, r, walls.current, rooms)
     setFogVer(v => v + 1)
     await be.updateMap(map.id, { fog_auto: r, ...(r ? { fog: fogHex(bits.current) } : {}) }).then(reloadMaps).catch(onError)
   }
@@ -405,7 +459,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
       )}
       {isGm && wallsOpen && (
         <div className="map-fogbar">
-          <span className="map-hint">I muri fermano i giocatori e la loro vista; li vedi in rosso solo tu. Dopo il rilevamento ritocca con Disegna muro e Gomma (porte, scale, passaggi).</span>
+          <span className="map-hint">I muri fermano i giocatori e la loro vista; li vedi in rosso solo tu, con le stanze trovate colorate. Dopo il rilevamento ritocca con Disegna muro e Gomma (porte, scale, passaggi).</span>
           <div className="seg" role="group" aria-label="Rileva i muri">
             {([['b', 1, 'Rileva l’edificio'], ['b', 2, 'Più muri'], ['b', 3, 'Ancora di più'], ['l', 1, 'Solo linee scure']] as const).map(([kind, lv, l]) => (
               <button key={kind + lv} disabled={detecting || !nat} onClick={async () => {
@@ -423,6 +477,11 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
           <div className="seg" role="group" aria-label="Pennello muri">
             {(['move', 'muro', 'gomma'] as const).map(t => <button key={t} className={tool === t ? 'sel' : ''} aria-pressed={tool === t} onClick={() => setTool(t)}>{t === 'move' ? 'Muovi' : t === 'muro' ? 'Disegna muro' : 'Gomma'}</button>)}
           </div>
+          <div className="seg" role="group" aria-label="Stanze">
+            <button className={tool === 'stanza' ? 'sel' : ''} aria-pressed={tool === 'stanza'} onClick={() => setTool('stanza')} title="Parti dentro una stanza per allargarla, fuori per crearne una nuova">Dipingi stanza</button>
+            <button className={tool === 'nostanza' ? 'sel' : ''} aria-pressed={tool === 'nostanza'} onClick={() => setTool('nostanza')} title="Le zone cancellate diventano corridoio">Non è stanza</button>
+          </div>
+          {map.rooms_manual && <button className="btn btn-ghost small" onClick={() => be.updateMap(map.id, { rooms_manual: false }).then(reloadMaps).catch(onError)}>Stanze automatiche</button>}
           {wallTool && <div className="seg" role="group" aria-label="Pennello">
             {[[1.5, 'Fine'], [3, 'Medio'], [6, 'Largo']].map(([r, l]) => <button key={l} className={brush === r ? 'sel' : ''} aria-pressed={brush === r} onClick={() => setBrush(r as number)}>{l}</button>)}
           </div>}
@@ -440,6 +499,12 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
           <button className="btn btn-ghost small" onClick={() => fillFog(true)}>Svela tutto</button>
           <button className="btn btn-ghost small" onClick={() => fillFog(false)}>Copri tutto</button>
           <button className={`btn small ${asPlayers ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={asPlayers} onClick={() => setAsPlayers(v => !v)} title="Guarda la nebbia come la vedono i giocatori">{asPlayers ? 'Vista giocatori' : 'Vedi come i giocatori'}</button>
+          {map.fog_auto > 0 && map.walls && <button className={`btn small ${map.room_reveal !== false ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={map.room_reveal !== false}
+            title="Entrando in una stanza la si vede tutta; nei corridoi si vede solo intorno"
+            onClick={() => be.updateMap(map.id, { room_reveal: map.room_reveal === false }).then(reloadMaps).catch(onError)}>{map.room_reveal !== false ? 'Stanze intere: sì' : 'Stanze intere: no'}</button>}
+          {map.fog_auto > 0 && <button className={`btn small ${map.dim_explored !== false ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={map.dim_explored !== false}
+            title="Le zone già esplorate dove ora non c'è nessuno restano scoperte ma in penombra (i PNG lì non si vedono)"
+            onClick={() => be.updateMap(map.id, { dim_explored: map.dim_explored === false }).then(reloadMaps).catch(onError)}>{map.dim_explored !== false ? 'Penombra: sì' : 'Penombra: no'}</button>}
           <button className={`btn small ${map.fog_auto > 0 ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={map.fog_auto > 0} onClick={toggleVision} title="I personaggi svelano da soli la zona intorno a sé mentre si muovono">{map.fog_auto > 0 ? 'Visione dei PG accesa' : 'Visione dei PG'}</button>
         </div>
       )}
@@ -458,9 +523,9 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
           <img src={map.image_url} alt={map.title} draggable={false} referrerPolicy="no-referrer"
             onLoad={e => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
           {nat && fogOn && <FogLayer bits={bits.current} version={fogVer} cols={map.fog_cols} rows={map.fog_rows} w={nat.w} h={nat.h} gm={isGm && !asPlayers}
-            vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto} walls={walls.current} wallsVer={wallVer}
+            vision={map.fog_auto > 0 && map.dim_explored !== false ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto} walls={walls.current} wallsVer={wallVer} rooms={rooms}
             px={Math.round(nat.w * Math.max(view.s, (boxW || 400) / nat.w) * (window.devicePixelRatio || 1) / 200) * 200} />}
-          {nat && isGm && wallsOpen && <WallsOverlay walls={walls.current} ver={wallVer} w={nat.w} h={nat.h} />}
+          {nat && isGm && wallsOpen && <WallsOverlay walls={walls.current} ver={wallVer + roomVer * 1000} w={nat.w} h={nat.h} rooms={allRooms} fogCols={map.fog_cols} fogRows={map.fog_rows} />}
           {nat && cursor && painter && <div className={`map-brush ${tool}`} style={{ left: cursor.x * nat.w, top: cursor.y * nat.h, width: (wallTool ? (brush * 1.6 / 160) : (brush * 2 / map.fog_cols)) * nat.w, height: (wallTool ? (brush * 1.6 / 160) : (brush * 2 / map.fog_cols)) * nat.w }} />}
           {nat && ordered.map(t => {
             // mai più piccolo di ~28 px sullo schermo, anche a mappa rimpicciolita
@@ -468,7 +533,7 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
             const movable = canMove(t)
             const me = mine?.id === t.id
             // i PNG nella nebbia i giocatori non li vedono
-            const hidden = !isGm && fogOn && !t.character_id && (!fogRevealed(bits.current, map.fog_cols, map.fog_rows, t.x, t.y) || (map.fog_auto > 0 && !seen(t)))
+            const hidden = !isGm && fogOn && !t.character_id && (!fogRevealed(bits.current, map.fog_cols, map.fog_rows, t.x, t.y) || (map.fog_auto > 0 && map.dim_explored !== false && !seen(t)))
             return (
               <div key={t.id} data-token={t.id} className={`map-token ${movable ? 'movable' : ''} ${me ? 'mine' : ''} ${hidden ? 'fogged' : ''} ${dragging.current?.id === t.id ? 'drag' : ''}`}
                 style={{ left: t.x * nat.w, top: t.y * nat.h, width: d, height: d, ['--tok' as string]: t.color, fontSize: d * 0.36 }}
@@ -550,7 +615,7 @@ function NpcSheet({ open, onClose, onPlace }: { open: boolean; onClose: () => vo
 }
 
 /** I muri in rosso, visibili solo al master mentre li sistema. */
-function WallsOverlay({ walls, ver, w, h }: { walls: Walls | null; ver: number; w: number; h: number }) {
+function WallsOverlay({ walls, ver, w, h, rooms, fogCols, fogRows }: { walls: Walls | null; ver: number; w: number; h: number; rooms: Uint8Array | null; fogCols: number; fogRows: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current
@@ -559,9 +624,17 @@ function WallsOverlay({ walls, ver, w, h }: { walls: Walls | null; ver: number; 
     c.width = walls.cols; c.height = walls.rows
     const ctx = c.getContext('2d')!
     const img = ctx.createImageData(walls.cols, walls.rows)
-    for (let k = 0; k < walls.cols * walls.rows; k++) if ((walls.b[k >> 3] >> (k & 7)) & 1) { img.data[k * 4] = 240; img.data[k * 4 + 1] = 70; img.data[k * 4 + 2] = 60; img.data[k * 4 + 3] = 170 }
+    const HUES = [[255, 214, 120], [120, 200, 255], [160, 240, 150], [240, 150, 230], [255, 170, 110], [170, 160, 255]]
+    for (let k = 0; k < walls.cols * walls.rows; k++) {
+      if ((walls.b[k >> 3] >> (k & 7)) & 1) { img.data[k * 4] = 240; img.data[k * 4 + 1] = 70; img.data[k * 4 + 2] = 60; img.data[k * 4 + 3] = 170 }
+      else if (rooms) {
+        const fi = Math.min(fogCols - 1, Math.floor(((k % walls.cols) + 0.5) / walls.cols * fogCols)), fj = Math.min(fogRows - 1, Math.floor((Math.floor(k / walls.cols) + 0.5) / walls.rows * fogRows))
+        const id = rooms[fj * fogCols + fi]
+        if (!id) continue
+        const c = HUES[(id - 1) % HUES.length]; img.data[k * 4] = c[0]; img.data[k * 4 + 1] = c[1]; img.data[k * 4 + 2] = c[2]; img.data[k * 4 + 3] = 110 }
+    }
     ctx.putImageData(img, 0, 0)
-  }, [walls, ver])
+  }, [walls, ver, rooms])
   return <canvas ref={ref} className="map-walls" style={{ width: w, height: h }} aria-hidden="true" />
 }
 

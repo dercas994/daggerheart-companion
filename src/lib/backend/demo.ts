@@ -250,6 +250,8 @@ export const demoBackend: Backend = {
     t.x = Math.min(1, Math.max(0, x)); t.y = Math.min(1, Math.max(0, y))
     if (m.fog_on && m.fog_auto > 0 && t.character_id) { const n = m.fog_cols * m.fog_rows, bytes = new Uint8Array(Math.ceil(n / 8)); const hx = m.fog ?? ''; for (let i = 0; i < bytes.length && i * 2 < hx.length; i++) bytes[i] = parseInt(hx.slice(i * 2, i * 2 + 2), 16)
       const pts = [...(path ?? []), t.x, t.y]; for (let q = 0; q < pts.length; q += 2) { const cx = pts[q] * m.fog_cols, cy = pts[q + 1] * m.fog_rows, r = m.fog_auto; for (let j = Math.max(0, Math.floor(cy - r)); j <= Math.min(m.fog_rows - 1, Math.ceil(cy + r)); j++) for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(m.fog_cols - 1, Math.ceil(cx + r)); i++) if ((i + .5 - cx) ** 2 + (j + .5 - cy) ** 2 <= r * r) { const k = j * m.fog_cols + i; bytes[k >> 3] |= 1 << (k & 7) } }
+      if (m.rooms && m.room_reveal !== false) { const rb = (q: number) => parseInt(m.rooms.slice(q * 2, q * 2 + 2), 16) || 0; const ids = new Set<number>(); for (let q = 0; q < pts.length; q += 2) { const id = rb(Math.min(m.fog_rows - 1, Math.floor(pts[q + 1] * m.fog_rows)) * m.fog_cols + Math.min(m.fog_cols - 1, Math.floor(pts[q] * m.fog_cols))); if (id) ids.add(id) }
+        for (let q = 0; q < m.fog_cols * m.fog_rows; q++) if (ids.has(rb(q))) bytes[q >> 3] |= 1 << (q & 7) }
       m.fog = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''); emit({ t: 'maps', cid: m.campaign_id }) }
     save(db); emit({ t: 'tok', cid: t.campaign_id, tok: t }) },
   async deleteToken(id) { const db = load() as any; const t = db.mapTokens.find((x: any) => x.id === id); db.mapTokens = db.mapTokens.filter((x: any) => x.id !== id); save(db); emit({ t: 'tokdel', cid: t?.campaign_id, id }) },

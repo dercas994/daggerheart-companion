@@ -202,3 +202,101 @@ export async function detectBuilding(url: string, cols: number, rows: number, st
   }
   return res
 }
+
+/**
+ * Stanze: le zone larghe tra i muri. Distanza di ogni cella libera dal muro più vicino; le celle
+ * lontane almeno T dal muro sono il "cuore" delle stanze (nei corridoi stretti non ce ne sono);
+ * allargando i cuori di T si ritrova la forma della stanza senza i corridoi (apertura morfologica).
+ */
+export function computeRooms(w: Walls, T?: number): { labels: Int16Array; count: number } {
+  // senza T scelgo da solo la "larghezza minima di una stanza" che separa più stanze
+  if (T === undefined) {
+    let best = roomsAt(w, 4)
+    for (const t of [5, 6, 7, 8, 10]) { const r = roomsAt(w, t); if (r.count > best.count) best = r }
+    return best
+  }
+  return roomsAt(w, T)
+}
+function roomsAt(w: Walls, T: number): { labels: Int16Array; count: number } {
+  const { cols, rows } = w, N = cols * rows, INF = 1e9
+  const chamfer = (d: Float32Array) => {
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const k = j * cols + i
+      let v = d[k]
+      if (i > 0) v = Math.min(v, d[k - 1] + 1)
+      if (j > 0) { v = Math.min(v, d[k - cols] + 1); if (i > 0) v = Math.min(v, d[k - cols - 1] + 1.414); if (i < cols - 1) v = Math.min(v, d[k - cols + 1] + 1.414) }
+      d[k] = v
+    }
+    for (let j = rows - 1; j >= 0; j--) for (let i = cols - 1; i >= 0; i--) {
+      const k = j * cols + i
+      let v = d[k]
+      if (i < cols - 1) v = Math.min(v, d[k + 1] + 1)
+      if (j < rows - 1) { v = Math.min(v, d[k + cols] + 1); if (i < cols - 1) v = Math.min(v, d[k + cols + 1] + 1.414); if (i > 0) v = Math.min(v, d[k + cols - 1] + 1.414) }
+      d[k] = v
+    }
+  }
+  const wall = new Uint8Array(N)
+  for (let k = 0; k < N; k++) wall[k] = (w.b[k >> 3] >> (k & 7)) & 1
+  const dw = new Float32Array(N)
+  for (let k = 0; k < N; k++) dw[k] = wall[k] ? 0 : INF
+  chamfer(dw)
+  const dc = new Float32Array(N)
+  for (let k = 0; k < N; k++) dc[k] = !wall[k] && dw[k] >= T ? 0 : INF
+  chamfer(dc)
+  const open = new Uint8Array(N)
+  for (let k = 0; k < N; k++) if (!wall[k] && dc[k] <= T + 0.5) open[k] = 1
+  // 1) i cuori delle stanze, ognuno con il suo numero
+  const labels = new Int16Array(N)
+  const core = new Uint8Array(N)
+  for (let k = 0; k < N; k++) if (!wall[k] && dw[k] >= T) core[k] = 1
+  let count = 0
+  const stack: number[] = [], members: number[] = []
+  const seen = new Uint8Array(N)
+  const minCore = T * T
+  for (let s0 = 0; s0 < N; s0++) {
+    if (!core[s0] || seen[s0]) continue
+    members.length = 0
+    stack.push(s0); seen[s0] = 1
+    while (stack.length) {
+      const k = stack.pop()!, i = k % cols
+      members.push(k)
+      for (const n of [i > 0 ? k - 1 : -1, i < cols - 1 ? k + 1 : -1, k - cols, k + cols]) if (n >= 0 && n < N && core[n] && !seen[n]) { seen[n] = 1; stack.push(n) }
+    }
+    if (members.length < minCore || count >= 255) continue
+    count++
+    for (const k of members) labels[k] = count
+  }
+  // 2) ogni stanza si allarga fino ai muri (solo dentro la zona "aperta"): nelle porte strette
+  //    vince il cuore più vicino, così due stanze vicine restano distinte
+  let front: number[] = []
+  for (let k = 0; k < N; k++) if (labels[k]) front.push(k)
+  for (let step = 0; step <= T + 1 && front.length; step++) {
+    const next: number[] = []
+    for (const k of front) {
+      const i = k % cols
+      for (const n of [i > 0 ? k - 1 : -1, i < cols - 1 ? k + 1 : -1, k - cols, k + cols, i > 0 ? k - cols - 1 : -1, i < cols - 1 ? k - cols + 1 : -1, i > 0 ? k + cols - 1 : -1, i < cols - 1 ? k + cols + 1 : -1]) {
+        if (n < 0 || n >= N || labels[n] || !open[n]) continue
+        labels[n] = labels[k]; next.push(n)
+      }
+    }
+    front = next
+  }
+  return { labels, count }
+}
+
+/** Le stanze alla risoluzione della nebbia (un byte per cella, 0 = nessuna stanza). */
+export function roomsForFog(labels: Int16Array, w: Walls, fogCols: number, fogRows: number) {
+  const out = new Uint8Array(fogCols * fogRows)
+  for (let j = 0; j < fogRows; j++) for (let i = 0; i < fogCols; i++) {
+    const votes = new Map<number, number>()
+    for (const [ox, oy] of [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+      const wx = Math.min(w.cols - 1, Math.floor(((i + ox) / fogCols) * w.cols)), wy = Math.min(w.rows - 1, Math.floor(((j + oy) / fogRows) * w.rows))
+      const l = labels[wy * w.cols + wx]
+      votes.set(l, (votes.get(l) ?? 0) + 1)
+    }
+    let best = 0, bn = 0
+    for (const [l, n] of votes) if (l && n > bn) { bn = n; best = l }
+    if (bn >= 3) out[j * fogCols + i] = best
+  }
+  return out
+}
