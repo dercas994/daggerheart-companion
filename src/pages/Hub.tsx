@@ -50,7 +50,7 @@ export function HubPage() {
                 <span className="game-tag">Speranza e Paura, i Dadi della Dualità</span>
                 {meta('daggerheart') && <span className="game-meta">{meta('daggerheart')}</span>}
               </span>
-              <span className="game-go">Entra</span>
+              <span className="game-go">Parti</span>
             </button>
           </li>
           <li>
@@ -72,7 +72,7 @@ export function HubPage() {
                 <span className="game-tag">Case infestate, una moneta e tre Nodi da sciogliere</span>
                 {(() => { const n = list?.filter(c => !c.solo && c.game === 'totem').length ?? 0; return list && <span className="game-meta">{n === 0 ? 'Nessuna serata ancora' : `${n} ${n === 1 ? 'serata' : 'serate'}`}</span> })()}
               </span>
-              <span className="game-go">Entra</span>
+              <span className="game-go">Bussa</span>
             </button>
           </li>
           <li>
