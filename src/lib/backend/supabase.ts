@@ -79,8 +79,8 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       return ((data as { push_off?: string[] } | null)?.push_off) ?? []
     },
     async setPushOff(kinds) { const { error } = await sb.rpc('set_push_off', { p_kinds: kinds }); fail(error) },
-    async testPush() {
-      const { data, error } = await sb.functions.invoke('push', { method: 'POST', body: { action: 'test' } })
+    async testPush(delay) {
+      const { data, error } = await sb.functions.invoke('push', { method: 'POST', body: { action: 'test', delay: delay ?? 0 } })
       if (error) throw new Error('Invio di prova non riuscito')
       return data as { sent: number; devices: number }
     },

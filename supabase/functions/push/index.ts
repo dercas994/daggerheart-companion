@@ -124,6 +124,8 @@ async function handle(req: Request) {
     const tok = req.headers.get('Authorization')?.replace(/^Bearer /, '')
     const { data } = tok ? await db.auth.getUser(tok) : { data: { user: null } }
     if (!data.user) return json({ error: 'Accesso richiesto' }, 401)
+    const delay = Math.min(Math.max(Number(body.delay) || 0, 0), 15)
+    if (delay) await new Promise(r => setTimeout(r, delay * 1000))
     const r = await sendTo(data.user.id, { title: 'Le notifiche funzionano!', body: 'Da ora gli avvisi delle tue campagne arrivano anche qui.', link: APP, tag: 'test' })
     return json(r)
   }

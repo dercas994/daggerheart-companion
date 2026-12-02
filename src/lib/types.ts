@@ -421,7 +421,7 @@ export interface Backend {
   deletePushSubscription(endpoint: string): Promise<void>
   getPushOff(): Promise<string[]>
   setPushOff(kinds: string[]): Promise<void>
-  testPush(): Promise<{ sent: number; devices: number }>
+  testPush(delay?: number): Promise<{ sent: number; devices: number }>
   acceptPrivacy(version: string): Promise<void>
   /** Tutti i dati dell'utente in un oggetto, da scaricare come JSON. */
   exportMyData(): Promise<unknown>

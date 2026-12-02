@@ -21,7 +21,9 @@ export function PushSettings() {
     if (ok !== undefined) toast({ text: 'Notifiche attive su questo dispositivo' })
   }
   async function test() {
-    const r = await act.run(() => be.testPush())
+    // nell'app la prova arriva dopo qualche secondo, così si fa in tempo a chiuderla
+    if (inApp()) toast({ text: 'Esci dall’app: la prova arriva tra 8 secondi' })
+    const r = await act.run(() => be.testPush(inApp() ? 8 : 0))
     if (r) toast({ text: r.sent ? `Prova inviata a ${r.sent} ${r.sent === 1 ? 'dispositivo' : 'dispositivi'}` : 'Nessun dispositivo ha ricevuto la prova: riattiva le notifiche', tone: r.sent ? undefined : 'error' })
   }
   async function toggleKind(k: string) {

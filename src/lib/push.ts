@@ -76,6 +76,24 @@ function listenTaps(p: any) {
   if (nativeListeners) return
   nativeListeners = true
   p.addListener('pushNotificationActionPerformed', (a: { notification?: { data?: { link?: string } } }) => openLink(a?.notification?.data?.link))
+  // ad app aperta Android non mostra la notifica: la mostro io dentro l'app
+  p.addListener('pushNotificationReceived', (n: { title?: string; body?: string; data?: { link?: string } }) => inAppBanner(n.title ?? 'GdR Companion', n.body ?? '', n.data?.link))
+}
+
+/** Avviso in alto dentro l'app, per le notifiche arrivate mentre è aperta. */
+function inAppBanner(title: string, body: string, link?: string) {
+  document.querySelector('.push-banner')?.remove()
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.className = 'push-banner'
+  const t = document.createElement('b'); t.textContent = title
+  const s = document.createElement('span'); s.textContent = body
+  b.append(t, s)
+  const close = () => { b.classList.add('out'); setTimeout(() => b.remove(), 300) }
+  b.onclick = () => { openLink(link); close() }
+  document.body.appendChild(b)
+  try { navigator.vibrate?.(40) } catch { /* ignore */ }
+  setTimeout(close, 6000)
 }
 
 function openLink(link?: string) {

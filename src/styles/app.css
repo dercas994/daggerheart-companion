@@ -2555,3 +2555,7 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .push-kinds .check input { width: auto; }
 .bell-nudge { display: flex; gap: .6rem; align-items: center; justify-content: space-between; padding: .6rem .8rem; border-top: 1px solid var(--line); font-size: .88rem; background: rgba(255, 226, 150, .05); }
 .bell-nudge > div { display: flex; gap: .5rem; align-items: center; flex-shrink: 0; }
+.push-banner { position: fixed; left: .75rem; right: .75rem; top: calc(env(safe-area-inset-top, 0px) + .6rem); z-index: 9000; display: grid; gap: .15rem; text-align: left; padding: .7rem .9rem; border-radius: var(--r-m); border: 1px solid var(--hope); background: rgba(24, 22, 40, .97); color: var(--parchment); box-shadow: 0 10px 30px rgba(0,0,0,.5); font: inherit; animation: push-in .3s ease-out; cursor: pointer; max-width: 32rem; margin: 0 auto; }
+.push-banner span { color: var(--muted); font-size: .9rem; }
+.push-banner.out { opacity: 0; transform: translateY(-10px); transition: opacity .3s, transform .3s; }
+@keyframes push-in { from { opacity: 0; transform: translateY(-14px); } }
