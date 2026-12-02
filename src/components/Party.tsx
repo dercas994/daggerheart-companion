@@ -17,10 +17,17 @@ export function PartyCard({ c, owner, editable, onPatch, isMe, compact, spotlit 
   const [maj, sev] = thresholds(c.data, c.level)
   return (
     <article className={`party-card ${down ? 'down' : ''} ${critical ? 'critical' : ''} ${c.stress_max > 0 && c.stress_marked >= c.stress_max ? 'stress-full' : ''} ${isMe ? 'me' : ''} ${spotlit ? 'spotlit' : ''}`} title={critical ? `${c.name} è gravemente ferito` : undefined} style={accentVars(c.data)}>
+      {spotlit && (
+        <span className="spot-light" aria-hidden="true">
+          <span className="spot-cone" />
+          {[0, 1, 2, 3, 4, 5, 6].map(i => <i key={i} className={`spot-dust d${i}`} />)}
+        </span>
+      )}
       <header>
         <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={46} level={c.level} />
         <div>
           <a href={`#/pg/${c.id}`} className="party-name">{c.name}</a>
+          {spotlit && <span className="spot-tag">Sotto il riflettore</span>}
           <span className="party-sub">{className(c.data.class_id)}{sub ? `, ${sub.name}` : ''}, liv. {c.level}{owner ? ` (${owner})` : ''}</span>
         </div>
       </header>

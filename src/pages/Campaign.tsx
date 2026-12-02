@@ -103,7 +103,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
             <section className="gm-party">
               <h2>Il gruppo</h2>
               {characters.length === 0 && <p className="empty">Nessun personaggio ancora. Quando i giocatori entrano con il codice e creano la scheda, compaiono qui.</p>}
-              <div className="party-grid">
+              <div className={`party-grid ${characters.some(c => c.id === spot[0].id) ? 'has-spot' : ''}`}>
                 {characters.map(c => (
                   <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} editable spotlit={spot[0].id === c.id}
                     onPatch={p => live.patchCharacter(c.id, p).catch(e => toast({ text: e.message, tone: 'error' }))} />
@@ -127,7 +127,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               {mine.length === 0 && <p className="empty">Non hai ancora un personaggio in questa campagna.</p>}
               <div className="mine-list">
                 {mine.map(c => (
-                  <a key={c.id} className="mine-item" href={`#/pg/${c.id}`} style={accentVars(c.data)}>
+                  <a key={c.id} className={`mine-item ${spot[0].id === c.id ? 'spotlit' : ''}`} href={`#/pg/${c.id}`} style={accentVars(c.data)}>
                     <Avatar url={c.data.portrait_url} name={c.name} accent={c.data.accent} accent2={c.data.accent2} size={40} level={c.level} />
                     <span className="mine-name">{c.name}</span>
                     <span className="mine-go">Apri la scheda</span>
@@ -147,7 +147,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
             <section>
               <h2>Compagni</h2>
               {others.length === 0 && <p className="empty">Gli altri personaggi del gruppo compariranno qui.</p>}
-              <div className="party-grid">{others.map(c => <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} spotlit={spot[0].id === c.id} />)}</div>
+              <div className={`party-grid ${others.some(c => c.id === spot[0].id) ? 'has-spot' : ''}`}>{others.map(c => <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} spotlit={spot[0].id === c.id} />)}</div>
             </section>
             <section>
               <h2>Ultimi tiri</h2>
