@@ -9,7 +9,7 @@ const GEN_LABEL: Record<Gen, string> = { png: 'PNG', nomi: 'Nomi', taverna: 'Tav
 
 /** Generatori per il master: un tocco e c'è un PNG, una taverna, un bottino o una complicazione. */
 export function Generators({ open, onClose, game, onSave }: {
-  open: boolean; onClose: () => void; game: 'daggerheart' | 'wildsea' | 'totem'
+  open: boolean; onClose: () => void; game: 'daggerheart' | 'wildsea' | 'totem' | 'kob'
   onSave: (kind: GmNoteKind, title: string, body: string) => Promise<void>
 }) {
   const style: NameStyle = game === 'wildsea' ? 'mare' : game === 'totem' ? 'moderno' : 'fantasy'

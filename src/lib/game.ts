@@ -19,7 +19,7 @@ export function useGameOf(be: Backend, what: { campaignId?: string; characterId?
     let alive = true
     const p = what.campaignId
       ? be.getCampaign(what.campaignId).then(c => c.game ?? 'daggerheart')
-      : be.getCharacter(what.characterId!).then(c => { const g = (c.data as { game?: string })?.game; return (g === 'wildsea' || g === 'totem' ? g : 'daggerheart') as WsGame })
+      : be.getCharacter(what.characterId!).then(c => { const g = (c.data as { game?: string })?.game; return (g === 'wildsea' || g === 'totem' || g === 'kob' ? g : 'daggerheart') as WsGame })
     p.then(g => { if (!alive) return; rememberGame(key, g); setGame(g) }).catch(e => alive && setError(e.message))
     return () => { alive = false }
   }, [be, key])
@@ -31,8 +31,9 @@ export function useGameTheme(game: WsGame | null | undefined) {
   useEffect(() => {
     document.body.classList.toggle('theme-ws', game === 'wildsea')
     document.body.classList.toggle('theme-tt', game === 'totem')
+    document.body.classList.toggle('theme-kb', game === 'kob')
     document.body.classList.toggle('theme-gc', !game)
-    const color = { wildsea: '#0E1712', totem: '#0B0A0E', daggerheart: '#16111F' }[game ?? ''] ?? '#11131F'
+    const color = { wildsea: '#0E1712', totem: '#0B0A0E', kob: '#0E1526', daggerheart: '#16111F' }[game ?? ''] ?? '#11131F'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
   }, [game])
 }

@@ -4,6 +4,7 @@ import App from './App'
 import './styles/app.css'
 import './styles/wildsea.css'
 import './styles/totem.css'
+import './styles/kob.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
 

@@ -2,6 +2,7 @@
 // Backend della pagina demo: tutto resta nel browser di chi la usa (localStorage),
 // niente account e niente dati sul server. Si sincronizza tra le schede aperte
 // sullo stesso dispositivo (BroadcastChannel).
+import { rollKobLocal } from '../kob'
 import type { Backend, Campaign, Character, Member, Roll, User } from '../types'
 import { demoSeed } from './demoSeed'
 type DB = { users: (User & { pw: string })[]; campaigns: Campaign[]; members: { campaign_id: string; user_id: string; role: 'gm'|'player' }[]; characters: Character[]; rolls: Roll[]; recaps?: any[]; media?: any[]; tags?: any[]; countdowns?: any[]; encounters?: any[]; customAdv?: any[] }
@@ -94,6 +95,21 @@ export const demoBackend: Backend = {
     const r: Roll = { id: uid(), campaign_id: cid, character_id: chid, user_id: u.id, roller_name: ch?.name ?? u.display_name, label: req.label, hope_die: 0, fear_die: 0, adv_die: 0, modifier: 0, total: top, outcome: null, kind: 'pool', dice: { pool, cut: req.cut, kept, result, twist, type: req.type } as any, created_at: new Date().toISOString() }
     db.rolls.unshift(r); save(db); emit({ t: 'roll', cid, r }); return r
   },
+  async rollKob(cid, chid, req) {
+    const db = load(), u = me()!; const ch = db.characters.find(x => x.id === chid)
+    const have = ch ? (ch.data.tokens ?? 3) : 0
+    if (ch && (req.tokens ?? 0) > have) throw new Error('Non hai abbastanza Segnalini Avversità')
+    const { total, dice } = rollKobLocal({ ...req, sides: req.sides, target: req.target, stat: (req.stat ?? '') as any })
+    if (ch) { ch.data = { ...ch.data, tokens: Math.max(0, have - (req.tokens ?? 0) + (dice.success === false ? (req.gain ?? 1) : 0)) }; emit({ t: 'char', cid, c: ch }) }
+    const r: Roll = { id: uid(), campaign_id: cid, character_id: chid, user_id: u.id, roller_name: ch?.name ?? u.display_name, label: req.label, hope_die: 0, fear_die: 0, adv_die: 0, modifier: req.bonus ?? 0, total, outcome: null, kind: 'kob', dice: dice as any, created_at: new Date().toISOString() }
+    db.rolls.unshift(r); save(db); emit({ t: 'roll', cid, r }); return r
+  },
+  async listKobEntries(cid) { return ((load() as any).kob ?? []).filter((x: any) => x.campaign_id === cid) },
+  async addKobEntry(cid, e) { const db = load() as any; db.kob ??= []; const now = new Date().toISOString()
+    const x = { id: uid(), campaign_id: cid, kind: e.kind, slot: e.slot ?? '', text: e.text ?? '', data: e.data ?? {}, author_id: e.anonymous ? null : me()!.id, created_at: now, updated_at: now }
+    db.kob.push(x); save(db); emit({ t: 'kob', cid }); return x },
+  async updateKobEntry(id, p) { const db = load() as any; const x = (db.kob ?? []).find((y: any) => y.id === id); if (x) { Object.assign(x, p, { updated_at: new Date().toISOString() }); save(db); emit({ t: 'kob', cid: x.campaign_id }) } },
+  async deleteKobEntry(id) { const db = load() as any; const x = (db.kob ?? []).find((y: any) => y.id === id); db.kob = (db.kob ?? []).filter((y: any) => y.id !== id); save(db); if (x) emit({ t: 'kob', cid: x.campaign_id }) },
   async rollCoin(cid, chid, req) {
     const db = load(), u = me()!; const ch = db.characters.find(x => x.id === chid)
     const side = (window as any).__forceCoin ?? (Math.random() < 0.5 ? 'testa' : 'croce')
@@ -216,7 +232,7 @@ export const demoBackend: Backend = {
   async uploadMedia(_c, blob) { return await new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => ko(r.error); r.readAsDataURL(blob) }) },
   subscribe(cid, h) {
     const f = (e: MessageEvent) => { const m = e.data; if (m.cid !== cid) return
-      if (m.t === 'char') h.onCharacter?.(m.c); if (m.t === 'chardel') h.onCharacterDelete?.(m.id); if (m.t === 'campaign') h.onCampaign?.(m.c); if (m.t === 'roll') h.onRoll?.(m.r); if (m.t === 'rolldel') h.onRollDelete?.(m.id); if (m.t === 'rollupd') h.onRollUpdate?.(m.r); if (m.t === 'tag') h.onTag?.(m.tag); if (m.t === 'cd') h.onCountdowns?.(); if (m.t === 'members') h.onMembers?.(); if (m.t === 'recaps') h.onRecaps?.(); if (m.t === 'media') h.onMedia?.(); if (m.t === 'ship') h.onShip?.(m.d); if (m.t === 'tstate') h.onTableState?.(m.d); if (m.t === 'handouts') h.onHandouts?.(); if (m.t === 'sessions') h.onSessions?.() }
+      if (m.t === 'char') h.onCharacter?.(m.c); if (m.t === 'chardel') h.onCharacterDelete?.(m.id); if (m.t === 'campaign') h.onCampaign?.(m.c); if (m.t === 'roll') h.onRoll?.(m.r); if (m.t === 'rolldel') h.onRollDelete?.(m.id); if (m.t === 'rollupd') h.onRollUpdate?.(m.r); if (m.t === 'tag') h.onTag?.(m.tag); if (m.t === 'cd') h.onCountdowns?.(); if (m.t === 'members') h.onMembers?.(); if (m.t === 'recaps') h.onRecaps?.(); if (m.t === 'media') h.onMedia?.(); if (m.t === 'ship') h.onShip?.(m.d); if (m.t === 'tstate') h.onTableState?.(m.d); if (m.t === 'handouts') h.onHandouts?.(); if (m.t === 'sessions') h.onSessions?.(); if (m.t === 'kob') h.onKob?.() }
     bc.addEventListener('message', f); local.addEventListener('m', f as any)
     return () => { bc.removeEventListener('message', f); local.removeEventListener('m', f as any) }
   },

@@ -16,7 +16,7 @@ const CLIENT_SECRET = Deno.env.get('GOOGLE_CLIENT_SECRET') ?? ''
 const REDIRECT = `${URL_}/functions/v1/google-calendar/callback`
 // solo i calendari creati dall'app, più l'email per mostrare quale account è collegato
 const SCOPE = 'openid email https://www.googleapis.com/auth/calendar.app.created'
-const GAME: Record<string, string> = { daggerheart: 'Daggerheart', wildsea: 'The Wildsea', totem: 'Totem' }
+const GAME: Record<string, string> = { daggerheart: 'Daggerheart', wildsea: 'The Wildsea', totem: 'Totem', kob: 'Kids on Brooms' }
 const CAL = 'https://www.googleapis.com/calendar/v3'
 
 const db = createClient(URL_, SERVICE, { auth: { persistSession: false } })

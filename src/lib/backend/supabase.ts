@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -291,6 +291,31 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return data as Roll
     },
+    async rollKob(campaignId, characterId, req) {
+      const { data, error } = await sb.rpc('roll_kob', {
+        p_campaign: campaignId, p_character: characterId, p_label: req.label, p_sides: req.sides, p_target: req.target,
+        p_half: !!req.half, p_magic: !!req.magic, p_bonus: req.bonus ?? 0, p_tokens: req.tokens ?? 0, p_help: req.help ?? 0, p_penalty: req.penalty ?? 0,
+        p_stat: req.stat ?? '', p_mode: req.mode ?? 'avventata', p_gain: req.gain ?? 1, p_token_value: req.tokenValue ?? 1,
+      })
+      fail(error)
+      return data as Roll
+    },
+    async listKobEntries(campaignId) {
+      const { data, error } = await sb.from('kob_entries').select('*').eq('campaign_id', campaignId).order('created_at')
+      fail(error)
+      return (data ?? []) as KobEntryRow[]
+    },
+    async addKobEntry(campaignId, e) {
+      const { data: s } = await sb.auth.getSession()
+      const { data, error } = await sb.from('kob_entries').insert({ campaign_id: campaignId, kind: e.kind, slot: e.slot ?? '', text: e.text ?? '', data: e.data ?? {}, author_id: e.anonymous ? null : s.session?.user.id }).select('*').single()
+      fail(error)
+      return data as KobEntryRow
+    },
+    async updateKobEntry(id, p) {
+      const { error } = await sb.from('kob_entries').update({ ...p, updated_at: new Date().toISOString() }).eq('id', id)
+      fail(error)
+    },
+    async deleteKobEntry(id) { const { error } = await sb.from('kob_entries').delete().eq('id', id); fail(error) },
     async rollCoin(campaignId, characterId, req) {
       const { data, error } = await sb.rpc('roll_coin', { p_campaign: campaignId, p_character: characterId, p_label: req.label, p_fatal: req.fatal })
       fail(error)
@@ -640,6 +665,8 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions', filter: `campaign_id=eq.${campaignId}` }, () => h.onSessions?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'session_votes' }, () => h.onSessions?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'handouts', filter: `campaign_id=eq.${campaignId}` }, () => h.onHandouts?.())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'kob_entries', filter: `campaign_id=eq.${campaignId}` }, () => h.onKob?.())
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'kob_entries' }, () => h.onKob?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ws_ships', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onShip?.(p.new.data))
         .subscribe()
       return () => { sb.removeChannel(ch) }

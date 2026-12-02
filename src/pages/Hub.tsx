@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { KbEmblem } from '../components/kob/KbEmblem'
 import { useApp } from '../App'
 import { TopBar } from '../components/TopBar'
 import { AppDownload } from '../components/AppDownload'
@@ -13,7 +14,7 @@ import { rememberGame } from '../lib/game'
 export function HubPage() {
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
-  const [entering, setEntering] = useState<null | 'dh' | 'ws' | 'tt'>(null)
+  const [entering, setEntering] = useState<null | 'dh' | 'ws' | 'tt' | 'kob'>(null)
   useEffect(() => { be.listMyCampaigns().then(l => { l.forEach(c => rememberGame(c.id, c.game)); setList(l) }).catch(() => setList([])) }, [be])
 
   const meta = (game: string) => {
@@ -22,7 +23,7 @@ export function HubPage() {
     return n === 0 ? 'Nessuna campagna ancora' : `${n} ${n === 1 ? 'campagna' : 'campagne'}`
   }
 
-  function enter(to: 'dh' | 'ws' | 'tt') {
+  function enter(to: 'dh' | 'ws' | 'tt' | 'kob') {
     if (entering) return
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduce) { go('/' + to); return }
@@ -75,6 +76,17 @@ export function HubPage() {
             </button>
           </li>
           <li>
+            <button className="game-card kb" onClick={() => enter('kob')} aria-label="Entra in Kids on Brooms">
+              <KbEmblem size={96} className="game-kb-mark" />
+              <span className="game-text">
+                <span className="game-name">Kids on Brooms</span>
+                <span className="game-tag">Una scuola di magia da inventare insieme, scope e un d20</span>
+                {meta('kob') && <span className="game-meta">{meta('kob')}</span>}
+              </span>
+              <span className="game-go">Vola</span>
+            </button>
+          </li>
+          <li>
             <div className="game-card soon" aria-disabled="true">
               <span className="game-soon-mark" aria-hidden="true">+</span>
               <span className="game-text">
@@ -92,6 +104,7 @@ export function HubPage() {
       </main>
       {entering === 'dh' && <div className="hub-portal dh-portal" aria-hidden="true"><div className="portal-mark"><DhEmblem size={260} still /></div></div>}
       {entering === 'ws' && <div className="hub-portal ws-portal" aria-hidden="true"><div className="portal-mark"><WsEmblem size={260} still /></div></div>}
+      {entering === 'kob' && <div className="hub-portal kb-portal" aria-hidden="true"><div className="portal-mark"><KbEmblem size={260} className="still" /></div></div>}
       {entering === 'tt' && <div className="hub-portal tt-portal" aria-hidden="true"><div className="portal-mark"><TtEmblem size={260} className="still" /></div></div>}
     </>
   )

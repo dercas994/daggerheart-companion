@@ -14,7 +14,7 @@ const KINDS = Object.keys(NOTE_KIND) as GmNoteKind[]
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 /** Appunti del master: PNG, luoghi, trame, sessioni. Si salvano da soli mentre scrivi. */
-export function GmNotes({ be, campaignId, game = 'daggerheart' }: { be: Backend; campaignId: string; game?: 'daggerheart' | 'wildsea' | 'totem' }) {
+export function GmNotes({ be, campaignId, game = 'daggerheart' }: { be: Backend; campaignId: string; game?: 'daggerheart' | 'wildsea' | 'totem' | 'kob' }) {
   const [gens, setGens] = useState(false)
   const toast = useToast()
   const [notes, setNotes] = useState<GmNote[] | null>(null)

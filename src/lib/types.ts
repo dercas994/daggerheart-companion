@@ -26,7 +26,7 @@ export interface Campaign {
   /** atmosfera grafica scelta dal master (Daggerheart) */
   theme?: string
   /** Gioco della campagna (di base Daggerheart). */
-  game?: 'daggerheart' | 'wildsea' | 'totem'
+  game?: 'daggerheart' | 'wildsea' | 'totem' | 'kob'
 }
 export interface CampaignWithRole extends Campaign { role: 'gm' | 'player' }
 
@@ -306,7 +306,7 @@ export interface TagTeam {
   updated_at: string
 }
 
-export type RollKind = 'duality' | 'damage' | 'dice' | 'pool' | 'coin'
+export type RollKind = 'duality' | 'damage' | 'dice' | 'pool' | 'coin' | 'kob'
 export interface DiceRequest {
   label: string
   groups: { n: number; sides: number }[]
@@ -372,6 +372,7 @@ export interface RealtimeHandlers {
   onTableState?: (data: Record<string, unknown>) => void
   onHandouts?: () => void
   onSessions?: () => void
+  onKob?: () => void
 }
 
 /** Materiale mandato dal master: recipients vuoto = tutto il tavolo; sent_at null = bozza. */
@@ -424,10 +425,10 @@ export interface Backend {
   adminResetPassword(userId: string): Promise<string>
 
   listMyCampaigns(): Promise<CampaignWithRole[]>
-  createCampaign(name: string, description: string, game?: 'daggerheart' | 'wildsea' | 'totem'): Promise<Campaign>
+  createCampaign(name: string, description: string, game?: 'daggerheart' | 'wildsea' | 'totem' | 'kob'): Promise<Campaign>
   joinCampaign(code: string): Promise<Campaign>
   /** Contenitore delle schede personali dell'utente (lo crea al primo uso). */
-  soloCampaign(game?: 'daggerheart' | 'wildsea' | 'totem'): Promise<Campaign>
+  soloCampaign(game?: 'daggerheart' | 'wildsea' | 'totem' | 'kob'): Promise<Campaign>
   getCampaign(id: string): Promise<Campaign>
   updateCampaign(id: string, patch: Partial<Pick<Campaign, 'name' | 'description' | 'fear' | 'logo_url' | 'archived_at' | 'theme'>>): Promise<void>
   /** Il giocatore lascia la campagna (i suoi personaggi restano al master). */
@@ -458,6 +459,12 @@ export interface Backend {
   rollPool(campaignId: string, characterId: string | null, req: { label: string; dice: number; cut: number; type: string }): Promise<Roll>
   /** Totem: Moneta del Destino, lato fatale scelto prima del lancio. */
   rollCoin(campaignId: string, characterId: string | null, req: { label: string; fatal: 'testa' | 'croce' }): Promise<Roll>
+  /** Kids on Brooms: prova con dado di caratteristica, magia, bonus e Segnalini Avversità (scalati e guadagnati sulla scheda). */
+  rollKob(campaignId: string, characterId: string | null, req: KobRollReq): Promise<Roll>
+  listKobEntries(campaignId: string): Promise<KobEntryRow[]>
+  addKobEntry(campaignId: string, e: { kind: string; slot?: string; text?: string; data?: Record<string, unknown>; anonymous?: boolean }): Promise<KobEntryRow>
+  updateKobEntry(id: string, p: { text?: string; data?: Record<string, unknown> }): Promise<void>
+  deleteKobEntry(id: string): Promise<void>
   /** Stato condiviso del tavolo (Tavoletta degli Spiriti): lo leggono tutti, lo scrive il master. */
   getTableState(campaignId: string): Promise<Record<string, unknown> | null>
   saveTableState(campaignId: string, data: Record<string, unknown>): Promise<void>
@@ -554,3 +561,8 @@ export interface BeastState {
   advs?: string[]
   evo?: TraitKey
 }
+
+/** Richiesta di una prova di Kids on Brooms. */
+export interface KobRollReq { label: string; sides: 4 | 6 | 8 | 10 | 12 | 20; target: number | null; half?: boolean; magic?: boolean; bonus?: number; tokens?: number; tokenValue?: number; help?: number; penalty?: number; stat?: string; mode?: 'pensata' | 'avventata'; gain?: number }
+/** Un contributo alla creazione condivisa di Kids on Brooms (author_id nullo = anonimo). */
+export interface KobEntryRow { id: string; campaign_id: string; kind: string; slot: string; text: string; data: Record<string, unknown>; author_id: string | null; created_at: string; updated_at: string }

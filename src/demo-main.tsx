@@ -8,6 +8,7 @@ import { demoBackend, resetDemo, wipeDemo } from './lib/backend/demo'
 import './styles/app.css'
 import './styles/wildsea.css'
 import './styles/totem.css'
+import './styles/kob.css'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined

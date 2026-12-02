@@ -2212,3 +2212,124 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.set_tour_seen(int) from public, anon;
 grant execute on function public.set_tour_seen(int) to authenticated;
+
+-- ============================================================ Kids on Brooms
+alter table public.campaigns drop constraint if exists campaigns_game_check;
+alter table public.campaigns add constraint campaigns_game_check check (game in ('daggerheart','wildsea','totem','kob'));
+alter table public.rolls drop constraint if exists rolls_kind_check;
+alter table public.rolls add constraint rolls_kind_check check (kind in ('duality','damage','dice','pool','coin','kob'));
+
+-- Creazione condivisa al tavolo (confini, tono, la scuola, dicerie, relazioni): una riga per contributo
+create table if not exists public.kob_entries (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  kind        text not null check (char_length(kind) <= 30),
+  slot        text not null default '' check (char_length(slot) <= 120),
+  text        text not null default '' check (char_length(text) <= 2000),
+  data        jsonb not null default '{}'::jsonb,
+  author_id   uuid references auth.users(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists kob_entries_campaign on public.kob_entries(campaign_id, created_at);
+alter table public.kob_entries enable row level security;
+drop policy if exists "kob read" on public.kob_entries;
+create policy "kob read" on public.kob_entries for select using (is_member(campaign_id));
+drop policy if exists "kob add" on public.kob_entries;
+-- author_id nullo = contributo anonimo (per i confini)
+create policy "kob add" on public.kob_entries for insert with check (is_member(campaign_id) and (author_id = auth.uid() or author_id is null));
+drop policy if exists "kob edit" on public.kob_entries;
+create policy "kob edit" on public.kob_entries for update using (is_gm(campaign_id) or author_id = auth.uid()) with check (is_member(campaign_id));
+drop policy if exists "kob del" on public.kob_entries;
+create policy "kob del" on public.kob_entries for delete using (is_gm(campaign_id) or author_id = auth.uid());
+-- solo l'id negli eventi di cancellazione: i testi (anche anonimi) non escono dalla campagna
+alter table public.kob_entries replica identity default;
+do $$ begin
+  alter publication supabase_realtime add table public.kob_entries;
+exception when duplicate_object then null; end $$;
+
+-- Prova di Kids on Brooms: dado di caratteristica (con Colpo di Fortuna), dado magia d4, bonus,
+-- Segnalini Avversità spesi e guadagnati (aggiornati sulla scheda, in un colpo solo)
+create or replace function public.roll_kob(
+  p_campaign uuid, p_character uuid, p_label text, p_sides int, p_target int,
+  p_half boolean default false, p_magic boolean default false, p_bonus int default 0,
+  p_tokens int default 0, p_help int default 0, p_penalty int default 0, p_stat text default '', p_mode text default 'avventata',
+  p_gain int default 1, p_token_value int default 1
+) returns rolls language plpgsql security definer set search_path = public as $$
+declare
+  ch characters; r rolls; who text;
+  arr int[] := '{}'; v int; base int := 0; md int := null; tot int; ok boolean; have int;
+begin
+  if not is_member(p_campaign) then raise exception 'Non fai parte di questa campagna'; end if;
+  if p_sides not in (4,6,8,10,12,20) then raise exception 'Dado non valido'; end if;
+  if p_target is not null and (p_target < 0 or p_target > 60) then raise exception 'Difficoltà non valida'; end if;
+  if coalesce(p_tokens,0) < 0 or p_tokens > 30 or coalesce(p_help,0) < 0 or p_help > 30 then raise exception 'Segnalini non validi'; end if;
+  if abs(coalesce(p_bonus,0)) > 30 or coalesce(p_penalty,0) < 0 or p_penalty > 3 then raise exception 'Bonus non validi'; end if;
+  if coalesce(p_gain,1) not in (1,2) or coalesce(p_token_value,1) not in (1,2) then raise exception 'Valori non validi'; end if;
+  if p_character is not null then
+    select * into ch from characters where id = p_character and campaign_id = p_campaign for update;
+    if not found then raise exception 'Personaggio non trovato'; end if;
+    if ch.owner_id <> auth.uid() and not is_gm(p_campaign) then raise exception 'Non puoi tirare per questo personaggio'; end if;
+    who := ch.name;
+    have := coalesce((ch.data->>'tokens')::int, 0);
+    if p_tokens > have then raise exception 'Non hai abbastanza Segnalini Avversità'; end if;
+  else
+    select display_name into who from profiles where id = auth.uid();
+  end if;
+  if p_half then
+    base := p_sides / 2; arr := array[base];
+  else
+    v := 1 + floor(random() * p_sides)::int; arr := array[v]; base := v;
+    -- Colpo di Fortuna: col massimo del dado, se non basta ancora, si ritira e si somma
+    while v = p_sides and p_target is not null and base < p_target loop
+      v := 1 + floor(random() * p_sides)::int; arr := arr || v; base := base + v;
+    end loop;
+  end if;
+  if p_magic then md := 1 + floor(random() * 4)::int; end if;
+  tot := base + coalesce(md,0) + coalesce(p_bonus,0) + coalesce(p_tokens,0) * coalesce(p_token_value,1) + coalesce(p_help,0) - coalesce(p_penalty,0);
+  ok := case when p_target is null then null else tot >= p_target end;
+  if p_character is not null then
+    update characters set data = jsonb_set(data, '{tokens}', to_jsonb(greatest(0, have - coalesce(p_tokens,0) + case when ok = false then coalesce(p_gain,1) else 0 end)))
+      where id = p_character;
+  end if;
+  insert into rolls (campaign_id, character_id, user_id, roller_name, label,
+                     hope_die, fear_die, adv_die, modifier, total, outcome, manual, kind, dice)
+  values (p_campaign, p_character, auth.uid(), coalesce(who,''), coalesce(p_label,''),
+          0, 0, 0, coalesce(p_bonus,0), tot, null, false, 'kob',
+          jsonb_build_object('sides', p_sides, 'rolls', to_jsonb(arr), 'half', p_half, 'magic', md, 'bonus', coalesce(p_bonus,0),
+            'tokens', coalesce(p_tokens,0), 'token_value', coalesce(p_token_value,1), 'help', coalesce(p_help,0), 'penalty', coalesce(p_penalty,0),
+            'target', p_target, 'success', ok, 'margin', case when p_target is null then null else tot - p_target end,
+            'stat', coalesce(p_stat,''), 'mode', coalesce(p_mode,'avventata'), 'lucky', array_length(arr,1) > 1, 'gain', case when ok = false then coalesce(p_gain,1) else 0 end))
+  returning * into r;
+  return r;
+end $$;
+revoke all on function public.roll_kob(uuid,uuid,text,int,int,boolean,boolean,int,int,int,int,text,text,int,int) from public, anon;
+grant execute on function public.roll_kob(uuid,uuid,text,int,int,boolean,boolean,int,int,int,int,text,text,int,int) to authenticated;
+create or replace function public.import_game_content(p_game text, p_blob text)
+returns int language plpgsql security definer set search_path = public, extensions as $$
+declare
+  k text;
+  j jsonb;
+  e jsonb;
+  n int := 0;
+begin
+  select value into k from private.app_secrets where name = 'content_key';
+  if k is null then raise exception 'Import disattivato'; end if;
+  begin
+    j := convert_from(pgp_sym_decrypt_bytea(decode(p_blob, 'base64'), k), 'UTF8')::jsonb;
+  exception when others then raise exception 'Pacchetto non valido';
+  end;
+  if p_game not in ('wildsea','totem','kob') then raise exception 'Gioco non valido'; end if;
+  if coalesce((j->>'replace')::boolean, false) then
+    delete from game_content where game = p_game;
+  end if;
+  for e in select * from jsonb_array_elements(j->'items') loop
+    insert into game_content(game, kind, id, data) values (p_game, e->>'kind', e->>'id', e->'data')
+      on conflict (game, kind, id) do update set data = excluded.data;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.import_game_content(text, text) from public;
+grant execute on function public.import_game_content(text, text) to anon, authenticated;
+

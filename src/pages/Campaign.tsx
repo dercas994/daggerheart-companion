@@ -185,7 +185,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
 export function InviteCode({ code, game }: { code: string; game?: string }) {
   const toast = useToast()
   async function share() {
-    const text = `Entra nella mia campagna di ${game === 'wildsea' ? 'The Wildsea' : 'Daggerheart'} con il codice ${code}`
+    const text = `Entra nella mia ${game === 'totem' ? 'serata' : 'campagna'} di ${({ wildsea: 'The Wildsea', totem: 'Totem', kob: 'Kids on Brooms' } as Record<string, string>)[game ?? ''] ?? 'Daggerheart'} con il codice ${code}`
     try {
       if (navigator.share) await navigator.share({ text })
       else { await navigator.clipboard.writeText(code); toast({ text: 'Codice copiato' }) }

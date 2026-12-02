@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { KbEmblem } from '../components/kob/KbEmblem'
 import { useApp } from '../App'
 import type { CampaignWithRole, Character } from '../lib/types'
 import { Avatar, accentVars } from '../components/Portrait'
@@ -20,7 +21,8 @@ const SOLO_MAX = 5
 export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
   const isWs = game === 'wildsea'
   const isTt = game === 'totem'
-  const TITLE = { daggerheart: 'Daggerheart', wildsea: 'The Wildsea', totem: 'Totem' }[game]
+  const isKb = game === 'kob'
+  const TITLE = { daggerheart: 'Daggerheart', wildsea: 'The Wildsea', totem: 'Totem', kob: 'Kids on Brooms' }[game]
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
   const [creating, setCreating] = useState(false)
@@ -62,16 +64,16 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
   return (
     <>
       <TopBar title={TITLE} back="#/" logout game={game} />
-      <main className={`page home ${isWs ? 'ws-home' : ''} ${isTt ? 'tt-home' : ''}`}>
+      <main className={`page home ${isWs ? 'ws-home' : ''} ${isTt ? 'tt-home' : ''} ${isKb ? 'kb-home' : ''}`}>
         <section className="home-hero">
-          {isTt ? <div className="ws-home-mark tt-home-mark" aria-hidden="true"><TtEmblem size={150} /></div> : isWs ? <div className="ws-home-mark" aria-hidden="true"><WsEmblem size={150} /></div> : (
+          {isKb ? <div className="ws-home-mark kb-home-mark" aria-hidden="true"><KbEmblem size={150} /></div> : isTt ? <div className="ws-home-mark tt-home-mark" aria-hidden="true"><TtEmblem size={150} /></div> : isWs ? <div className="ws-home-mark" aria-hidden="true"><WsEmblem size={150} /></div> : (
           <div className="home-dice" aria-hidden="true">
             <div className="vortex"><DhEmblem size={150} /></div>
             <div className="orbit o-hope"><D12 className="hd12 hope" /></div>
             <div className="orbit o-fear"><D12 className="hd12 fear" /></div>
           </div>)}
           <h1 className="home-hello">Ciao, {user.display_name}</h1>
-          <p className="home-sub">{isTt ? 'Qualcosa vi aspetta oltre la soglia. Stasera chi entra?' : isWs ? 'Le chiome frusciano. Scegli con quale ciurma salpare.' : 'Il tavolo è pronto. Scegli dove giocare stasera.'}</p>
+          <p className="home-sub">{isKb ? 'Le lezioni sono finite, il coprifuoco no. Chi esce stanotte?' : isTt ? 'Qualcosa vi aspetta oltre la soglia. Stasera chi entra?' : isWs ? 'Le chiome frusciano. Scegli con quale ciurma salpare.' : 'Il tavolo è pronto. Scegli dove giocare stasera.'}</p>
           <form onSubmit={doJoin} className="home-join">
             <label htmlFor="invite" className="home-join-label">{isTt ? 'Entra nella serata con il codice dello Spirito' : isWs ? 'Sali a bordo con il codice della Lucciola' : 'Entra in una campagna con il codice del master'}</label>
             <div className="home-join-row">
@@ -91,7 +93,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
             <section className="home-sec">
               <h2>{isTt ? 'Le serate in cui sei lo Spirito' : isWs ? 'Le tue campagne da Lucciola' : 'Le tue campagne da master'}</h2>
               <ul className="camp-grid">
-                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt} next={next[c.id]} />)}
+                {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt || isKb} next={next[c.id]} />)}
                 <li style={{ ['--i' as string]: asGm.length }}>
                   <button type="button" className="camp-card add" onClick={() => setCreating(true)}>
                     <svg className="camp-shield add" viewBox="0 0 40 46" aria-hidden="true">
@@ -111,15 +113,15 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
               <h2>{isTt ? 'Serate in cui sei un Cercatore' : 'Campagne in cui giochi'}</h2>
               {asPlayer.length === 0
                 ? <p className="empty">Ancora nessuna: chiedi il codice {isTt ? 'allo Spirito' : isWs ? 'alla Lucciola' : 'al tuo master'} e inseriscilo qui sopra.</p>
-                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} ws={isWs || isTt} next={next[c.id]} />)}</ul>}
+                : <ul className="camp-grid">{asPlayer.map((c, i) => <CampaignCard key={c.id} c={c} i={i + asGm.length + 1} ws={isWs || isTt || isKb} next={next[c.id]} />)}</ul>}
             </section>
 
-            {!isTt && <SoloSheets soloId={solo?.id} game={game} />}
+            {!isTt && !isKb && <SoloSheets soloId={solo?.id} game={game} />}
 
             {archived.length > 0 && (
               <details className="home-sec home-archive">
                 <summary><h2>Archivio <small>{archived.length}</small></h2></summary>
-                <ul className="camp-grid archived">{archived.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt} />)}</ul>
+                <ul className="camp-grid archived">{archived.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt || isKb} />)}</ul>
               </details>
             )}
           </>
@@ -130,7 +132,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
       <Sheet open={creating} onClose={() => setCreating(false)} title={isTt ? 'Nuova serata' : 'Nuova campagna'}>
         <form onSubmit={doCreate}>
           <label className="field"><span>Nome</span>
-            <input required maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder={isTt ? 'Il motel sulle Rocciose' : isWs ? 'La Rotta dell’Ambra' : 'Le Ceneri di Haven'} autoFocus />
+            <input required maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder={isKb ? 'Notte al Collegio di Pietracorvo' : isTt ? 'Il motel sulle Rocciose' : isWs ? 'La Rotta dell’Ambra' : 'Le Ceneri di Haven'} autoFocus />
           </label>
           <label className="field"><span>Premessa (facoltativa)</span>
             <textarea rows={3} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Due righe sul tono e sull’ambientazione" />

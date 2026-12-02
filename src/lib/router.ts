@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react'
 // Routing su hash: funziona sia su hosting statico sia dentro l'APK Capacitor.
 export type Route =
   | { name: 'hub' }
-  | { name: 'home'; game: 'daggerheart' | 'wildsea' | 'totem' }
+  | { name: 'home'; game: 'daggerheart' | 'wildsea' | 'totem' | 'kob' }
   | { name: 'campaign'; id: string; tab: CampaignTab }
   | { name: 'wizard'; campaignId: string }
   | { name: 'character'; id: string }
   | { name: 'privacy' }
 
-export type CampaignTab = 'tavolo' | 'scontro' | 'homebrew' | 'storia' | 'galleria' | 'musica' | 'nave' | 'lucciola' | 'spirito' | 'appunti' | 'materiali' | 'calendario'
-const TABS: CampaignTab[] = ['tavolo', 'scontro', 'homebrew', 'storia', 'galleria', 'musica', 'nave', 'lucciola', 'spirito', 'appunti', 'materiali', 'calendario']
+export type CampaignTab = 'tavolo' | 'scontro' | 'homebrew' | 'storia' | 'galleria' | 'musica' | 'nave' | 'lucciola' | 'spirito' | 'scuola' | 'appunti' | 'materiali' | 'calendario'
+const TABS: CampaignTab[] = ['tavolo', 'scontro', 'homebrew', 'storia', 'galleria', 'musica', 'nave', 'lucciola', 'spirito', 'scuola', 'appunti', 'materiali', 'calendario']
 
 export function parse(hash: string): Route {
   const p = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
@@ -21,6 +21,7 @@ export function parse(hash: string): Route {
   if (p[0] === 'dh') return { name: 'home', game: 'daggerheart' }
   if (p[0] === 'ws') return { name: 'home', game: 'wildsea' }
   if (p[0] === 'tt') return { name: 'home', game: 'totem' }
+  if (p[0] === 'kob') return { name: 'home', game: 'kob' }
   return { name: 'hub' }
 }
 

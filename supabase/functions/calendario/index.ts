@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const APP = 'https://dercas994.github.io/gdr-companion/'
-const GAME: Record<string, string> = { daggerheart: 'Daggerheart', wildsea: 'The Wildsea', totem: 'Totem' }
+const GAME: Record<string, string> = { daggerheart: 'Daggerheart', wildsea: 'The Wildsea', totem: 'Totem', kob: 'Kids on Brooms' }
 
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1')
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
