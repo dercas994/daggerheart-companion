@@ -20,6 +20,8 @@ function plugin(name: string): any {
 
 export function UpdateBanner() {
   const [latest, setLatest] = useState<number | null>(null)
+  // la prima app aveva un altro nome di pacchetto: quella nuova si installa accanto, non sopra
+  const [oldApp, setOldApp] = useState(false)
 
   useEffect(() => {
     if (!capacitor()) return
@@ -28,6 +30,7 @@ export function UpdateBanner() {
       try {
         const info = await plugin('App')?.getInfo()
         const installed = parseInt(info?.build ?? '0', 10)
+        if (info?.id === 'it.itdot.daggerheart') { if (alive) { setOldApp(true); setLatest(1) } return }
         const res = await fetch(RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } })
         if (!res.ok) return
         const rel = await res.json()
@@ -55,10 +58,12 @@ export function UpdateBanner() {
 
   return (
     <div className="update-banner" role="status">
-      <p><b>È disponibile una nuova versione dell’app.</b> Scaricala e aprila per installarla sopra quella attuale: schede e accesso restano.</p>
+      {oldApp
+        ? <p><b>Questa è la vecchia app.</b> Scarica la nuova (con le notifiche): si installa accanto a questa, non sopra. Entra nella nuova con il tuo account, poi disinstalla questa tenendo premuta la sua icona. Le schede sono salvate online, non perdi niente.</p>
+        : <p><b>È disponibile una nuova versione dell’app.</b> Scaricala e aprila per installarla sopra quella attuale: schede e accesso restano.</p>}
       <div className="update-actions">
         <button className="btn btn-ghost small" onClick={later}>Più tardi</button>
-        <button className="btn btn-primary small" onClick={update}>Aggiorna</button>
+        <button className="btn btn-primary small" onClick={update}>{oldApp ? 'Scarica la nuova' : 'Aggiorna'}</button>
       </div>
     </div>
   )
