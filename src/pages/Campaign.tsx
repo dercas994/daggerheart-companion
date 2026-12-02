@@ -13,6 +13,7 @@ import type { Roll } from '../lib/types'
 import type { CampaignTab } from '../lib/router'
 import { useLiveList } from '../lib/liveList'
 import { Chronicle } from '../components/Chronicle'
+import { MapTab } from '../components/MapTab'
 import { Gallery } from '../components/Gallery'
 import { MiniPlayer, Music, usePlayer } from '../components/Music'
 import { DiceSheet } from '../components/DiceSheet'
@@ -33,7 +34,7 @@ import { ReadyEncounters } from '../components/EncounterExtras'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
-const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
+const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', mappa: 'Mappa', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
 const GM_TABS: CampaignTab[] = ['scontro', 'homebrew']
 
 export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
@@ -85,6 +86,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
           : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
         {tab === 'materiali' && <HandoutsTab campaignId={id} isGm={isGm} members={members} />}
         {tab === 'storia' && <Chronicle campaignId={id} isGm={isGm} members={members} />}
+        {tab === 'mappa' && <MapTab campaignId={id} isGm={isGm} characters={characters} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
         {tab !== 'tavolo' && !(GM_TABS.includes(tab) && !isGm) ? null : isGm ? (

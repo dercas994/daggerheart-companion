@@ -9,6 +9,7 @@ import { Avatar, accentVars } from '../components/Portrait'
 import { ownerName } from '../components/Party'
 import { useLiveList } from '../lib/liveList'
 import { Chronicle } from '../components/Chronicle'
+import { MapTab } from '../components/MapTab'
 import { Gallery } from '../components/Gallery'
 import { MiniPlayer, Music, usePlayer } from '../components/Music'
 import { CampaignSettings } from './Campaign'
@@ -26,8 +27,8 @@ import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 
 
-type WsTab = Extract<CampaignTab, 'tavolo' | 'nave' | 'lucciola' | 'appunti' | 'materiali' | 'storia' | 'galleria' | 'musica' | 'calendario'>
-const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', nave: 'Nave', lucciola: 'Lucciola', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
+type WsTab = Extract<CampaignTab, 'tavolo' | 'mappa' | 'nave' | 'lucciola' | 'appunti' | 'materiali' | 'storia' | 'galleria' | 'musica' | 'calendario'>
+const TAB_LABEL: Record<WsTab, string> = { tavolo: 'Tavolo', mappa: 'Mappa', nave: 'Nave', lucciola: 'Lucciola', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
 
 export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignTab }) {
   const { be, user } = useApp()
@@ -80,6 +81,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
           : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
         {tab === 'materiali' && <HandoutsTab campaignId={id} isGm={isGm} members={members} />}
         {tab === 'storia' && <Chronicle campaignId={id} isGm={isGm} members={members} />}
+        {tab === 'mappa' && <MapTab campaignId={id} isGm={isGm} characters={characters} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
         {tab === 'tavolo' && (

@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, Media, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, GameMap, MapToken, Media, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -650,6 +650,44 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return (data ?? []) as Media[]
     },
+    async listMaps(campaignId) {
+      const { data, error } = await sb.from('maps').select('*').eq('campaign_id', campaignId).order('created_at')
+      fail(error)
+      return (data ?? []) as GameMap[]
+    },
+    async addMap(campaignId, title, imageUrl) {
+      const { data, error } = await sb.from('maps').insert({ campaign_id: campaignId, title, image_url: imageUrl }).select().single()
+      fail(error)
+      return data as GameMap
+    },
+    async updateMap(id, patch) { const { error } = await sb.from('maps').update(patch).eq('id', id); fail(error) },
+    async setActiveMap(id) { const { error } = await sb.rpc('set_active_map', { p_map: id }); fail(error) },
+    async deleteMap(m) {
+      const { error } = await sb.from('maps').delete().eq('id', m.id)
+      fail(error)
+    },
+    async listTokens(mapId) {
+      const { data, error } = await sb.from('map_tokens').select('*').eq('map_id', mapId).order('label')
+      fail(error)
+      return (data ?? []) as MapToken[]
+    },
+    async addTokens(map, tokens) {
+      if (!tokens.length) return
+      const { error } = await sb.from('map_tokens').insert(tokens.map(t => ({ ...t, map_id: map.id, campaign_id: map.campaign_id })))
+      fail(error)
+    },
+    async updateToken(id, patch) { const { error } = await sb.from('map_tokens').update(patch).eq('id', id); fail(error) },
+    async moveToken(id, x, y) { const { error } = await sb.rpc('move_token', { p_token: id, p_x: x, p_y: y }); fail(error) },
+    async deleteToken(id) { const { error } = await sb.from('map_tokens').delete().eq('id', id); fail(error) },
+    mapLive(campaignId, onMove) {
+      const ch = sb.channel(`map:${campaignId}`, { config: { broadcast: { self: false } } })
+        .on('broadcast', { event: 'move' }, (p: any) => { const m = p.payload; if (m?.id) onMove(m.id, m.x, m.y) })
+        .subscribe()
+      return {
+        send(id, x, y) { void ch.send({ type: 'broadcast', event: 'move', payload: { id, x, y } }) },
+        close() { sb.removeChannel(ch) },
+      }
+    },
     async addMedia(campaignId, items) {
       const { data, error } = await sb.from('campaign_media').insert(items.map(i => ({ ...i, campaign_id: campaignId }))).select()
       fail(error)
@@ -699,6 +737,10 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'handouts', filter: `campaign_id=eq.${campaignId}` }, () => h.onHandouts?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'kob_entries', filter: `campaign_id=eq.${campaignId}` }, () => h.onKob?.())
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'kob_entries' }, () => h.onKob?.())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'maps', filter: `campaign_id=eq.${campaignId}` }, () => h.onMaps?.())
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'maps' }, () => h.onMaps?.())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'map_tokens', filter: `campaign_id=eq.${campaignId}` }, (p: any) => { if (p.eventType !== 'DELETE' && p.new?.id) h.onMapToken?.(p.new as MapToken) })
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'map_tokens' }, (p: any) => p.old?.id && h.onMapTokenDelete?.(p.old.id))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ws_ships', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.data && h.onShip?.(p.new.data))
         .subscribe()
       return () => { sb.removeChannel(ch) }

@@ -9,6 +9,7 @@ import { useDraft } from '../lib/draft'
 import { TopBar } from '../components/TopBar'
 import { AccentPicker, Avatar, PortraitPicker, accentVars } from '../components/Portrait'
 import { useLiveList } from '../lib/liveList'
+import { MapTab } from '../components/MapTab'
 import { Gallery } from '../components/Gallery'
 import { MiniPlayer, Music, usePlayer } from '../components/Music'
 import { CampaignSettings } from './Campaign'
@@ -24,8 +25,8 @@ import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ArchivedBanner, LeaveCampaign } from '../components/CampaignLife'
 
 
-type TtTab = Extract<CampaignTab, 'tavolo' | 'spirito' | 'appunti' | 'materiali' | 'galleria' | 'musica' | 'calendario'>
-const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', spirito: 'Spirito', appunti: 'Appunti', materiali: 'Materiali', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
+type TtTab = Extract<CampaignTab, 'tavolo' | 'mappa' | 'spirito' | 'appunti' | 'materiali' | 'galleria' | 'musica' | 'calendario'>
+const TAB_LABEL: Record<TtTab, string> = { tavolo: 'Tavolo', mappa: 'Mappa', spirito: 'Spirito', appunti: 'Appunti', materiali: 'Materiali', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
 
 /* =================================================================== serata */
 
@@ -77,6 +78,7 @@ export function TtCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
           ? <><GmNotes be={be} campaignId={id} game="totem" /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>
           : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
         {tab === 'materiali' && <HandoutsTab campaignId={id} isGm={isGm} members={members} />}
+        {tab === 'mappa' && <MapTab campaignId={id} isGm={isGm} characters={characters} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
         {tab === 'tavolo' && (

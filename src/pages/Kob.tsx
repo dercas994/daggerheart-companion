@@ -9,6 +9,7 @@ import { useDraft } from '../lib/draft'
 import { TopBar } from '../components/TopBar'
 import { AccentPicker, Avatar, PortraitPicker, accentVars } from '../components/Portrait'
 import { useLiveList } from '../lib/liveList'
+import { MapTab } from '../components/MapTab'
 import { Gallery } from '../components/Gallery'
 import { MiniPlayer, Music, usePlayer } from '../components/Music'
 import { CampaignSettings } from './Campaign'
@@ -26,8 +27,8 @@ import { traitText, useKbContent, type KbContent, type KbType } from '../lib/kob
 import { DieShape, KbRollLog, KbRollSheet } from '../components/kob/KbRoll'
 import { SchoolCard, SchoolTab } from '../components/kob/School'
 
-type KbTab = Extract<CampaignTab, 'tavolo' | 'scuola' | 'appunti' | 'materiali' | 'galleria' | 'musica' | 'calendario'>
-const TAB_LABEL: Record<KbTab, string> = { tavolo: 'Tavolo', scuola: 'Scuola', appunti: 'Appunti', materiali: 'Materiali', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
+type KbTab = Extract<CampaignTab, 'tavolo' | 'mappa' | 'scuola' | 'appunti' | 'materiali' | 'galleria' | 'musica' | 'calendario'>
+const TAB_LABEL: Record<KbTab, string> = { tavolo: 'Tavolo', mappa: 'Mappa', scuola: 'Scuola', appunti: 'Appunti', materiali: 'Materiali', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
 
 /* =================================================================== campagna */
 
@@ -73,6 +74,7 @@ export function KbCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
           ? <><GmNotes be={be} campaignId={id} game="kob" /><SharedPlayerNotes be={be} campaignId={id} me={user.id} members={members} /></>
           : <PlayerNotes be={be} campaignId={id} me={user.id} members={members} />)}
         {tab === 'materiali' && <HandoutsTab campaignId={id} isGm={isGm} members={members} />}
+        {tab === 'mappa' && <MapTab campaignId={id} isGm={isGm} characters={characters} />}
         {tab === 'galleria' && <Gallery campaignId={id} media={media.items} reload={media.reload} isGm={isGm} />}
         {tab === 'musica' && <Music campaignId={id} media={media.items} reload={media.reload} isGm={isGm} p={player} />}
         {tab === 'tavolo' && (

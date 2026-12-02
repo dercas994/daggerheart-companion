@@ -2436,3 +2436,8 @@ create trigger session_autofix after insert or update of vote on public.session_
 
 -- trg_notify_vote: niente avviso "X ci sarà" per chi ha proposto la data (ci sta di sicuro)
 -- né quando con quel voto la data si fissa da sola (il master riceve già "Ci sono tutti"): vedi migrazione vote_notify_no_doubles
+
+-- ---------------------------------------------------------------------
+--  Mappe condivise (migrazione "maps"): tabelle maps e map_tokens (lettura ai membri,
+--  scrittura al master), move_token() per i giocatori (solo il proprio PG, mappa non bloccata),
+--  set_active_map() (una sola mappa in tavola), realtime su entrambe le tabelle.
