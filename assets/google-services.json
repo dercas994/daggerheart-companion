@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1053655596007",
+    "project_id": "gdr-companion-324f0",
+    "storage_bucket": "gdr-companion-324f0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1053655596007:android:cada557930245109b41b42",
+        "android_client_info": {
+          "package_name": "dercas.daggerheart"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGl2pog4KB7R3RIp6aMLJrlzlwEHJg4yw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

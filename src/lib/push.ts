@@ -9,7 +9,7 @@ import type { Backend } from './types'
 
 const KEY = 'gc:push'
 /** Diventa true quando l'APK con Firebase è pubblicato: prima di allora nell'app non proponiamo l'aggiornamento. */
-const ANDROID_PUSH_READY = false
+const ANDROID_PUSH_READY = true
 const cap = () => (window as any).Capacitor
 export const inApp = () => !!cap()?.isNativePlatform?.()
 const native = () => {
