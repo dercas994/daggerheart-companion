@@ -373,7 +373,7 @@ body.theme-gc .topbar { background: rgba(17, 19, 31, 0.88); }
 body.theme-gc .brand span { background: linear-gradient(90deg, #F0A63C, #E8705A, #B957C9, #7C5CE0, #3F86D9, #36B3A8, #7FC25A); -webkit-background-clip: text; background-clip: text; color: transparent; }
 body.theme-gc .hub-hello h1 { background: linear-gradient(100deg, #F3EEE2 40%, #FFE0A0 70%, #B9A6FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hub-hello { position: relative; }
-.hub-logo { position: absolute; right: -0.4rem; top: -1.2rem; width: 8.5rem; height: 8.5rem; pointer-events: none; filter: drop-shadow(0 8px 28px rgba(124, 92, 224, 0.35)); }
+.hub-logo { position: absolute; right: -0.4rem; top: -1.2rem; width: 8.5rem; height: 8.5rem; filter: drop-shadow(0 8px 28px rgba(124, 92, 224, 0.35)); }
 .hub-hello h1, .hub-hello p { max-width: calc(100% - 8rem); }
 .hub-hello { min-height: 7.6rem; }
 @media (max-width: 480px) { .hub-hello { min-height: 6.2rem; } .hub-logo { width: 7rem; height: 7rem; top: -0.8rem; } .hub-hello h1, .hub-hello p { max-width: calc(100% - 6.8rem); } }

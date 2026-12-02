@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { D20Egg } from '../components/D20Egg'
 import { KbEmblem } from '../components/kob/KbEmblem'
 import { useApp } from '../App'
 import { TopBar } from '../components/TopBar'
@@ -14,6 +15,8 @@ import { rememberGame } from '../lib/game'
 export function HubPage() {
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
+  const logoRef = useRef<HTMLImageElement>(null)
+  const [egg, setEgg] = useState(false)
   const [entering, setEntering] = useState<null | 'dh' | 'ws' | 'tt' | 'kob'>(null)
   useEffect(() => { be.listMyCampaigns().then(l => { l.forEach(c => rememberGame(c.id, c.game)); setList(l) }).catch(() => setList([])) }, [be])
 
@@ -36,7 +39,9 @@ export function HubPage() {
       <TopBar title="GdR Companion" rules={false} brand />
       <main className={`page hub ${entering ? 'entering' : ''}`}>
         <section className="hub-hello">
-          <img className="hub-logo" src="./logo.svg" alt="" aria-hidden="true" />
+          <img ref={logoRef} className="hub-logo" src="./logo.svg" alt="Tira il d20" role="button" tabIndex={0} draggable={false}
+            onClick={() => setEgg(true)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEgg(true) } }} />
+          {egg && logoRef.current && <D20Egg logo={logoRef.current} onDone={() => setEgg(false)} />}
           <h1>Ciao, {user.display_name}</h1>
           <p>A cosa giochiamo?</p>
         </section>
@@ -72,7 +77,7 @@ export function HubPage() {
                 <span className="game-tag">Case infestate, una moneta e tre Nodi da sciogliere</span>
                 {(() => { const n = list?.filter(c => !c.solo && c.game === 'totem').length ?? 0; return list && <span className="game-meta">{n === 0 ? 'Nessuna serata ancora' : `${n} ${n === 1 ? 'serata' : 'serate'}`}</span> })()}
               </span>
-              <span className="game-go">Bussa</span>
+              <span className="game-go">Evoca</span>
             </button>
           </li>
           <li>
