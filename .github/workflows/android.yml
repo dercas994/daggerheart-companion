@@ -25,7 +25,26 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm install
       - run: npm run build
+      - name: Notifiche (Firebase), solo se c'è la configurazione
+        run: |
+          if [ ! -f assets/google-services.json ]; then
+            echo "assets/google-services.json assente: APK senza notifiche"
+            npm uninstall @capacitor/push-notifications
+          fi
       - run: npx cap add android
+      - name: Permessi e icona delle notifiche
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' $M
+          if [ -f assets/google-services.json ]; then
+            cp assets/google-services.json android/app/google-services.json
+            mkdir -p android/app/src/main/res/drawable
+            cp assets/ic_stat_gdr.png android/app/src/main/res/drawable/ic_stat_gdr.png
+            sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_gdr" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/gdr_accent" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="gdr" />\n    </application>#' $M
+            mkdir -p android/app/src/main/res/values
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="gdr_accent">#7C5CE0</color></resources>\n' > android/app/src/main/res/values/gdr_colors.xml
+          fi
+          grep -n "permission\|meta-data" $M
       - name: Icone dell'app
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#14162A' --splashBackgroundColor '#14162A'
       - name: Numero di versione
