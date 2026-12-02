@@ -2363,6 +2363,13 @@ body.ctheme-abisso { --night: #07060D; --dusk: #110F1B; --dusk-2: #1A1727; --dus
 .ns-prop-head b::first-letter { text-transform: uppercase; }
 .ns-best { font-size: 0.74rem; color: var(--hope-glow); }
 .ns-prop .btn-row { margin: 0; }
+.ns-more { display: grid; gap: 0.4rem; }
+.ns-more .field-title { margin: 0; }
+.ns-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.55rem 0.8rem; border-radius: var(--r-s); border: 1px solid color-mix(in srgb, var(--hope) 35%, var(--line)); background: var(--night); }
+.ns-row-date { display: grid; flex: 1 1 12rem; }
+.ns-row-date b::first-letter { text-transform: uppercase; }
+.ns-row-date span, .ns-row-votes { font-size: 0.8rem; color: var(--muted); }
+.ns-row .ns-mine { flex-basis: 100%; }
 .ns-cal { display: grid; gap: 0.5rem; max-width: 22rem; }
 .ns-cal > .hint { margin: 0; }
 .ns-cal-head { display: flex; align-items: center; justify-content: space-between; }

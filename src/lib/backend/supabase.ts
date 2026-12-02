@@ -353,11 +353,16 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       const { error } = await sb.from('sessions').insert({ campaign_id: campaignId, starts_at: startsAt })
       fail(error)
     },
+    async fixSession(campaignId, startsAt) {
+      const { error } = await sb.from('sessions').insert({ campaign_id: campaignId, starts_at: startsAt, confirmed: true })
+      fail(error)
+      void gsync(campaignId)
+    },
     async confirmSession(s) {
       const from = new Date(Date.now() - 6 * 3600e3).toISOString()
       const { error } = await sb.from('sessions').update({ confirmed: true }).eq('id', s.id)
       fail(error)
-      const { error: e2 } = await sb.from('sessions').delete().eq('campaign_id', s.campaign_id).neq('id', s.id).gte('starts_at', from)
+      const { error: e2 } = await sb.from('sessions').delete().eq('campaign_id', s.campaign_id).neq('id', s.id).eq('confirmed', false).gte('starts_at', from)
       fail(e2)
       // i calendari Google collegati si aggiornano da soli
       void gsync(s.campaign_id)

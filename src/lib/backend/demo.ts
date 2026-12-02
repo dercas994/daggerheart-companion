@@ -115,8 +115,9 @@ export const demoBackend: Backend = {
     return (db.sessions ?? []).filter((x: any) => x.campaign_id === cid && Date.parse(x.starts_at) >= from).sort((a: any, b: any) => a.starts_at.localeCompare(b.starts_at))
       .map((x: any) => ({ ...x, votes: (db.svotes ?? []).filter((v: any) => v.session_id === x.id).map((v: any) => ({ user_id: v.user_id, vote: v.vote })) })) },
   async proposeSession(cid, startsAt) { const db = load() as any; db.sessions ??= []; db.sessions.push({ id: uid(), campaign_id: cid, starts_at: startsAt, confirmed: false, note: '', created_at: new Date().toISOString() }); save(db); emit({ t: 'sessions', cid }) },
+  async fixSession(cid, startsAt) { const db = load() as any; db.sessions ??= []; db.sessions.push({ id: uid(), campaign_id: cid, starts_at: startsAt, confirmed: true, note: '', created_at: new Date().toISOString() }); save(db); emit({ t: 'sessions', cid }) },
   async confirmSession(s) { const db = load() as any; const from = Date.now() - 6 * 3600e3
-    db.sessions = (db.sessions ?? []).filter((x: any) => x.id === s.id || x.campaign_id !== s.campaign_id || Date.parse(x.starts_at) < from).map((x: any) => (x.id === s.id ? { ...x, confirmed: true } : x)); save(db); emit({ t: 'sessions', cid: s.campaign_id }) },
+    db.sessions = (db.sessions ?? []).filter((x: any) => x.id === s.id || x.confirmed || x.campaign_id !== s.campaign_id || Date.parse(x.starts_at) < from).map((x: any) => (x.id === s.id ? { ...x, confirmed: true } : x)); save(db); emit({ t: 'sessions', cid: s.campaign_id }) },
   async deleteSession(id) { const db = load() as any; const x = (db.sessions ?? []).find((y: any) => y.id === id); db.sessions = (db.sessions ?? []).filter((y: any) => y.id !== id); save(db); emit({ t: 'sessions', cid: x?.campaign_id }) },
   async voteSession(id, vote) { const db = load() as any; const u = me()!.id; db.svotes = (db.svotes ?? []).filter((v: any) => !(v.session_id === id && v.user_id === u)); if (vote) db.svotes.push({ session_id: id, user_id: u, vote })
     const x = (db.sessions ?? []).find((y: any) => y.id === id); save(db); emit({ t: 'sessions', cid: x?.campaign_id }) },

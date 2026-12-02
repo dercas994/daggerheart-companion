@@ -473,6 +473,8 @@ export interface Backend {
   listSessions(campaignId: string): Promise<GameSession[]>
   proposeSession(campaignId: string, startsAt: string): Promise<void>
   /** Conferma una data: le altre proposte della campagna spariscono. */
+  /** Crea una sessione già fissata (senza passare dalla proposta). */
+  fixSession(campaignId: string, startsAt: string): Promise<void>
   confirmSession(s: GameSession): Promise<void>
   deleteSession(id: string): Promise<void>
   voteSession(id: string, vote: SessionVote | null): Promise<void>

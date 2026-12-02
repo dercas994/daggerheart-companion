@@ -2179,3 +2179,22 @@ exception when others then null; end $$;
 
 -- la funzione google-calendar (chiave di servizio) deve sapere chi è in una campagna
 grant select on public.campaign_members to service_role;
+
+-- Sessioni fissate direttamente (senza proposta): avvisa i giocatori come una conferma
+create or replace function public.trg_notify_session() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' and not new.confirmed then
+    perform notify_members(new.campaign_id, 'player', null, 'data', 'Nuova data proposta: ci sei?', it_when(new.starts_at), '#/c/' || new.campaign_id || '/calendario', new.id::text);
+  elsif tg_op = 'INSERT' and new.confirmed then
+    perform notify_members(new.campaign_id, 'player', null, 'sessione', 'Si gioca ' || it_when(new.starts_at), '', '#/c/' || new.campaign_id || '/calendario', new.id::text);
+  elsif tg_op = 'UPDATE' and new.confirmed and not old.confirmed then
+    delete from notifications n where n.campaign_id = new.campaign_id and n.kind = 'data' and n.read_at is null;
+    perform notify_members(new.campaign_id, 'player', null, 'sessione', 'Si gioca ' || it_when(new.starts_at), '', '#/c/' || new.campaign_id || '/calendario', new.id::text);
+  elsif tg_op = 'DELETE' and old.confirmed and old.starts_at > now() then
+    perform notify_members(old.campaign_id, 'player', null, 'annullata', 'Sessione annullata', 'Era ' || it_when(old.starts_at), '#/c/' || old.campaign_id || '/calendario', old.id::text);
+  elsif tg_op = 'DELETE' then
+    delete from notifications n where n.ref = old.id::text and n.kind = 'data';
+  end if;
+  return coalesce(new, old);
+end $$;

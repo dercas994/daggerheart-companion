@@ -33,10 +33,11 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
   const [picked, setPicked] = useState<Date | null>(null)
   const [hour, setHour] = useState(() => localStorage.getItem(LAST_TIME) || '21:00')
   const [busy, setBusy] = useState(false)
-  const [plan, setPlan] = useState(false)
 
   const sessions = list.items
-  const confirmed = sessions.find(s => s.confirmed && Date.parse(s.starts_at) > Date.now() - 6 * 3600e3)
+  // si possono fissare più sessioni: la prima in arrivo è in evidenza, le altre sotto
+  const fixed = sessions.filter(s => s.confirmed && Date.parse(s.starts_at) > Date.now() - 6 * 3600e3)
+  const confirmed = fixed[0]
   const proposals = sessions.filter(s => !s.confirmed)
   const players = members.filter(m => m.role === 'player')
   const name = (id: string) => members.find(m => m.user_id === id)?.display_name ?? 'Qualcuno'
@@ -52,13 +53,14 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
     setBusy(true)
     try { await f(); if (ok) toast({ text: ok }); list.reload() } catch (e) { toast({ text: err(e), tone: 'error' }) } finally { setBusy(false) }
   }
-  function propose() {
+  function propose(fix = false) {
     if (!picked) return
     const [h, m] = hour.split(':').map(Number)
     const d = new Date(picked); d.setHours(h || 21, m || 0, 0, 0)
     if (d.getTime() < Date.now()) return toast({ text: 'Quella data è già passata.', tone: 'error' })
     localStorage.setItem(LAST_TIME, hour)
-    run(() => be.proposeSession(campaignId, d.toISOString()), 'Data proposta: i giocatori ricevono l’avviso').then(() => setPicked(null))
+    run(() => fix ? be.fixSession(campaignId, d.toISOString()) : be.proposeSession(campaignId, d.toISOString()),
+      fix ? `Fissata: si gioca ${whenShort(d.toISOString())}` : 'Data proposta: i giocatori ricevono l’avviso').then(() => setPicked(null))
   }
   const vote = (s: GameSession, v: SessionVote) => {
     const mine = s.votes.find(x => x.user_id === user.id)?.vote
@@ -93,7 +95,7 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1)
-  const showCal = isGm ? plan || (!confirmed && !proposals.length) : !confirmed && proposals.length > 0
+  const showCal = isGm || proposals.length > 0 || fixed.length > 1
 
   if (list.loading) return null
 
@@ -101,8 +103,7 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
     <>
     <section className={`next-session panel ${confirmed ? 'set' : ''}`} aria-label="Prossima sessione">
       <div className="ns-head">
-        <h2>Prossima sessione</h2>
-        {isGm && confirmed && !plan && <button className="btn-link" onClick={() => setPlan(true)}>Cambia data</button>}
+        <h2>{fixed.length > 1 ? 'Prossime sessioni' : 'Prossima sessione'}</h2>
       </div>
 
       {confirmed && (
@@ -119,9 +120,31 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
         </div>
       )}
 
+      {fixed.length > 1 && (
+        <div className="ns-more">
+          <p className="field-title">Poi si gioca</p>
+          {fixed.slice(1).map(s => {
+            const yes = s.votes.filter(v => v.vote === 'si').length, no = s.votes.filter(v => v.vote === 'no').length
+            const mine = s.votes.find(v => v.user_id === user.id)?.vote
+            return (
+              <article key={s.id} className="ns-row">
+                <div className="ns-row-date"><b>{longDate(s.starts_at)}</b><span>alle {time(s.starts_at)} · {relative(s.starts_at)}</span></div>
+                <span className="ns-row-votes">{yes} ci {yes === 1 ? 'è' : 'sono'}{no ? `, ${no} no` : ''}</span>
+                {!isGm && (
+                  <div className="ns-mine" role="group" aria-label="Ci sei?">
+                    {(['si', 'forse', 'no'] as const).map(v => <button key={v} type="button" disabled={busy} className={`chip ${mine === v ? `sel ${v === 'si' ? 'hope' : ''}` : ''} v-${v}`} aria-pressed={mine === v} onClick={() => vote(s, v)}>{VOTE[v]}</button>)}
+                  </div>
+                )}
+                {isGm && <button className="btn btn-ghost small danger-text" disabled={busy} onClick={() => { if (confirm('Annullare questa sessione? I giocatori ricevono un avviso.')) run(() => be.deleteSession(s.id), 'Sessione annullata') }}>Annulla</button>}
+              </article>
+            )
+          })}
+        </div>
+      )}
+
       {proposals.length > 0 && (
         <div className="ns-props">
-          {!confirmed && <p className="hint">{isGm ? 'Le date che hai proposto. Quando hai abbastanza risposte, conferma quella giusta.' : 'Il master ha proposto queste date: dicci se ci sei.'}</p>}
+          <p className="hint">{isGm ? 'Date proposte: quando hai abbastanza risposte, conferma quella giusta (le altre proposte spariscono, le sessioni già fissate restano).' : 'Il master ha proposto queste date: dicci se ci sei.'}</p>
           {proposals.map(s => (
             <article key={s.id} className={`ns-prop ${best?.id === s.id ? 'best' : ''}`}>
               <div className="ns-prop-head">
@@ -131,7 +154,7 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
               <Votes s={s} />
               {isGm && (
                 <div className="btn-row">
-                  <button className="btn btn-primary small" disabled={busy} onClick={() => run(() => be.confirmSession(s), `Confermata: si gioca ${whenShort(s.starts_at)}`).then(() => setPlan(false))}>Conferma questa</button>
+                  <button className="btn btn-primary small" disabled={busy} onClick={() => run(() => be.confirmSession(s), `Confermata: si gioca ${whenShort(s.starts_at)}`)}>Conferma questa</button>
                   <button className="btn btn-ghost small" disabled={busy} onClick={() => run(() => be.deleteSession(s.id))}>Togli</button>
                 </div>
               )}
@@ -140,11 +163,9 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
         </div>
       )}
 
-      {isGm && !showCal && !confirmed && <button className="btn btn-ghost small" onClick={() => setPlan(true)}>Proponi un’altra data</button>}
-
       {showCal && (
         <div className="ns-cal">
-          {isGm && <p className="hint">{confirmed ? 'Scegli il giorno nuovo: la data confermata resta finché non ne confermi un’altra.' : 'Tocca un giorno per proporlo. Puoi proporne più di uno e far scegliere ai giocatori.'}</p>}
+          {isGm && <p className="hint">Tocca un giorno: puoi <b>proporlo</b> e far rispondere i giocatori, oppure <b>fissarlo</b> subito. Puoi fissare anche più sessioni.</p>}
           <div className="ns-cal-head">
             <button type="button" className="icon-btn" aria-label="Mese precedente" disabled={month <= thisMonth} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
             <b>{month.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })}</b>
@@ -171,10 +192,10 @@ export function NextSession({ campaignId, campaignName, isGm, members }: { campa
             <div className="ns-pick">
               <span>{picked.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })} alle</span>
               <input type="time" value={hour} onChange={e => setHour(e.target.value)} aria-label="Ora" />
-              <button className="btn btn-primary small" disabled={busy} onClick={propose}>Proponi</button>
+              <button className="btn btn-ghost small" disabled={busy} onClick={() => propose(false)}>Proponi</button>
+              <button className="btn btn-primary small" disabled={busy} onClick={() => propose(true)}>Fissa</button>
             </div>
           )}
-          {isGm && plan && <button className="btn-link" onClick={() => { setPlan(false); setPicked(null) }}>Chiudi il calendario</button>}
         </div>
       )}
       {!isGm && !confirmed && !proposals.length && <p className="empty">Il master non ha ancora proposto date. Quando lo fa, ti arriva un avviso nella campanella e qui rispondi se ci sei.</p>}
