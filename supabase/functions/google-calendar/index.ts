@@ -66,12 +66,14 @@ async function syncUser(userId: string) {
   let access: string
   try { access = (await token({ grant_type: 'refresh_token', refresh_token: link.refresh_token })).access_token }
   catch (e) {
+    console.error('refresh token', (e as Error).message)
     // permesso tolto da Google: il collegamento non vale più
     if ((e as { code?: string }).code === 'invalid_grant') { await db.from('google_events').delete().eq('user_id', userId); await db.from('google_links').delete().eq('user_id', userId) }
     return
   }
   const cal = encodeURIComponent(link.calendar_id)
-  const { data: want } = await db.rpc('google_desired', { p_user: userId })
+  const { data: want, error: werr } = await db.rpc('google_desired', { p_user: userId })
+  if (werr) console.error('google_desired', werr.message)
   const { data: have } = await db.from('google_events').select('*').eq('user_id', userId)
   const wanted = new Map(((want ?? []) as Desired[]).map(s => [s.session_id, s]))
   for (const e of (have ?? []) as { session_id: string; event_id: string }[]) {
@@ -89,8 +91,11 @@ async function syncUser(userId: string) {
       if (r.status === 404 && (r.data as { error?: { message?: string } })?.error?.message?.includes('calendar')) return
     }
     const r = await gcal(access, 'POST', `/calendars/${cal}/events`, ev)
-    if (r.ok) await db.from('google_events').upsert({ user_id: userId, session_id: sid, event_id: (r.data as { id: string }).id })
-    else if (r.status === 404) {
+    if (r.ok) {
+      const { error } = await db.from('google_events').upsert({ user_id: userId, session_id: sid, event_id: (r.data as { id: string }).id })
+      if (error) console.error('google_events upsert', error.message)
+    } else console.error('evento non creato', r.status, JSON.stringify(r.data).slice(0, 500))
+    if (!r.ok && r.status === 404) {
       // il calendario è stato cancellato da Google: lo ricreo e riparto
       const c = await gcal(access, 'POST', '/calendars', { summary: 'GdR Companion', timeZone: 'Europe/Rome' })
       if (c.ok) { await db.from('google_links').update({ calendar_id: (c.data as { id: string }).id }).eq('user_id', userId); await db.from('google_events').delete().eq('user_id', userId); return syncUser(userId) }
@@ -155,7 +160,7 @@ Deno.serve(async req => {
     const body = await req.json().catch(() => ({})) as { campaign_id?: string }
     if (body.campaign_id) {
       const { data: me } = await db.from('campaign_members').select('user_id').eq('campaign_id', body.campaign_id).eq('user_id', user.id).maybeSingle()
-      if (!me) return json({ error: 'Non sei in questa campagna.' }, 403)
+      if (!me) { console.error('sync rifiutato', body.campaign_id, user.id); return json({ error: 'Non sei in questa campagna.' }, 403) }
       const { data: ms } = await db.from('campaign_members').select('user_id').eq('campaign_id', body.campaign_id)
       const ids = (ms ?? []).map(m => m.user_id)
       const { data: linked } = await db.from('google_links').select('user_id').in('user_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000'])

@@ -22,7 +22,8 @@ export function CalendarLink() {
   const [url, setUrl] = useState<string | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [other, setOther] = useState(false)
-  const load = () => be.googleStatus().then(setG).catch(() => setG({ configured: false, linked: false, email: null }))
+  // se è collegato, ogni volta che apro l'Account riallineo il mio calendario Google
+  const load = () => be.googleStatus().then(x => { setG(x); if (x.linked) be.googleSync().catch(() => {}) }).catch(() => setG({ configured: false, linked: false, email: null }))
   useEffect(() => {
     load()
     be.calendarUrl().then(setUrl).catch(() => setUrl(null))
