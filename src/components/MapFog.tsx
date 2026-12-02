@@ -137,12 +137,26 @@ class MaskPainter {
     bctx.putImageData(im, 0, 0)
     const st = el?.style
     if (!st) return
-    const url = `url(${bc.toDataURL('image/png')})`
+    const data = bc.toDataURL('image/png')
     const size = `${(w * W) / cols}px ${(h * H) / rows}px`, pos = `${(-w * PAD) / cols}px ${(-h * PAD) / rows}px`
-    st.setProperty('mask-image', url); st.setProperty('-webkit-mask-image', url)
-    st.setProperty('mask-size', size); st.setProperty('-webkit-mask-size', size)
-    st.setProperty('mask-position', pos); st.setProperty('-webkit-mask-position', pos)
+    // la nuova maschera si applica solo quando l'immagine è già decodificata:
+    // altrimenti per un istante il browser mostra la nebbia piena (gli "scatti neri")
+    const seq = ++this.seq
+    const pic = new Image()
+    pic.src = data
+    const set = () => {
+      if (seq < this.shown) return
+      this.shown = seq
+      const url = `url(${data})`
+      st.setProperty('mask-image', url); st.setProperty('-webkit-mask-image', url)
+      st.setProperty('mask-size', size); st.setProperty('-webkit-mask-size', size)
+      st.setProperty('mask-position', pos); st.setProperty('-webkit-mask-position', pos)
+      // tengo vive le ultime immagini, così il browser le ha ancora in memoria
+      this.keep.push(pic); if (this.keep.length > 3) this.keep.shift()
+    }
+    pic.decode().then(set, set)
   }
+  seq = 0; shown = 0; keep: HTMLImageElement[] = []
 }
 
 /**
