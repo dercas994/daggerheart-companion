@@ -2661,3 +2661,7 @@ body.screen-mode { overflow: hidden; background: #07060d; }
 .map-prep-tag { font-size: .78rem; padding: .15rem .55rem; border-radius: 999px; color: var(--muted); border: 1px dashed var(--line); }
 .map-fog-canvas { position: absolute; left: 0; top: 0; pointer-events: none; display: block; }
 .tab-toggles { display: grid; gap: .35rem; margin: .3rem 0 .6rem; } .tab-toggles .check { display: flex; gap: .6rem; align-items: baseline; } .tab-toggles input { width: auto; }
+.push-devices { list-style: none; margin: .2rem 0 .6rem; padding: 0; display: grid; gap: .3rem; }
+.push-devices li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: var(--r-m); font-size: .92rem; }
+.push-devices em { font-style: normal; font-size: .75rem; padding: 0 .4rem; margin-left: .35rem; border-radius: 999px; background: rgba(255, 226, 150, .15); color: var(--hope); }
+.push-devices small { display: block; }

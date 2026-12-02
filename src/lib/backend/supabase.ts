@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, GameMap, MapToken, Media, ScreenState, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, GameMap, MapToken, Media, PushDevice, ScreenState, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -71,6 +71,11 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     async savePushSubscription(kind, endpoint, p256dh, auth, label) {
       const { error } = await sb.rpc('save_push_subscription', { p_kind: kind, p_endpoint: endpoint, p_p256dh: p256dh ?? null, p_auth: auth ?? null, p_label: label ?? '' })
       fail(error)
+    },
+    async listPushDevices() {
+      const { data, error } = await sb.from('push_subscriptions').select('id, kind, label, endpoint, created_at, last_ok').order('created_at')
+      fail(error)
+      return (data ?? []) as PushDevice[]
     },
     async deletePushSubscription(endpoint) { await sb.from('push_subscriptions').delete().eq('endpoint', endpoint) },
     async getPushOff() {

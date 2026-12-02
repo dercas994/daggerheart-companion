@@ -52,6 +52,7 @@ export const demoBackend: Backend = {
   async pushPublicKey() { return null },
   async savePushSubscription() {},
   async deletePushSubscription() {},
+  async listPushDevices() { return [] },
   async getPushOff() { const db: any = load(); return db.pushOff ?? [] },
   async setPushOff(k) { const db: any = load(); db.pushOff = k; save(db) },
   async testPush() { return { sent: 0, devices: 0 } },

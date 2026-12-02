@@ -399,6 +399,9 @@ export type NewMapToken = Omit<MapToken, 'id' | 'map_id' | 'campaign_id' | 'upda
 export interface MapLive { send(id: string, x: number, y: number): void; sendFog(mapId: string, hex: string): void; close(): void }
 export interface MapLiveHandlers { onMove(id: string, x: number, y: number): void; onFog?(mapId: string, hex: string): void }
 
+/** Un dispositivo su cui arrivano le notifiche. */
+export interface PushDevice { id: string; kind: 'web' | 'fcm'; label: string; endpoint: string; created_at: string; last_ok: string | null }
+
 /** Quello che vede lo schermo esterno (pagina senza accesso, aperta con il codice). */
 export interface ScreenState { campaign_id: string; campaign_name: string; game: string; map: GameMap | null; tokens: MapToken[] }
 
@@ -446,6 +449,8 @@ export interface Backend {
   pushPublicKey(): Promise<string | null>
   savePushSubscription(kind: 'web' | 'fcm', endpoint: string, p256dh?: string, auth?: string, label?: string): Promise<void>
   deletePushSubscription(endpoint: string): Promise<void>
+  /** I miei dispositivi registrati per le notifiche. */
+  listPushDevices(): Promise<PushDevice[]>
   getPushOff(): Promise<string[]>
   setPushOff(kinds: string[]): Promise<void>
   testPush(delay?: number): Promise<{ sent: number; devices: number }>

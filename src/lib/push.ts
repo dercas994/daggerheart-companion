@@ -102,6 +102,14 @@ function openLink(link?: string) {
   if (i >= 0) location.hash = link.slice(i)
 }
 
+/** L'indirizzo con cui questo dispositivo riceve le notifiche (per riconoscerlo nell'elenco). */
+export async function thisDeviceEndpoint(): Promise<string | null> {
+  if (inApp()) return localStorage.getItem(KEY) === 'on' ? localStorage.getItem(KEY + ':token') : null
+  if (!webSupported()) return null
+  const reg = await navigator.serviceWorker.getRegistration()
+  return (await reg?.pushManager.getSubscription())?.endpoint ?? null
+}
+
 /** Attiva le notifiche su questo dispositivo. */
 export async function enablePush(be: Backend) {
   if (inApp()) {
@@ -162,10 +170,8 @@ export async function initPush(be: Backend) {
       const perm = await p.checkPermissions()
       if (perm.receive !== 'granted') return
       const token = await nativeToken(p)
-      if (token !== localStorage.getItem(KEY + ':token')) {
-        await be.savePushSubscription('fcm', token, undefined, undefined, label())
-        localStorage.setItem(KEY + ':token', token)
-      }
+      await be.savePushSubscription('fcm', token, undefined, undefined, label())
+      localStorage.setItem(KEY + ':token', token)
       return
     }
     if (!webSupported() || Notification.permission !== 'granted') return

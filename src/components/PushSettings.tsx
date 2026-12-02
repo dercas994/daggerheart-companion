@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App'
 import { APK_URL } from './AppDownload'
-import { PUSH_KINDS, disablePush, enablePush, inApp, isIOS, pushState, type PushState } from '../lib/push'
+import { PUSH_KINDS, disablePush, enablePush, inApp, isIOS, pushState, thisDeviceEndpoint, type PushState } from '../lib/push'
+import type { PushDevice } from '../lib/types'
 import { ErrorLine, useAsync, useToast } from './ui'
 
 /** Nell'Account: notifiche su questo dispositivo e quali avvisi ricevere. */
@@ -10,15 +11,24 @@ export function PushSettings() {
   const toast = useToast()
   const [st, setSt] = useState<PushState | null>(null)
   const [off, setOff] = useState<string[] | null>(null)
+  const [devices, setDevices] = useState<PushDevice[]>([])
+  const [mine, setMine] = useState<string | null>(null)
   const act = useAsync()
-  const refresh = () => pushState().then(setSt).catch(() => setSt('unsupported'))
+  // stato di QUESTO dispositivo: "attive" solo se il server lo conosce davvero
+  const refresh = async () => {
+    try {
+      const [state, list, ep] = await Promise.all([pushState(), be.listPushDevices().catch(() => [] as PushDevice[]), thisDeviceEndpoint().catch(() => null)])
+      setDevices(list); setMine(ep)
+      setSt(state === 'on' && ep && !list.some(d => d.endpoint === ep) ? 'off' : state)
+    } catch { setSt('unsupported') }
+  }
   useEffect(() => { refresh(); be.getPushOff().then(setOff).catch(() => setOff([])) }, [be])
   if (st === null) return null
 
   async function on() {
     const ok = await act.run(async () => { await enablePush(be); return true })
     await refresh()
-    if (ok !== undefined) toast({ text: 'Notifiche attive su questo dispositivo' })
+    if (ok !== undefined) toast({ text: 'Notifiche attive su questo dispositivo' }); refresh()
   }
   async function test() {
     // nell'app la prova arriva dopo qualche secondo, così si fa in tempo a chiuderla
@@ -32,15 +42,17 @@ export function PushSettings() {
     await be.setPushOff(next).catch(e => toast({ text: e.message, tone: 'error' }))
   }
 
+  const when = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : null
   return (
     <section className="push-settings">
-      <h3>Notifiche sul telefono</h3>
-      {st === 'on' && <p className="hint">Attive su questo dispositivo: gli avvisi della campanella arrivano anche ad app chiusa.</p>}
-      {st === 'off' && <p className="hint">Ricevi gli avvisi della campanella (sessioni, promemoria, materiale nuovo) anche quando l’app è chiusa.</p>}
+      <h3>Notifiche</h3>
+      <p className="field-title">Questo dispositivo</p>
+      {st === 'on' && <p className="hint">Attive: gli avvisi della campanella arrivano qui anche ad app chiusa.</p>}
+      {st === 'off' && <p className="hint">Non attive. Attivale per ricevere qui gli avvisi della campanella (sessioni, promemoria, materiale nuovo) anche ad app chiusa.</p>}
       {st === 'denied' && <p className="hint">Hai bloccato le notifiche per {inApp() ? 'l’app' : 'questo sito'}. Per riattivarle apri le impostazioni {inApp() ? 'del telefono, alla voce GdR Companion' : 'del browser (il lucchetto accanto all’indirizzo)'} e consenti le notifiche.</p>}
       {st === 'ios-install' && (
         <div className="push-ios">
-          <p className="hint">Su iPhone le notifiche arrivano solo se aggiungi l’app alla schermata Home:</p>
+          <p className="hint">Su iPhone e iPad Apple permette le notifiche solo all’app aggiunta alla schermata Home, non a Safari:</p>
           <ol>
             <li>tocca <b>Condividi</b> in Safari (il quadrato con la freccia in su);</li>
             <li>scegli <b>Aggiungi alla schermata Home</b>;</li>
@@ -58,6 +70,22 @@ export function PushSettings() {
           <button className="btn btn-ghost small" disabled={act.busy} onClick={async () => { await act.run(() => disablePush(be)); refresh() }}>Disattiva qui</button>
         </>}
       </div>
+      {devices.length > 0 && <>
+        <p className="field-title">I tuoi dispositivi</p>
+        <ul className="push-devices">
+          {devices.map(d => (
+            <li key={d.id}>
+              <span><b>{d.label || (d.kind === 'fcm' ? 'App Android' : 'Browser')}</b>{d.endpoint === mine && <em> questo</em>}
+                <small className="hint">{d.last_ok ? ` ultima notifica arrivata il ${when(d.last_ok)}` : ` attivato il ${when(d.created_at)}`}</small></span>
+              <button className="btn-link" onClick={async () => {
+                await be.deletePushSubscription(d.endpoint).catch(() => {})
+                if (d.endpoint === mine) await disablePush(be).catch(() => {})
+                refresh()
+              }}>Togli</button>
+            </li>
+          ))}
+        </ul>
+      </>}
       {off && (
         <details className="push-kinds">
           <summary>Quali avvisi ricevere</summary>
