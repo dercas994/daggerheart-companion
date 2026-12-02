@@ -117,7 +117,17 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{ d: number; mx: number; my: number; view: typeof view } | null>(null)
   const live = useRef<MapLive | null>(null)
-  const viewNow = useRef(view); viewNow.current = view
+  const viewNow = useRef(view)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const commitT = useRef(0)
+  // durante i gesti muovo la mappa direttamente (niente ridisegno di React a ogni movimento del dito)
+  const setViewFast = (v: typeof view) => {
+    viewNow.current = v
+    if (stageRef.current) stageRef.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`
+    clearTimeout(commitT.current)
+    commitT.current = window.setTimeout(() => setView(viewNow.current), 160)
+  }
+  useEffect(() => { viewNow.current = view }, [view])
   const mapRef = useRef(map); mapRef.current = map
   // nebbia
   const [tool, setTool] = useState<'move' | 'svela' | 'copri'>('move')
@@ -168,7 +178,8 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
     if (!el || !nat) return
     const W = el.clientWidth, H = el.clientHeight
     const s = Math.min(W / nat.w, H / nat.h)
-    setView({ s, x: (W - nat.w * s) / 2, y: (H - nat.h * s) / 2 })
+    const v = { s, x: (W - nat.w * s) / 2, y: (H - nat.h * s) / 2 }
+    viewNow.current = v; setView(v)
   }, [nat])
   useEffect(() => { fit() }, [fit])
   useEffect(() => { window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit) }, [fit])
@@ -180,11 +191,10 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
   useEffect(() => { fit() }, [boxH, fit])
   const minS = () => { const el = viewRef.current; return el && nat ? Math.min(el.clientWidth / nat.w, el.clientHeight / nat.h) * 0.5 : 0.05 }
   const zoomAt = (cx: number, cy: number, f: number) => {
-    setView(v => {
-      const s = clamp(v.s * f, minS(), 6)
-      const k = s / v.s
-      return { s, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k }
-    })
+    const v = viewNow.current
+    const s = clamp(v.s * f, minS(), 6)
+    const k = s / v.s
+    setViewFast({ s, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k })
   }
   const toMap = (clientX: number, clientY: number) => {
     const r = viewRef.current!.getBoundingClientRect(), v = viewNow.current
@@ -258,10 +268,10 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
       const s = clamp(g.view.s * Math.hypot(a.x - b.x, a.y - b.y) / g.d, minS(), 6)
       const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top
       const k = s / g.view.s
-      setView({ s, x: mx - (g.mx - g.view.x) * k, y: my - (g.my - g.view.y) * k })
+      setViewFast({ s, x: mx - (g.mx - g.view.x) * k, y: my - (g.my - g.view.y) * k })
       return
     }
-    if (pointers.current.size === 1) setView(v => ({ ...v, x: v.x + e.clientX - prev.x, y: v.y + e.clientY - prev.y }))
+    if (pointers.current.size === 1) { const v = viewNow.current; setViewFast({ ...v, x: v.x + e.clientX - prev.x, y: v.y + e.clientY - prev.y }) }
   }
   function up(e: React.PointerEvent) {
     pointers.current.delete(e.pointerId)
@@ -368,11 +378,12 @@ function MapBoard({ map, isGm, characters, userId, onError, reloadMaps }: {
       )}
       <div ref={viewRef} className={`map-view ${map.locked && !isGm ? 'locked' : ''} ${painter ? 'brush' : ''}`} style={{ height: boxH }} onPointerLeave={() => setCursor(null)}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
-        <div className="map-stage" style={{ width: nat?.w ?? 0, height: nat?.h ?? 0, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
+        <div ref={stageRef} className="map-stage" style={{ width: nat?.w ?? 0, height: nat?.h ?? 0, transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}>
           <img src={map.image_url} alt={map.title} draggable={false} referrerPolicy="no-referrer"
             onLoad={e => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
           {nat && fogOn && <FogLayer bits={bits.current} version={fogVer} cols={map.fog_cols} rows={map.fog_rows} w={nat.w} h={nat.h} gm={isGm && !asPlayers}
-            vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto} />}
+            vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto}
+            px={Math.round(nat.w * Math.max(view.s, (boxW || 400) / nat.w) * (window.devicePixelRatio || 1) / 200) * 200} />}
           {nat && cursor && painter && <div className={`map-brush ${tool}`} style={{ left: cursor.x * nat.w, top: cursor.y * nat.h, width: (brush * 2 / map.fog_cols) * nat.w, height: (brush * 2 / map.fog_cols) * nat.w }} />}
           {nat && ordered.map(t => {
             // mai più piccolo di ~28 px sullo schermo, anche a mappa rimpicciolita

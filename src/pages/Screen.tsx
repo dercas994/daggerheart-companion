@@ -151,7 +151,8 @@ function ScreenMap({ be, st, onExit }: { be: Backend; st: ScreenState; onExit: (
             <img key={map.image_url} src={map.image_url} alt={map.title} draggable={false} referrerPolicy="no-referrer"
               onLoad={e => setNat({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} />
             {nat && fogOn && <FogLayer bits={bits.current} version={fogVer} cols={map.fog_cols} rows={map.fog_rows} w={nat.w} h={nat.h} gm={false}
-              vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto} />}
+              vision={map.fog_auto > 0 ? tokens.filter(t => t.character_id).map(t => ({ x: t.x, y: t.y })) : null} radius={map.fog_auto}
+              px={Math.round(nat.w * view.s * (window.devicePixelRatio || 1) / 200) * 200} />}
             {nat && [...tokens].sort((a, b) => b.size - a.size).map(t => {
               const d = Math.max(short * BASE, 40 / view.s) * t.size
               const hidden = fogOn && !t.character_id && (!fogRevealed(bits.current, map.fog_cols, map.fog_rows, t.x, t.y) || (map.fog_auto > 0 && !seen(t)))

@@ -2650,3 +2650,5 @@ body.screen-mode { overflow: hidden; background: #07060d; }
 .screen-code { font: 700 2.6rem/1 var(--f-ui, monospace); letter-spacing: .3em; text-align: center; padding: .8rem; margin: .6rem 0; border: 1px dashed var(--line); border-radius: var(--r-m); }
 
 .map-fog-wrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; z-index: 1; }
+/* sul telefono le nuvole stanno ferme: muoverle sotto la maschera fa scattare tutto */
+.map-fog-wrap.still .fog-cloud, .map-fog-wrap.still .fog-veil { animation: none; will-change: auto; }

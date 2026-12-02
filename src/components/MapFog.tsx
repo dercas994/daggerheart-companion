@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 
 /*
  * Nebbia della mappa.
@@ -36,7 +36,7 @@ const cloudCache: Record<string, string> = {}
 function cloud(seed: number, tint: [number, number, number]) {
   const key = seed + ':' + tint.join(',')
   if (cloudCache[key]) return cloudCache[key]
-  const N = 256
+  const N = 512
   let s = seed * 9301 + 49297
   const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
   const octave = (cells: number) => {
@@ -49,14 +49,15 @@ function cloud(seed: number, tint: [number, number, number]) {
       return (at(i, j) * (1 - su) + at(i + 1, j) * su) * (1 - sv) + (at(i, j + 1) * (1 - su) + at(i + 1, j + 1) * su) * sv
     }
   }
-  const oct = [4, 8, 16, 32].map(octave), amp = [0.5, 0.27, 0.15, 0.08]
+  const oct = [3, 6, 12, 24].map(octave), amp = [0.52, 0.28, 0.14, 0.06]
   const c = document.createElement('canvas'); c.width = c.height = N
   const ctx = c.getContext('2d')!
   const img = ctx.createImageData(N, N)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     let v = 0
     for (let o = 0; o < 4; o++) v += oct[o](x, y) * amp[o]
-    const a = Math.max(0, Math.min(1, (v - 0.38) * 2.4))
+    const t = Math.max(0, Math.min(1, (v - 0.3) * 1.9))
+    const a = t * t * (3 - 2 * t)
     const p = (y * N + x) * 4
     img.data[p] = tint[0]; img.data[p + 1] = tint[1]; img.data[p + 2] = tint[2]; img.data[p + 3] = Math.round(a * 255)
   }
@@ -65,11 +66,11 @@ function cloud(seed: number, tint: [number, number, number]) {
 }
 
 /** Rumore per sfrangiare il bordo della nebbia (niente cerchi perfetti). */
-function edgeNoise(W: number, H: number, seed = 5) {
+function edgeNoise(W: number, H: number, scale = 1, seed = 5) {
   let s = seed * 7919 + 13
   const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
   const out = new Float32Array(W * H)
-  const layers: [number, number][] = [[18, 0.6], [7, 0.3], [3, 0.1]]
+  const layers: [number, number][] = [[18 * scale, 0.62], [8 * scale, 0.28], [4 * scale, 0.1]]
   for (const [cell, amp] of layers) {
     const gw = Math.ceil(W / cell) + 2, gh = Math.ceil(H / cell) + 2
     const g = Array.from({ length: gw * gh }, rand)
@@ -112,12 +113,12 @@ class MaskPainter {
     bctx.drawImage(sc, 0, 0, bc.width, bc.height)
     bctx.filter = 'none'
     const key = bc.width + 'x' + bc.height
-    const noise = (noiseCache[key] ??= edgeNoise(bc.width, bc.height))
+    const noise = (noiseCache[key] ??= edgeNoise(bc.width, bc.height, K / 6))
     const im = bctx.getImageData(0, 0, bc.width, bc.height), d = im.data
     for (let q = 3, n = 0; q < d.length; q += 4, n++) {
       const x = d[q] / 255
       if (x <= 0.001 || x >= 0.999) continue
-      d[q] = Math.round(Math.max(0, Math.min(1, (x - 0.5 + (noise[n] - 0.5) * 0.7) * 1.45 + 0.5)) * 255)
+      d[q] = Math.round(Math.max(0, Math.min(1, (x - 0.5 + (noise[n] - 0.5) * 0.6) * 1.2 + 0.5)) * 255)
     }
     bctx.putImageData(im, 0, 0)
     const st = el?.style
@@ -134,12 +135,17 @@ class MaskPainter {
  * Nebbia vera e propria (zone mai viste) e, con la visione dei PG, una penombra sulle zone
  * già esplorate che in questo momento nessun personaggio vede. Tutto si muove con i segnalini.
  */
-export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }: {
+export const FogLayer = memo(function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius, px }: {
   bits: Uint8Array; version: number; cols: number; rows: number; w: number; h: number; gm: boolean
   vision: { x: number; y: number }[] | null; radius: number
+  /** larghezza in pixel veri con cui la mappa appare sullo schermo: la nebbia si disegna a quella definizione */
+  px?: number
 }) {
   const fogEl = useRef<HTMLDivElement>(null), dimEl = useRef<HTMLDivElement>(null)
-  const k = Math.min(1, 720 / Math.max(w, h))
+  // definizione della nebbia: quella dello schermo, ma con un tetto (i telefoni hanno poca memoria)
+  const mobile = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches
+  const cap = mobile ? 1100 : 2400
+  const k = Math.min(1, Math.max(600, Math.min(cap, px ?? 900)) / w, cap / Math.max(w, h))
   const fw = Math.round(w * k), fh = Math.round(h * k)
   const st = useRef<{ fog: Float32Array; dim: Float32Array; tf: Float32Array; td: Float32Array; pf: MaskPainter; pd: MaskPainter; raf: number; w: number; h: number } | null>(null)
 
@@ -148,7 +154,7 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
   if (!st.current || st.current.fog.length !== n) {
     const fog = new Float32Array(n), dim = new Float32Array(n)
     for (let k = 0; k < n; k++) fog[k] = fogGet(bits, k) ? 0 : 1
-    st.current = { fog, dim, tf: new Float32Array(n), td: new Float32Array(n), pf: new MaskPainter(cols, rows, 6), pd: new MaskPainter(cols, rows, 4), raf: 0, w, h }
+    st.current = { fog, dim, tf: new Float32Array(n), td: new Float32Array(n), pf: new MaskPainter(cols, rows, mobile ? 6 : 12), pd: new MaskPainter(cols, rows, mobile ? 4 : 8), raf: 0, w, h }
   }
   const S = st.current
   S.w = fw; S.h = fh
@@ -168,6 +174,7 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
 
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let frame = 0, pf = false, pd = false
     const step = () => {
       let moving = false
       const ease = (a: Float32Array, t: Float32Array, speed: number) => {
@@ -179,9 +186,14 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
         }
         return m
       }
-      const mf = ease(S.fog, S.tf, 0.2), md = ease(S.dim, S.td, 0.25)
-      if (mf || !S.raf) S.pf.apply(S.fog, fogEl.current, S.w, S.h, 1)
-      if (md || !S.raf) S.pd.apply(S.dim, dimEl.current, S.w, S.h, 0)
+      const sp = mobile ? 2 : 1
+      const mf = ease(S.fog, S.tf, 0.2 * sp), md = ease(S.dim, S.td, 0.25 * sp)
+      frame++
+      const draw = !S.raf || !mobile || frame % 2 === 0 || !(mf || md)
+      if (mf) pf = true
+      if (md) pd = true
+      if (draw && (pf || !S.raf)) { S.pf.apply(S.fog, fogEl.current, S.w, S.h, 1); pf = false }
+      if (draw && (pd || !S.raf)) { S.pd.apply(S.dim, dimEl.current, S.w, S.h, 0); pd = false }
       moving = mf || md
       S.raf = moving ? requestAnimationFrame(step) : 0
     }
@@ -193,7 +205,7 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
 
   const tile = Math.round(Math.min(fw, fh) * 0.7)
   return (
-    <div className="map-fog-wrap" style={{ width: fw, height: fh, transform: `scale(${1 / k})` }}>
+    <div className={`map-fog-wrap ${mobile ? 'still' : ''}`} style={{ width: fw, height: fh, transform: `scale(${1 / k})` }}>
       <div ref={dimEl} className={`map-dim ${gm ? 'gm' : ''}`} aria-hidden="true" />
       <div ref={fogEl} className={`map-fog ${gm ? 'gm' : ''}`} aria-hidden="true" style={{ ['--tile' as string]: `${tile}px` }}>
         <div className="fog-veil" />
@@ -203,4 +215,4 @@ export function FogLayer({ bits, version, cols, rows, w, h, gm, vision, radius }
       </div>
     </div>
   )
-}
+})
