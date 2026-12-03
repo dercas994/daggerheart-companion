@@ -5,7 +5,8 @@ import {
   adversaryMarks, battleBudget, battlePointsSpent, DMG_IT, hordeDamage, KIND_IT, loadBestiary, minionValue, newUid, parseDice, RANGE_IT,
 } from '../lib/adversaries'
 import { massiveThreshold } from '../lib/rules'
-import type { Adversary, Campaign, Encounter, EncounterUnit, Roll } from '../lib/types'
+import { foeState } from '../lib/foes'
+import type { Adversary, Campaign, Encounter, EncounterUnit, EncounterView, Roll } from '../lib/types'
 import { DiceOverlay } from './Dice'
 import { loadMode, MODE_KEY } from './DiceSheet'
 import { AshBurst } from './Effects'
@@ -93,6 +94,33 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
       be.saveEncounter(campaignId, { id: snap.id, name: snap.name, units: snap.units, active: snap.active, environments: snap.environments ?? [], loot: snap.loot ?? [], notes: snap.notes ?? '', stage: stageOf(snap), start_fear: snap.start_fear ?? null }).catch(e => toast({ text: e.message, tone: 'error' }))
     }, 500)
   }, [cur, be, campaignId, toast])
+  // scontro in corso: i giocatori vedono nomi e condizioni dei nemici (mai PF o Difficoltà)
+  const shown = useRef<string | null>(null)
+  const shownId = useRef<string | null>(null)
+  const viewT = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => {
+    be.getEncounterView(campaignId).then(v => { if (shown.current == null && v) { shown.current = JSON.stringify(v.encounter_id ? { encounter_id: v.encounter_id, name: v.name, foes: v.foes } : { encounter_id: null, name: '', foes: [] }); shownId.current = v.encounter_id } }).catch(() => {})
+  }, [be, campaignId])
+  function publish(v: EncounterView) {
+    const key = JSON.stringify(v)
+    if (key === shown.current) return
+    clearTimeout(viewT.current)
+    viewT.current = setTimeout(() => {
+      shown.current = key; shownId.current = v.encounter_id
+      be.saveEncounterView(campaignId, v).catch(e => toast({ text: e.message, tone: 'error' }))
+    }, 300)
+  }
+  const cleared: EncounterView = { encounter_id: null, name: '', foes: [] }
+  useEffect(() => {
+    if (!cur || !bestiary) return
+    if (stageOf(cur) === 'in_corso') {
+      publish({
+        encounter_id: cur.id, name: cur.name,
+        foes: cur.units.map(u => { const a = byId(u.adv); return { uid: u.uid, name: u.name, state: foeState(u.hp, a?.hp ?? 0, u.defeated) } }),
+      })
+    } else if (shownId.current === cur.id) publish(cleared)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur, bestiary, byId])
   const setUnits = (fn: (u: EncounterUnit[]) => EncounterUnit[]) => update(e => ({ ...e, units: fn(e.units) }))
 
   async function newEncounter() {
@@ -139,6 +167,7 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
   async function remove(e: Encounter) {
     if (!confirm(`Eliminare «${e.name}»?`)) return
     await be.deleteEncounter(e.id).catch(() => {})
+    if (shownId.current === e.id) publish(cleared)
     setList(l => (l ?? []).filter(x => x.id !== e.id))
     if (cur?.id === e.id) setCur(null)
   }

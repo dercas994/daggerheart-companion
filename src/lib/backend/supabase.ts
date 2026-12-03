@@ -1,6 +1,6 @@
 import { PRIVACY_VERSION } from '../privacy'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, GameMap, MapToken, Media, PushDevice, ScreenState, Member, Recap, Roll, TagTeam, User } from '../types'
+import type { GmNote, AdminUser, AppInvite, AppNotification, DemoStatus, GameSession, Handout, KobEntryRow, PlayerNote, Spotlight, Adversary, Backend, Homebrew, Campaign, CampaignWithRole, Character, Countdown, Draft, Encounter, EncounterView, GameMap, MapToken, Media, PushDevice, ScreenState, Member, Recap, Roll, TagTeam, User } from '../types'
 
 function fail(error: { message: string } | null) {
   if (error) throw new Error(translate(error.message))
@@ -541,6 +541,15 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       return data as PlayerNote
     },
     async deletePlayerNote(id) { const { error } = await sb.from('player_notes').delete().eq('id', id); fail(error) },
+    async getEncounterView(campaignId) {
+      const { data, error } = await sb.from('encounter_view').select('encounter_id, name, foes, updated_at').eq('campaign_id', campaignId).maybeSingle()
+      fail(error)
+      return (data ?? null) as EncounterView | null
+    },
+    async saveEncounterView(campaignId, v) {
+      const { error } = await sb.from('encounter_view').upsert({ campaign_id: campaignId, encounter_id: v.encounter_id, name: v.name, foes: v.foes, updated_at: new Date().toISOString() })
+      fail(error)
+    },
     async listEncounters(campaignId) {
       const { data, error } = await sb.from('encounters').select('*').eq('campaign_id', campaignId).order('updated_at', { ascending: false })
       fail(error)
@@ -775,6 +784,7 @@ export function createSupabaseBackend(url: string, key: string): Backend {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'sessions', filter: `campaign_id=eq.${campaignId}` }, () => h.onSessions?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'session_votes' }, () => h.onSessions?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'handouts', filter: `campaign_id=eq.${campaignId}` }, () => h.onHandouts?.())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'encounter_view', filter: `campaign_id=eq.${campaignId}` }, (p: any) => p.new?.campaign_id && h.onFoes?.(p.new as EncounterView))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'kob_entries', filter: `campaign_id=eq.${campaignId}` }, () => h.onKob?.())
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'kob_entries' }, () => h.onKob?.())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'maps', filter: `campaign_id=eq.${campaignId}` }, () => h.onMaps?.())

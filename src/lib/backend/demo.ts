@@ -126,6 +126,8 @@ export const demoBackend: Backend = {
     const r: Roll = { id: uid(), campaign_id: cid, character_id: chid, user_id: u.id, roller_name: ch?.name ?? u.display_name, label: req.label, hope_die: 0, fear_die: 0, adv_die: 0, modifier: 0, total: side === req.fatal ? 0 : 1, outcome: null, kind: 'coin', dice: { side, fatal: req.fatal, success: side !== req.fatal } as any, created_at: new Date().toISOString() }
     db.rolls.unshift(r); save(db); emit({ t: 'roll', cid, r }); return r
   },
+  async getEncounterView(cid) { return (load() as any).encview?.[cid] ?? null },
+  async saveEncounterView(cid, v) { const db = load() as any; db.encview ??= {}; db.encview[cid] = v; save(db); emit({ t: 'foes', cid, v }) },
   async getTableState(cid) { return (load() as any).tstate?.[cid] ?? null },
   async saveTableState(cid, d) { const db = load() as any; db.tstate ??= {}; db.tstate[cid] = d; save(db); emit({ t: 'tstate', cid, d }) },
   async getShip(cid) { return (load() as any).ships?.[cid] ?? null },
@@ -271,7 +273,7 @@ export const demoBackend: Backend = {
   async uploadMedia(_c, blob) { return await new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.onerror = () => ko(r.error); r.readAsDataURL(blob) }) },
   subscribe(cid, h) {
     const f = (e: MessageEvent) => { const m = e.data; if (m.cid !== cid) return
-      if (m.t === 'char') h.onCharacter?.(m.c); if (m.t === 'chardel') h.onCharacterDelete?.(m.id); if (m.t === 'campaign') h.onCampaign?.(m.c); if (m.t === 'roll') h.onRoll?.(m.r); if (m.t === 'rolldel') h.onRollDelete?.(m.id); if (m.t === 'rollupd') h.onRollUpdate?.(m.r); if (m.t === 'tag') h.onTag?.(m.tag); if (m.t === 'cd') h.onCountdowns?.(); if (m.t === 'members') h.onMembers?.(); if (m.t === 'recaps') h.onRecaps?.(); if (m.t === 'media') h.onMedia?.(); if (m.t === 'ship') h.onShip?.(m.d); if (m.t === 'tstate') h.onTableState?.(m.d); if (m.t === 'handouts') h.onHandouts?.(); if (m.t === 'sessions') h.onSessions?.(); if (m.t === 'kob') h.onKob?.(); if (m.t === 'maps') h.onMaps?.(); if (m.t === 'tok') h.onMapToken?.(m.tok); if (m.t === 'tokdel') h.onMapTokenDelete?.(m.id) }
+      if (m.t === 'char') h.onCharacter?.(m.c); if (m.t === 'chardel') h.onCharacterDelete?.(m.id); if (m.t === 'campaign') h.onCampaign?.(m.c); if (m.t === 'roll') h.onRoll?.(m.r); if (m.t === 'rolldel') h.onRollDelete?.(m.id); if (m.t === 'rollupd') h.onRollUpdate?.(m.r); if (m.t === 'tag') h.onTag?.(m.tag); if (m.t === 'cd') h.onCountdowns?.(); if (m.t === 'members') h.onMembers?.(); if (m.t === 'recaps') h.onRecaps?.(); if (m.t === 'media') h.onMedia?.(); if (m.t === 'ship') h.onShip?.(m.d); if (m.t === 'tstate') h.onTableState?.(m.d); if (m.t === 'handouts') h.onHandouts?.(); if (m.t === 'sessions') h.onSessions?.(); if (m.t === 'kob') h.onKob?.(); if (m.t === 'maps') h.onMaps?.(); if (m.t === 'tok') h.onMapToken?.(m.tok); if (m.t === 'tokdel') h.onMapTokenDelete?.(m.id); if (m.t === 'foes') h.onFoes?.(m.v) }
     bc.addEventListener('message', f); local.addEventListener('m', f as any)
     return () => { bc.removeEventListener('message', f); local.removeEventListener('m', f as any) }
   },

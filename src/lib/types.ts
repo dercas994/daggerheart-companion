@@ -277,6 +277,11 @@ export interface Encounter {
   updated_at: string
 }
 
+/** Nemico come lo vedono i giocatori: 0 Illeso, 1 Ferito, 2 Malconcio, 3 Allo stremo, 4 Abbattuto. */
+export interface FoeView { uid: string; name: string; state: 0 | 1 | 2 | 3 | 4 }
+/** Scontro in corso visto dai giocatori (encounter_id null = nessuno scontro in corso). */
+export interface EncounterView { encounter_id: string | null; name: string; foes: FoeView[]; updated_at?: string }
+
 export interface Countdown {
   id: string
   campaign_id: string
@@ -380,6 +385,7 @@ export interface RealtimeHandlers {
   onMaps?: () => void
   onMapToken?: (t: MapToken) => void
   onMapTokenDelete?: (id: string) => void
+  onFoes?: (v: EncounterView) => void
 }
 
 /** Mappa condivisa: una sola è "in tavola" (active) per campagna. */
@@ -558,6 +564,8 @@ export interface Backend {
   savePlayerNote(campaignId: string, n: Partial<Pick<PlayerNote, 'id' | 'kind' | 'title' | 'body' | 'shared'>>): Promise<PlayerNote>
   deletePlayerNote(id: string): Promise<void>
   listEncounters(campaignId: string): Promise<Encounter[]>
+  getEncounterView(campaignId: string): Promise<EncounterView | null>
+  saveEncounterView(campaignId: string, v: EncounterView): Promise<void>
   saveEncounter(campaignId: string, e: Partial<Pick<Encounter, 'id' | 'name' | 'units' | 'active' | 'environments' | 'loot' | 'notes' | 'stage' | 'start_fear'>>): Promise<Encounter>
   deleteEncounter(id: string): Promise<void>
   listCustomAdversaries(): Promise<Adversary[]>

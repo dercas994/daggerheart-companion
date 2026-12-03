@@ -34,6 +34,7 @@ import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ReadyEncounters } from '../components/EncounterExtras'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
 import { OneshotCast } from '../components/Oneshot'
+import { FoesBoard } from '../components/Foes'
 
 
 const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', mappa: 'Mappa', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
@@ -103,6 +104,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
             <div className="panel cd-panel"><Countdowns campaignId={id} isGm /></div>
             <div className="gn-pin-area"><PinnedNotes be={be} campaignId={id} href={`#/c/${id}/appunti`} /></div>
             <ReadyEncounters campaignId={id} />
+            <FoesBoard campaignId={id} gm />
             <section className="gm-party">
               <h2>Il gruppo</h2>
               {characters.length === 0 && <p className="empty">Nessun personaggio ancora. Quando i giocatori entrano con il codice e creano la scheda, compaiono qui.</p>}
@@ -146,6 +148,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               )}
             </section>
             <section className="panel"><FearTrack value={campaign.fear} /></section>
+            <FoesBoard campaignId={id} />
             <SpotlightBar campaignId={id} characters={characters} gmId={campaign.gm_id} isGm={false} state={spot} />
             <Countdowns campaignId={id} isGm={false} />
             <section>

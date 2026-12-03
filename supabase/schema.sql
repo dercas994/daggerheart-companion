@@ -2488,3 +2488,28 @@ begin
 end $$;
 revoke all on function public.assign_character(uuid, uuid) from public, anon;
 grant execute on function public.assign_character(uuid, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------
+--  Scontro visto dai giocatori: nomi dei nemici e stato descrittivo
+--  (Illeso/Ferito/…), scritto dal master; niente PF né difficoltà.
+-- ---------------------------------------------------------------------
+create table if not exists public.encounter_view (
+  campaign_id  uuid primary key references public.campaigns(id) on delete cascade,
+  encounter_id uuid,
+  name         text not null default '',
+  foes         jsonb not null default '[]'::jsonb,
+  updated_at   timestamptz not null default now()
+);
+alter table public.encounter_view enable row level security;
+drop policy if exists "encounter_view read" on public.encounter_view;
+create policy "encounter_view read" on public.encounter_view for select to authenticated using (is_member(campaign_id));
+drop policy if exists "encounter_view insert" on public.encounter_view;
+create policy "encounter_view insert" on public.encounter_view for insert to authenticated with check (is_gm(campaign_id));
+drop policy if exists "encounter_view update" on public.encounter_view;
+create policy "encounter_view update" on public.encounter_view for update to authenticated using (is_gm(campaign_id)) with check (is_gm(campaign_id));
+grant select, insert, update on public.encounter_view to authenticated;
+alter table public.encounter_view replica identity full;
+do $$ begin
+  alter publication supabase_realtime add table public.encounter_view;
+exception when duplicate_object then null; end $$;
+notify pgrst, 'reload schema';
