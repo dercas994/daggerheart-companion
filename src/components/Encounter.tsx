@@ -7,6 +7,7 @@ import {
 import { massiveThreshold } from '../lib/rules'
 import type { Adversary, Campaign, Encounter, EncounterUnit, Roll } from '../lib/types'
 import { DiceOverlay } from './Dice'
+import { loadMode, MODE_KEY } from './DiceSheet'
 import { AshBurst } from './Effects'
 import { ErrorLine, Pips, Sheet, Spinner, Stepper, useAsync, useToast } from './ui'
 import { EncounterList, EnvironmentsPane, LootPane, lootGift, NotesPane, stageOf } from './EncounterExtras'
@@ -53,6 +54,14 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
   const [adding, setAdding] = useState(false)
   const [editingAdv, setEditingAdv] = useState<Adversary | null>(null)
   const [overlay, setOverlay] = useState<Roll | null>(null)
+  // dadi fisici: il master tira al tavolo e scrive solo il risultato
+  const [physical, setPhysicalState] = useState(() => loadMode() === 'physical')
+  const setPhysical = (v: boolean) => { setPhysicalState(v); try { localStorage.setItem(MODE_KEY, v ? 'physical' : 'app') } catch { /* niente */ } }
+  const [ask, setAsk] = useState<{ r: Roll; after?: (total: number) => void } | null>(null)
+  function show(r: Roll, after?: (total: number) => void) {
+    if (physical) { setAsk({ r, after }); return }
+    setOverlay(r); after?.(r.total)
+  }
   const [party, setParty] = useState(Math.max(1, partySize))
   const [adjust, setAdjust] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -143,7 +152,7 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
     await patchCharacter(c.id, p).then(() => toast({ text: `Consegnato a ${c.name}` })).catch(e => toast({ text: e.message, tone: 'error' }))
   }
   function rollFormula(label: string, formula: string) {
-    setOverlay(localRoll(label, parseDice(formula), /danni|damage/i.test(label) ? 'damage' : 'dice'))
+    show(localRoll(label, parseDice(formula), /danni|damage/i.test(label) ? 'damage' : 'dice'))
   }
   function addUnits(a: Adversary, count: number) {
     if (!cur) return
@@ -212,6 +221,12 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
         </div>
       )}
       {cur && (
+        <div className="seg dice-mode enc-dice-mode" aria-label="Come tiri i dadi degli avversari">
+          <button type="button" className={!physical ? 'sel' : ''} onClick={() => setPhysical(false)}>Tira l’app</button>
+          <button type="button" className={physical ? 'sel' : ''} onClick={() => setPhysical(true)}>Dadi fisici</button>
+        </div>
+      )}
+      {cur && (
         <nav className="enc-panes" role="tablist">
           {([['avversari', 'Avversari', cur.units.length], ['ambienti', 'Ambienti', cur.environments?.length ?? 0], ['bottino', 'Bottino', cur.loot?.length ?? 0], ['note', 'Note', cur.notes?.trim() ? '•' : 0]] as const).map(([k, l, n]) => (
             <button key={k} role="tab" aria-selected={pane === k} className={pane === k ? 'sel' : ''} onClick={() => setPane(k)}>
@@ -260,7 +275,7 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
                     let left = n
                     return us.map(x => (left > 0 && x.adv === u.adv && x.uid !== u.uid && !x.defeated ? (left--, { ...x, defeated: true, hp: a.hp }) : x))
                   })}
-                  onRoll={setOverlay} onFear={spendFear} />
+                  onRoll={show} onFear={spendFear} />
               )
             })}
           </div>
@@ -279,13 +294,14 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
         onSaved={a => { setCustom(cs => [...cs.filter(c => c.id !== a.id), a]); setEditingAdv(null); toast({ text: `${a.name} salvato tra i tuoi avversari` }) }}
         onDeleted={id => { setCustom(cs => cs.filter(c => c.id !== id)); setEditingAdv(null) }} />}
       {overlay && <DiceOverlay roll={overlay} onClose={() => setOverlay(null)} />}
+      {ask && <ManualRoll roll={ask.r} onClose={() => setAsk(null)} onDone={r => { setAsk(null); setOverlay(r); ask.after?.(r.total) }} />}
     </section>
   )
 }
 
 function UnitCard({ u, a, onChange, onRemove, onDefeatMinions, onRoll, onFear }: {
   u: EncounterUnit; a: Adversary; onChange: (p: Partial<EncounterUnit>) => void; onRemove: () => void
-  onDefeatMinions: (n: number) => void; onRoll: (r: Roll) => void; onFear: (n: number) => Promise<boolean>
+  onDefeatMinions: (n: number) => void; onRoll: (r: Roll, after?: (total: number) => void) => void; onFear: (n: number) => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
   const [dmg, setDmg] = useState('')
@@ -340,8 +356,7 @@ function UnitCard({ u, a, onChange, onRemove, onDefeatMinions, onRoll, onFear }:
   }
   function rollDie(i: number, label: string, sides: number) {
     const r = localRoll(`${u.name}: ${label} (d${sides})`, { groups: [{ n: 1, sides }], bonus: 0 }, 'dice')
-    setPicked(p => ({ ...p, [i]: r.total }))
-    onRoll(r)
+    onRoll(r, total => setPicked(p => ({ ...p, [i]: total })))
   }
   async function pay(f: Adversary['features'][number], what: 'fear' | 'stress', n: number) {
     if (what === 'fear') { if (!(await onFear(n))) return }
@@ -604,5 +619,36 @@ export function FeatureText({ text, table = featureOptions(text), isSel, onPick 
         })}
       </ol>
     </div>
+  )
+}
+
+/** Dadi fisici del master: scrive la somma uscita al tavolo, l'app aggiunge il modificatore. */
+function ManualRoll({ roll, onClose, onDone }: { roll: Roll; onClose: () => void; onDone: (r: Roll) => void }) {
+  const [sum, setSum] = useState('')
+  const groups = roll.dice?.groups ?? []
+  const bonus = roll.dice?.bonus ?? roll.modifier ?? 0
+  const min = groups.reduce((a, g) => a + g.n, 0)
+  const max = groups.reduce((a, g) => a + g.n * g.sides, 0)
+  const adv = /\(vantaggio: /.test(roll.label)
+  const label = roll.label.replace(/ \(vantaggio: \d+ e \d+\)/, ' (vantaggio)')
+  const formula = groups.map(g => `${g.n}d${g.sides}`).join(' + ')
+  const n = parseInt(sum, 10)
+  const ok = Number.isFinite(n) && n >= min && n <= max
+  function done() {
+    if (!ok) return
+    onDone({ ...roll, label, manual: true, total: n + bonus, dice: { groups: groups.map(g => ({ ...g, rolls: [] })), bonus, crit_bonus: 0 } })
+  }
+  return (
+    <Sheet open onClose={onClose} title="Dadi fisici">
+      <p className="field-title">{label}</p>
+      <p className="hint">Tira {formula}{adv ? ' due volte e tieni il d20 più alto' : ''}, poi scrivi la somma dei dadi{bonus ? `: l’app aggiunge ${bonus > 0 ? '+' : '−'}${Math.abs(bonus)}` : ''}.</p>
+      <form onSubmit={e => { e.preventDefault(); done() }}>
+        <label className="field"><span>Somma dei dadi ({min}–{max})</span>
+          <input type="number" inputMode="numeric" min={min} max={max} value={sum} onChange={e => setSum(e.target.value)} autoFocus />
+        </label>
+        {ok && <p className="phys-preview">Totale <b>{n + bonus}</b></p>}
+        <button className="btn btn-primary" disabled={!ok}>Mostra il risultato</button>
+      </form>
+    </Sheet>
   )
 }

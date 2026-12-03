@@ -4,8 +4,8 @@ import { diceFormula } from '../lib/rules'
 import { Sheet, Stepper } from './ui'
 
 const SIDES = [4, 6, 8, 10, 12, 20] as const
-const MODE_KEY = 'dh.diceMode'
-const loadMode = (): 'app' | 'physical' => { try { return localStorage.getItem(MODE_KEY) === 'physical' ? 'physical' : 'app' } catch { return 'app' } }
+export const MODE_KEY = 'dh.diceMode'
+export const loadMode = (): 'app' | 'physical' => { try { return localStorage.getItem(MODE_KEY) === 'physical' ? 'physical' : 'app' } catch { return 'app' } }
 
 export interface DicePreset { label: string; groups: { n: number; sides: number }[]; bonus: number; type: 'phy' | 'mag' }
 
