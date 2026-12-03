@@ -2458,3 +2458,33 @@ create trigger session_autofix after insert or update of vote on public.session_
 -- nebbia = numero della stanza), room_reveal, rooms_manual, dim_explored; move_token_path svela la stanza intera.
 
 -- campaigns.hidden_tabs (migrazione campaign_hidden_tabs): schede extra spente dal master
+-- ---------------------------------------------------------------------
+--  Oneshot: il master crea i PG e li assegna ai giocatori
+-- ---------------------------------------------------------------------
+alter table public.campaigns add column if not exists oneshot boolean not null default false;
+
+-- Il master passa un PG a un giocatore della campagna (p_user null = lo riprende lui).
+create or replace function public.assign_character(p_char uuid, p_user uuid)
+returns public.characters language plpgsql security definer set search_path = public as $$
+declare ch characters; k campaigns; target uuid;
+begin
+  select * into ch from characters where id = p_char;
+  if not found then raise exception 'Personaggio non trovato'; end if;
+  select * into k from campaigns where id = ch.campaign_id;
+  if k.gm_id <> auth.uid() then raise exception 'Solo il master può assegnare i personaggi'; end if;
+  target := coalesce(p_user, k.gm_id);
+  if target <> k.gm_id and not exists (select 1 from campaign_members where campaign_id = k.id and user_id = target and role = 'player') then
+    raise exception 'Questo giocatore non fa parte della campagna';
+  end if;
+  if exists (select 1 from characters where campaign_id = k.id and owner_id = target and id <> ch.id and target <> k.gm_id) then
+    raise exception 'Questo giocatore ha già un personaggio';
+  end if;
+  update characters set owner_id = target where id = ch.id returning * into ch;
+  if target <> k.gm_id then
+    insert into notifications(user_id, campaign_id, kind, title, body, link, ref)
+    values (target, k.id, 'personaggio', 'Il master ti ha dato un personaggio', ch.name, '#/pg/' || ch.id, ch.id::text);
+  end if;
+  return ch;
+end $$;
+revoke all on function public.assign_character(uuid, uuid) from public, anon;
+grant execute on function public.assign_character(uuid, uuid) to authenticated;

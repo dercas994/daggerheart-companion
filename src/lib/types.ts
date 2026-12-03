@@ -29,6 +29,8 @@ export interface Campaign {
   theme?: string
   /** Gioco della campagna (di base Daggerheart). */
   game?: 'daggerheart' | 'wildsea' | 'totem' | 'kob'
+  /** Oneshot: il master prepara i personaggi e li assegna ai giocatori. */
+  oneshot?: boolean
 }
 export interface CampaignWithRole extends Campaign { role: 'gm' | 'player' }
 
@@ -464,7 +466,7 @@ export interface Backend {
   adminResetPassword(userId: string): Promise<string>
 
   listMyCampaigns(): Promise<CampaignWithRole[]>
-  createCampaign(name: string, description: string, game?: 'daggerheart' | 'wildsea' | 'totem' | 'kob'): Promise<Campaign>
+  createCampaign(name: string, description: string, game?: 'daggerheart' | 'wildsea' | 'totem' | 'kob', oneshot?: boolean): Promise<Campaign>
   joinCampaign(code: string): Promise<Campaign>
   /** Contenitore delle schede personali dell'utente (lo crea al primo uso). */
   soloCampaign(game?: 'daggerheart' | 'wildsea' | 'totem' | 'kob'): Promise<Campaign>
@@ -477,6 +479,8 @@ export interface Backend {
   removeMember(campaignId: string, userId: string): Promise<number>
   /** Porta una scheda personale in una campagna di cui si fa parte. */
   moveCharacter(characterId: string, campaignId: string): Promise<Character>
+  /** Il master dà un PG a un giocatore (null = lo riprende). */
+  assignCharacter(characterId: string, userId: string | null): Promise<Character>
 
   /** Bozze della creazione del personaggio (si cancellano da sole dopo 7 giorni). */
   listDrafts(): Promise<Draft[]>

@@ -186,14 +186,15 @@ export function createSupabaseBackend(url: string, key: string): Backend {
       fail(error)
       return (data ?? []).filter((r: any) => r.campaigns).map((r: any) => ({ ...(r.campaigns as Campaign), role: r.role })) as CampaignWithRole[]
     },
-    async createCampaign(name, description, game = 'daggerheart') {
+    async createCampaign(name, description, game = 'daggerheart', oneshot = false) {
       const { data, error } = await sb.rpc('create_campaign', { p_name: name, p_description: description })
       fail(error)
       const c = data as Campaign
-      if (game !== 'daggerheart') {
-        const { error: e2 } = await sb.from('campaigns').update({ game }).eq('id', c.id)
+      if (game !== 'daggerheart' || oneshot) {
+        const { error: e2 } = await sb.from('campaigns').update(oneshot ? { game, oneshot } : { game }).eq('id', c.id)
         fail(e2)
         c.game = game
+        c.oneshot = oneshot
       }
       return c
     },
@@ -247,6 +248,11 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     },
     async moveCharacter(characterId, campaignId) {
       const { data, error } = await sb.rpc('move_character', { p_char: characterId, p_campaign: campaignId })
+      fail(error)
+      return data as Character
+    },
+    async assignCharacter(characterId, userId) {
+      const { data, error } = await sb.rpc('assign_character', { p_char: characterId, p_user: userId })
       fail(error)
       return data as Character
     },

@@ -26,6 +26,8 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
   const { be, user } = useApp()
   const [list, setList] = useState<CampaignWithRole[] | null>(null)
   const [creating, setCreating] = useState(false)
+  const [oneshot, setOneshot] = useState(false)
+  const canOneshot = game === 'daggerheart' || game === 'wildsea'
   const [name, setName] = useState('')
   const [desc, setDesc] = useState('')
   const [code, setCode] = useState('')
@@ -46,7 +48,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
 
   async function doCreate(e: FormEvent) {
     e.preventDefault()
-    const c = await create.run(() => be.createCampaign(name.trim(), desc.trim(), game))
+    const c = await create.run(() => be.createCampaign(name.trim(), desc.trim(), game, canOneshot && oneshot))
     if (c) { rememberGame(c.id, game); go(`/c/${c.id}`) }
   }
   async function doJoin(e: FormEvent) {
@@ -95,7 +97,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
               <ul className="camp-grid">
                 {asGm.map((c, i) => <CampaignCard key={c.id} c={c} i={i} ws={isWs || isTt || isKb} next={next[c.id]} />)}
                 <li style={{ ['--i' as string]: asGm.length }}>
-                  <button type="button" className="camp-card add" onClick={() => setCreating(true)}>
+                  <button type="button" className="camp-card add" onClick={() => { setOneshot(false); setCreating(true) }}>
                     <svg className="camp-shield add" viewBox="0 0 40 46" aria-hidden="true">
                       <path d="M3 3h34v18c0 12-8 19-17 23C11 40 3 33 3 21z" />
                       <text x="20" y="22" dominantBaseline="central" textAnchor="middle">+</text>
@@ -106,6 +108,20 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
                     </span>
                   </button>
                 </li>
+                {canOneshot && (
+                  <li style={{ ['--i' as string]: asGm.length + 1 }}>
+                    <button type="button" className="camp-card add oneshot" onClick={() => { setOneshot(true); setCreating(true) }}>
+                      <svg className="camp-shield add" viewBox="0 0 40 46" aria-hidden="true">
+                        <path d="M3 3h34v18c0 12-8 19-17 23C11 40 3 33 3 21z" />
+                        <text x="20" y="22" dominantBaseline="central" textAnchor="middle">1</text>
+                      </svg>
+                      <span className="camp-body">
+                        <span className="camp-name">Nuova oneshot</span>
+                        <span className="camp-desc">Prepari tu i personaggi e li assegni ai giocatori quando entrano.</span>
+                      </span>
+                    </button>
+                  </li>
+                )}
               </ul>
             </section>
 
@@ -129,7 +145,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
         <footer className="home-foot"><AppDownload compact /></footer>
       </main>
 
-      <Sheet open={creating} onClose={() => setCreating(false)} title={isTt ? 'Nuova serata' : 'Nuova campagna'}>
+      <Sheet open={creating} onClose={() => setCreating(false)} title={isTt ? 'Nuova serata' : oneshot ? 'Nuova oneshot' : 'Nuova campagna'}>
         <form onSubmit={doCreate}>
           <label className="field"><span>Nome</span>
             <input required maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder={isKb ? 'Notte al Collegio di Pietracorvo' : isTt ? 'Il motel sulle Rocciose' : isWs ? 'La Rotta dell’Ambra' : 'Le Ceneri di Haven'} autoFocus />
@@ -138,7 +154,7 @@ export function HomePage({ game = 'daggerheart' }: { game?: WsGame }) {
             <textarea rows={3} value={desc} onChange={e => setDesc(e.target.value)} placeholder="Due righe sul tono e sull’ambientazione" />
           </label>
           <ErrorLine error={create.error} />
-          <button className="btn btn-primary" disabled={create.busy || !name.trim()}>{isTt ? 'Crea la serata' : 'Crea campagna'}</button>
+          <button className="btn btn-primary" disabled={create.busy || !name.trim()}>{isTt ? 'Crea la serata' : oneshot ? 'Crea la oneshot' : 'Crea campagna'}</button>
         </form>
       </Sheet>
     </>
@@ -162,6 +178,7 @@ function CampaignCard({ c, i, ws, next }: { c: CampaignWithRole; i: number; ws?:
         <span className="camp-body">
           <span className="camp-name">{c.name}</span>
           {c.description && <span className="camp-desc">{c.description}</span>}
+          {c.oneshot && <span className="camp-tag">Oneshot</span>}
           {!ws && <FearPips n={c.fear} />}
           {next && <span className="camp-next">Si gioca {whenShort(next)}</span>}
         </span>

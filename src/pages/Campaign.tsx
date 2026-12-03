@@ -33,6 +33,7 @@ import { SpotlightBar, useSpotlight } from '../components/Spotlight'
 import { PlayerNotes, SharedPlayerNotes } from '../components/PlayerNotes'
 import { ReadyEncounters } from '../components/EncounterExtras'
 import { ArchivedBanner, BringCharacter, LeaveCampaign } from '../components/CampaignLife'
+import { OneshotCast } from '../components/Oneshot'
 
 
 const TAB_LABEL: Partial<Record<CampaignTab, string>> = { tavolo: 'Tavolo', mappa: 'Mappa', scontro: 'Scontro', homebrew: 'Homebrew', appunti: 'Appunti', materiali: 'Materiali', storia: 'Storia', galleria: 'Galleria', musica: 'Musica', calendario: 'Calendario' }
@@ -69,6 +70,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
   if (campaign.solo) { location.hash = '#/dh'; return null }
   const mine = characters.filter(c => c.owner_id === user.id)
   const others = characters.filter(c => c.owner_id !== user.id)
+  const who = (oid: string) => campaign.oneshot && oid === campaign.gm_id ? 'Da assegnare' : ownerName(members, oid)
 
   return (
     <>
@@ -106,12 +108,13 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
               {characters.length === 0 && <p className="empty">Nessun personaggio ancora. Quando i giocatori entrano con il codice e creano la scheda, compaiono qui.</p>}
               <div className={`party-grid ${characters.some(c => c.id === spot[0].id) ? 'has-spot' : ''}`}>
                 {characters.map(c => (
-                  <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} editable spotlit={spot[0].id === c.id}
+                  <PartyCard key={c.id} c={c} owner={who(c.owner_id)} editable spotlit={spot[0].id === c.id}
                     onPatch={p => live.patchCharacter(c.id, p).catch(e => toast({ text: e.message, tone: 'error' }))} />
                 ))}
               </div>
-              <button className="btn btn-ghost" onClick={() => go(`/c/${id}/nuovo`)}>Crea un PNG alleato</button>
+              {!campaign.oneshot && <button className="btn btn-ghost" onClick={() => go(`/c/${id}/nuovo`)}>Crea un PNG alleato</button>}
             </section>
+            {campaign.oneshot && <OneshotCast campaignId={id} gmId={campaign.gm_id} characters={characters} members={members} look={c => c.data} />}
             <section className="gm-log">
               <div className="section-head">
                 <h2>Tiri della sessione</h2>
@@ -125,7 +128,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
             {campaign.description && <p className="premise">{campaign.description}</p>}
             <section>
               <h2>I tuoi personaggi</h2>
-              {mine.length === 0 && <p className="empty">Non hai ancora un personaggio in questa campagna.</p>}
+              {mine.length === 0 && <p className="empty">{campaign.oneshot ? 'Il master può assegnarti uno dei personaggi che ha preparato. Se preferisci, puoi anche crearne uno o portare una tua scheda.' : 'Non hai ancora un personaggio in questa campagna.'}</p>}
               <div className="mine-list">
                 {mine.map(c => (
                   <a key={c.id} className={`mine-item ${spot[0].id === c.id ? 'spotlit' : ''}`} href={`#/pg/${c.id}`} style={accentVars(c.data)}>
@@ -148,7 +151,7 @@ export function CampaignPage({ id, tab }: { id: string; tab: CampaignTab }) {
             <section>
               <h2>Compagni</h2>
               {others.length === 0 && <p className="empty">Gli altri personaggi del gruppo compariranno qui.</p>}
-              <div className={`party-grid ${others.some(c => c.id === spot[0].id) ? 'has-spot' : ''}`}>{others.map(c => <PartyCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} spotlit={spot[0].id === c.id} />)}</div>
+              <div className={`party-grid ${others.some(c => c.id === spot[0].id) ? 'has-spot' : ''}`}>{others.map(c => <PartyCard key={c.id} c={c} owner={who(c.owner_id)} spotlit={spot[0].id === c.id} />)}</div>
             </section>
             <section>
               <h2>Ultimi tiri</h2>

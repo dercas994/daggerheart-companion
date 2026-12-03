@@ -2665,3 +2665,12 @@ body.screen-mode { overflow: hidden; background: #07060d; }
 .push-devices li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: var(--r-m); font-size: .92rem; }
 .push-devices em { font-style: normal; font-size: .75rem; padding: 0 .4rem; margin-left: .35rem; border-radius: 999px; background: rgba(255, 226, 150, .15); color: var(--hope); }
 .push-devices small { display: block; }
+
+/* Oneshot */
+.camp-tag { display: inline-block; margin-top: 0.3rem; padding: 0.05rem 0.5rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.75rem; color: var(--parchment); }
+.oneshot-cast { display: grid; gap: 0.6rem; }
+.oneshot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.oneshot-list li { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.oneshot-who { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 10rem; min-width: 0; color: inherit; text-decoration: none; font-weight: 600; }
+.oneshot-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oneshot-list select { flex: 0 1 14rem; min-width: 10rem; }

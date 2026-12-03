@@ -7,6 +7,7 @@ import { ErrorLine, Sheet, Spinner, useAsync, useToast } from '../components/ui'
 import { TopBar } from '../components/TopBar'
 import { Avatar, accentVars } from '../components/Portrait'
 import { ownerName } from '../components/Party'
+import { OneshotCast } from '../components/Oneshot'
 import { useLiveList } from '../lib/liveList'
 import { Chronicle } from '../components/Chronicle'
 import { MapTab } from '../components/MapTab'
@@ -93,7 +94,7 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
             {!isGm && (
               <section>
                 <h2>I tuoi personaggi</h2>
-                {mine.length === 0 && <p className="empty">Non hai ancora un personaggio in questa ciurma.</p>}
+                {mine.length === 0 && <p className="empty">{campaign.oneshot ? 'La Lucciola può assegnarti uno dei personaggi che ha preparato. Se preferisci, puoi anche crearne uno o portare una tua scheda.' : 'Non hai ancora un personaggio in questa ciurma.'}</p>}
                 <div className="mine-list">
                   {mine.map(c => (
                     <a key={c.id} className="mine-item" href={`#/pg/${c.id}`} style={accentVars(ws(c))}>
@@ -115,9 +116,10 @@ export function WsCampaignPage({ id, tab: rawTab }: { id: string; tab: CampaignT
               <h2>La ciurma</h2>
               {characters.length === 0 && <p className="empty">Quando i giocatori entrano con il codice e creano il personaggio, compaiono qui.</p>}
               <div className="ws-crew">
-                {characters.map(c => <CrewCard key={c.id} c={c} owner={ownerName(members, c.owner_id)} mine={c.owner_id === user.id} />)}
+                {characters.map(c => <CrewCard key={c.id} c={c} owner={campaign.oneshot && c.owner_id === campaign.gm_id ? 'Da assegnare' : ownerName(members, c.owner_id)} mine={c.owner_id === user.id} />)}
               </div>
             </section>
+            {isGm && campaign.oneshot && <OneshotCast campaignId={id} gmId={campaign.gm_id} characters={characters} members={members} look={c => ws(c)} />}
             <section className="gm-log">
               <div className="section-head">
                 <h2>Tiri della sessione</h2>

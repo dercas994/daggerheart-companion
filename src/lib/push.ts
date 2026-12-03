@@ -191,4 +191,5 @@ export const PUSH_KINDS: { k: string; label: string }[] = [
   { k: 'materiale', label: 'Nuovo materiale condiviso' },
   { k: 'resoconto', label: 'Resoconti delle sessioni' },
   { k: 'appunto', label: 'Appunti condivisi' },
+  { k: 'personaggio', label: 'Il master ti assegna un personaggio' },
 ]
