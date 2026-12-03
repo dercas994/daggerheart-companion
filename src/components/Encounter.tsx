@@ -151,8 +151,8 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
     if (!cur) return
     update(e => ({ ...e, stage: 'concluso' }))
     const toGive = (cur.loot ?? []).filter(l => !l.given).length
-    if (toGive) { setPane('bottino'); toast({ text: `Scontro concluso: ${toGive === 1 ? 'c’è un bottino' : `ci sono ${toGive} bottini`} da consegnare` }) }
-    else toast({ text: 'Scontro concluso' })
+    if (toGive) { setPane('bottino'); toast({ text: `Scontro terminato: ${toGive === 1 ? 'c’è un bottino' : `ci sono ${toGive} bottini`} da consegnare` }) }
+    else toast({ text: 'Scontro terminato' })
   }
   // avvio dal Tavolo: apre (ed eventualmente avvia) lo scontro scelto
   const autoOpen = useRef(false)
@@ -240,10 +240,10 @@ export function EncounterTab({ campaignId, campaign, partySize, patchCampaign, c
           </>}
           {stageOf(cur) === 'in_corso' && <>
             <span className="enc-stage-l live">In corso</span>
-            <button className="btn btn-ghost small" onClick={conclude}>Concludi scontro</button>
+            <button className="btn btn-primary small" onClick={conclude}>Termina scontro</button>
           </>}
           {stageOf(cur) === 'concluso' && <>
-            <span className="enc-stage-l">Concluso</span>
+            <span className="enc-stage-l">Terminato</span>
             <button className="btn btn-ghost small" onClick={() => update(e => ({ ...e, stage: 'in_corso' }))}>Riapri</button>
             <button className="btn btn-ghost small" onClick={() => update(e => ({ ...e, stage: 'pronto', units: e.units.map(u => ({ ...u, hp: 0, stress: 0, defeated: false })) }))}>Rimetti tra i pronti</button>
           </>}

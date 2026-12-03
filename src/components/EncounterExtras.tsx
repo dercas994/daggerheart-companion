@@ -418,6 +418,13 @@ export function ReadyEncounters({ campaignId }: { campaignId: string }) {
     try { sessionStorage.setItem('enc.open', e.id); if (start) sessionStorage.setItem('enc.start', '1') } catch { /* niente */ }
     go(`/c/${campaignId}/scontro`)
   }
+  /** Termina uno scontro in corso dal Tavolo (es. i PG scappano): sparisce anche dalla vista dei giocatori. */
+  async function end(e: Encounter) {
+    await be.saveEncounter(campaignId, { id: e.id, stage: 'concluso' }).catch(() => {})
+    const v = await be.getEncounterView(campaignId).catch(() => null)
+    if (v?.encounter_id === e.id) await be.saveEncounterView(campaignId, { encounter_id: null, name: '', foes: [] }).catch(() => {})
+    setList(l => (l ?? []).map(x => (x.id === e.id ? { ...x, stage: 'concluso' } : x)))
+  }
   if (!list) return null
   return (
     <section className="panel ready-enc">
@@ -431,7 +438,10 @@ export function ReadyEncounters({ campaignId }: { campaignId: string }) {
           <li key={e.id}>
             <span><b>{e.name || 'Senza nome'}</b> <small className="hint">{stageOf(e) === 'in_corso' ? 'in corso' : `${e.units.length} avversari${e.start_fear != null ? `, Paura ${e.start_fear}` : ''}`}</small></span>
             {stageOf(e) === 'in_corso'
-              ? <button className="btn btn-ghost small" onClick={() => open(e, false)}>Riprendi</button>
+              ? <span className="btn-row tight">
+                  <button className="btn btn-ghost small" onClick={() => open(e, false)}>Riprendi</button>
+                  <button className="btn btn-ghost small" onClick={() => end(e)}>Termina</button>
+                </span>
               : <button className="btn btn-hope small" onClick={() => open(e, true)}>Avvia</button>}
           </li>
         ))}
